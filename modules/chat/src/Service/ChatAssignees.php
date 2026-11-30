@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Chat\Service;
 
 use AIC\Database\Contracts\QueryException;
+use AIC\Entity\Application\EntityStore;
 use App\Chat\Repository\ChatStaffRepository;
 use App\Leads\Repository\VehicleLeadRepository;
 use InvalidArgumentException;
@@ -17,13 +18,24 @@ use InvalidArgumentException;
 final readonly class ChatAssignees
 {
     /**
-     * @param VehicleLeadRepository $vehicleLeadRepository The car's leads, through leads' export.
-     * @param ChatStaffRepository   $chatStaffRepository   The sales manager.
+     * The car's leads, through leads' export.
      */
-    public function __construct(
-        private VehicleLeadRepository $vehicleLeadRepository,
-        private ChatStaffRepository $chatStaffRepository,
-    ) {
+    private VehicleLeadRepository $vehicleLeadRepository;
+
+    /**
+     * The sales manager.
+     */
+    private ChatStaffRepository $chatStaffRepository;
+
+    /**
+     * Builds both repositories over the store, so the chat's factory builds one class here rather than three (#50).
+     *
+     * @param EntityStore $entityStore The entity store.
+     */
+    public function __construct(EntityStore $entityStore)
+    {
+        $this->vehicleLeadRepository = new VehicleLeadRepository($entityStore);
+        $this->chatStaffRepository = new ChatStaffRepository($entityStore);
     }
 
     /**

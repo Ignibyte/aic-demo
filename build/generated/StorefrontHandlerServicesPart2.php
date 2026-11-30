@@ -11,12 +11,12 @@ use AIC\Queue\Application\PostgresQueue;
 use AIC\Storage\Application\PrivateFiles;
 use AIC\Storage\Application\PublicFiles;
 use App\Brochures\Service\Brochures;
+use App\Chat\Service\ChatDesk;
+use App\Chat\Service\ChatServices;
 use App\Inventory\Repository\ListedVehicleRepository;
 use App\Photos\Service\VehiclePhotos;
-use App\Storefront\Form\ChatAnswers;
 use App\Storefront\Service\CarFinder;
 use App\Storefront\Service\CarPages;
-use App\Storefront\Service\FeedVehicles;
 use App\Storefront\Service\StoreServices;
 
 /**
@@ -31,6 +31,28 @@ final readonly class StorefrontHandlerServicesPart2
     public function __construct(
         private HandlerContext $handlerContext,
     ) {
+    }
+
+    /**
+     * @return ChatServices A new one, for the part that asked.
+     */
+    public function chatServices(): ChatServices
+    {
+        return new ChatServices(
+            new EntityStore($this->handlerContext->database()),
+            $this->handlerContext->envelopeCodec(),
+            new PostgresQueue($this->handlerContext->database()),
+            (new StorefrontHandlerServices($this->handlerContext))->chatNotices(),
+            (new StorefrontHandlerServices($this->handlerContext))->chatForms(),
+        );
+    }
+
+    /**
+     * @return ChatDesk A new one, for the part that asked.
+     */
+    public function chatDesk(): ChatDesk
+    {
+        return $this->chatServices()->chatDesk();
     }
 
     /**
@@ -56,7 +78,7 @@ final readonly class StorefrontHandlerServicesPart2
             (new StorefrontHandlerServices($this->handlerContext))->storePages(),
             (new StorefrontHandlerServices($this->handlerContext))->leadDesk(),
             new PublicFiles($this->handlerContext->roots()->root()),
-            (new StorefrontHandlerServices($this->handlerContext))->chatDesk(),
+            $this->chatDesk(),
             $this->brochures(),
         );
     }
@@ -96,26 +118,5 @@ final readonly class StorefrontHandlerServicesPart2
     public function carFinder(): CarFinder
     {
         return new CarFinder($this->listedVehicleRepository(), $this->vehiclePhotos(), $this->brochures());
-    }
-
-    /**
-     * @return FeedVehicles A new one, for the part that asked.
-     */
-    public function feedVehicles(): FeedVehicles
-    {
-        return new FeedVehicles($this->listedVehicleRepository(), $this->carFinder());
-    }
-
-    /**
-     * @throws ContainerException When a called constructor or service fails.
-     *
-     * @return ChatAnswers A new one, for the part that asked.
-     */
-    public function chatAnswers(): ChatAnswers
-    {
-        return new ChatAnswers(
-            (new StorefrontHandlerServices($this->handlerContext))->storePages(),
-            (new StorefrontHandlerServices($this->handlerContext))->chatDesk(),
-        );
     }
 }

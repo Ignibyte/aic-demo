@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Container\Exception\ContainerException;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
@@ -30,6 +32,14 @@ final readonly class SalesHandlerServices
     }
 
     /**
+     * @return ClockDates A new one, for the part that asked.
+     */
+    public function clockDates(): ClockDates
+    {
+        return new ClockDates(new SystemClock());
+    }
+
+    /**
      * @return VehicleStatusRepository A new one, for the part that asked.
      */
     public function vehicleStatusRepository(): VehicleStatusRepository
@@ -42,7 +52,11 @@ final readonly class SalesHandlerServices
      */
     public function saleRecordRepository(): SaleRecordRepository
     {
-        return new SaleRecordRepository(new EntityStore($this->handlerContext->database()), $this->vehicleStatusRepository());
+        return new SaleRecordRepository(
+            new EntityStore($this->handlerContext->database()),
+            $this->vehicleStatusRepository(),
+            $this->clockDates(),
+        );
     }
 
     /**

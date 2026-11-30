@@ -70,15 +70,4 @@ enum ChatSide: string
             self::Staff => 'staff_typing_at',
         };
     }
-
-    /**
-     * @return string The `chat_states` column saying whether this side typed in the last five seconds.
-     */
-    public function typingState(): string
-    {
-        return match ($this) {
-            self::Visitor => 'visitor_typing',
-            self::Staff => 'staff_typing',
-        };
-    }
 }

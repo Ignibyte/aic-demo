@@ -9,7 +9,8 @@ declare(strict_types=1);
  * all under /app, which the staff module's protected prefix keeps to
  * signed-in staff. It plugs into the vehicle's and the customer's pages, whose
  * modules it requires. It exports its repository and its `Sale`, through which
- * the dashboard reads the sales recorded last (#14). It requires holds, which
+ * the dashboard reads the sales recorded last (#14), and `SaleTable`, the
+ * entity type the dashboard and reports count the sales through (#50). It requires holds, which
  * it asks whether a vehicle is held for another customer, and tells when a
  * held vehicle is sold to its customer (#20). The build reads it; nothing
  * reads it at run time.
@@ -30,6 +31,7 @@ use App\Sales\Controller\SalePage;
 use App\Sales\Controller\SaleVoidPage;
 use App\Sales\Controller\SaleVoidPost;
 use App\Sales\Entity\Sale;
+use App\Sales\Entity\SaleTable;
 use App\Sales\Migration\CreateSalesTable;
 use App\Sales\Repository\SaleRepository;
 use App\Sales\Service\CustomerPurchaseLookup;
@@ -55,4 +57,5 @@ return (new ModuleManifest('sales'))
     ->command('sales:seed', SalesSeed::class)
     ->migration(CreateSalesTable::class)
     ->export(SaleRepository::class)
-    ->export(Sale::class);
+    ->export(Sale::class)
+    ->export(SaleTable::class);

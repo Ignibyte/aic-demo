@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Panels\Service;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Entity\Application\EntityStore;
 use App\Holds\Repository\HoldRepository;
@@ -121,6 +123,6 @@ final readonly class VehicleActivityPanel implements VehiclePanel
      */
     private function holds(EntityStore $entityStore): HoldRepository
     {
-        return new HoldRepository($entityStore, new VehicleStatusRepository($entityStore));
+        return new HoldRepository($entityStore, new VehicleStatusRepository($entityStore), new ClockDates(new SystemClock()));
     }
 }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 /*
  * The holds module's manifest (#20): a vehicle in stock kept for a customer
  * for 48 hours, off the public site and sold to no one else. It owns the
- * holds table and its hold_states view, the staff pages under /app/holds,
+ * holds table (its hold_states view went in #50), the staff pages under /app/holds,
  * which staff's protected prefix keeps to signed-in staff, and the
  * release-holds job, which its schedule queues every 15 minutes (UTC) to
  * release the holds whose time has passed. It exports HoldRepository, which
@@ -28,6 +28,7 @@ use App\Holds\Entity\HoldTrace;
 use App\Holds\Job\ReleaseHolds;
 use App\Holds\Migration\CreateHoldsTable;
 use App\Holds\Migration\CreateHoldsView;
+use App\Holds\Migration\DropHoldsView;
 use App\Holds\Repository\HoldRepository;
 use App\Holds\Service\HoldServices;
 
@@ -43,5 +44,6 @@ return (new ModuleManifest('holds'))
     ->schedule('release-holds', 'release-holds', [], '*/15 * * * *')
     ->migration(CreateHoldsTable::class)
     ->migration(CreateHoldsView::class)
+    ->migration(DropHoldsView::class)
     ->export(HoldRepository::class)
     ->export(HoldTrace::class);

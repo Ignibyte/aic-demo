@@ -53,6 +53,7 @@ none
 - `App\Inventory\Migration\AddVehicleLocation`
 - `App\Inventory\Migration\CreateVehiclePricesTable`
 - `App\Inventory\Migration\CreateVehicleListingsView`
+- `App\Inventory\Migration\DropInventoryViews`
 
 ## Plugins
 
@@ -164,6 +165,7 @@ none
 | `App\Inventory\Migration\CreateVehicleListingsView` | [modules/inventory/src/Migration/CreateVehicleListingsView.php](../../../modules/inventory/src/Migration/CreateVehicleListingsView.php) |
 | `App\Inventory\Migration\CreateVehiclePricesTable` | [modules/inventory/src/Migration/CreateVehiclePricesTable.php](../../../modules/inventory/src/Migration/CreateVehiclePricesTable.php) |
 | `App\Inventory\Migration\CreateVehiclesTable` | [modules/inventory/src/Migration/CreateVehiclesTable.php](../../../modules/inventory/src/Migration/CreateVehiclesTable.php) |
+| `App\Inventory\Migration\DropInventoryViews` | [modules/inventory/src/Migration/DropInventoryViews.php](../../../modules/inventory/src/Migration/DropInventoryViews.php) |
 
 ### `src/Repository/`
 
@@ -201,6 +203,7 @@ none
 
 ### Framework systems
 
+- [AIC\Clock](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Component](../../../vendor/ignibyte/aic-framework/docs/systems.md#4-components)
 - [AIC\Controller](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Database](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
@@ -228,10 +231,11 @@ none
 | --- | --- |
 | [chat](chat.md) | `App\Inventory\Entity\ListedVehicle`, `App\Inventory\Entity\VehicleTable` |
 | [compare](compare.md) | `App\Inventory\Entity\ListedVehicle`, `App\Inventory\Repository\ListedVehicleRepository` |
-| [dashboard](dashboard.md) | `App\Inventory\Entity\VehicleTable`, `App\Inventory\Repository\TodayRepository` |
+| [dashboard](dashboard.md) | `App\Inventory\Entity\VehicleTable`, `App\Inventory\Enum\VehicleStatus`, `App\Inventory\Repository\TodayRepository` |
 | [downloads](downloads.md) | `App\Inventory\Entity\Vehicle`, `App\Inventory\Service\VehicleRecords` |
 | [holds](holds.md) | `App\Inventory\Entity\VehicleTable`, `App\Inventory\Enum\VehicleStatus`, `App\Inventory\Repository\VehicleStatusRepository` |
 | [leads](leads.md) | `App\Inventory\Entity\ListedVehicle`, `App\Inventory\Entity\VehicleTable`, `App\Inventory\Repository\TodayRepository` |
 | [panels](panels.md) | `App\Inventory\Contracts\VehiclePanel`, `App\Inventory\Entity\Vehicle`, `App\Inventory\Repository\TodayRepository`, `App\Inventory\Repository\VehiclePriceRepository`, `App\Inventory\Repository\VehicleRepository`, `App\Inventory\Repository\VehicleStatusRepository`, `App\Inventory\Service\VehicleRecords` |
+| [reports](reports.md) | `App\Inventory\Entity\VehicleTable`, `App\Inventory\Enum\VehicleStatus` |
 | [sales](sales.md) | `App\Inventory\Contracts\VehicleSales`, `App\Inventory\Entity\Vehicle`, `App\Inventory\Entity\VehicleLot`, `App\Inventory\Entity\VehiclePrice`, `App\Inventory\Entity\VehicleSale`, `App\Inventory\Entity\VehicleTable`, `App\Inventory\Enum\VehicleStatus`, `App\Inventory\Repository\TodayRepository`, `App\Inventory\Repository\VehicleRepository`, `App\Inventory\Repository\VehicleStatusRepository`, `App\Inventory\Service\SeedVehicles`, `App\Inventory\Service\Vins` |
 | [storefront](storefront.md) | `App\Inventory\Entity\Feed\FeedListing`, `App\Inventory\Entity\ListedVehicle`, `App\Inventory\Entity\ListingQuery`, `App\Inventory\Repository\ListedVehicleRepository` |

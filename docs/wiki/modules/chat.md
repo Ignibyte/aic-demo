@@ -44,6 +44,7 @@ none
 
 - `App\Chat\Migration\CreateChatsTable`
 - `App\Chat\Migration\CreateChatMessagesTable`
+- `App\Chat\Migration\DropChatViews`
 
 ## Plugins
 
@@ -123,6 +124,7 @@ none
 | --- | --- |
 | `App\Chat\Migration\CreateChatMessagesTable` | [modules/chat/src/Migration/CreateChatMessagesTable.php](../../../modules/chat/src/Migration/CreateChatMessagesTable.php) |
 | `App\Chat\Migration\CreateChatsTable` | [modules/chat/src/Migration/CreateChatsTable.php](../../../modules/chat/src/Migration/CreateChatsTable.php) |
+| `App\Chat\Migration\DropChatViews` | [modules/chat/src/Migration/DropChatViews.php](../../../modules/chat/src/Migration/DropChatViews.php) |
 
 ### `src/Repository/`
 
@@ -156,6 +158,7 @@ none
 ### Framework systems
 
 - [AIC\Auth](../../../vendor/ignibyte/aic-framework/docs/systems.md#9-auth)
+- [AIC\Clock](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Component](../../../vendor/ignibyte/aic-framework/docs/systems.md#4-components)
 - [AIC\Controller](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Database](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)

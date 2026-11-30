@@ -13,23 +13,29 @@ use App\Inventory\Entity\Feed\FeedListing;
 use App\Inventory\Entity\ListedVehicle;
 use App\Inventory\Entity\ListingQuery;
 use App\Inventory\Entity\VehicleTable;
+use App\Inventory\Enum\VehicleStatus;
 use App\Inventory\Service\VehicleRows;
 use InvalidArgumentException;
 use UnexpectedValueException;
+
+use function hash;
+use function in_array;
+use function substr;
 
 /**
  * The vehicles for sale, for the public side (#17): only the rows in stock, never one sold or on hold. The makes and
  * years for sale, a page of what a `ListingQuery` keeps and its count, every one of a make for the feed, the one a
  * year and a key name, the one an id names for its brochure (#44), and those a comparison names by key (#33). Every
- * read goes through the `vehicle_listings` view (#33), which holds the cars in stock and works out each one's key in
- * SQL, so the key has that one source. Each row is read as a `ListedVehicle`, so the VIN and the cost stay here; only
- * the XML feed for listing sites (#37) reads every car as a `FeedListing`, which adds the VIN and nothing else.
+ * read is of `vehicles` whose status is `in_stock`, and each car's key, the first 6 hex digits of the SHA-256 of its
+ * VIN, is worked out here as each row is read (#50), so the key has that one source and no SQL works it out. Each row
+ * is read as a `ListedVehicle`, so the VIN and the cost stay here; only the XML feed for listing sites (#37) reads
+ * every car as a `FeedListing`, which adds the VIN and nothing else.
  */
 final readonly class ListedVehicleRepository
 {
     /**
      * @param EntityStore  $entityStore  The entity store.
-     * @param VehicleTable $vehicleTable The `vehicle_listings` view's entity type.
+     * @param VehicleTable $vehicleTable The `vehicles` entity type.
      * @param VehicleRows  $vehicleRows  Reads a row into a vehicle.
      */
     public function __construct(
@@ -149,13 +155,17 @@ final readonly class ListedVehicleRepository
      */
     public function find(int $year, string $key): ?ListedVehicle
     {
-        $entityQuery = $this->inStock()->where('year', $year)->where('listing_key', $key);
+        foreach ($this->compared([$key]) as $listedVehicle) {
+            if ($listedVehicle->year === $year) {
+                return $listedVehicle;
+            }
+        }
 
-        return $this->listed($entityQuery->orderBy('vin')->limit(1))[0] ?? null;
+        return null;
     }
 
     /**
-     * The car a brochure is written for (#44), read from `vehicle_listings` by its row's id, so the brochure has the
+     * The car a brochure is written for (#44), read from the vehicles in stock by its row's id, so the brochure has the
      * columns and the key the public pages have.
      *
      * @param int $vehicleId A vehicle's id.
@@ -172,8 +182,8 @@ final readonly class ListedVehicleRepository
     }
 
     /**
-     * The cars a comparison asks for (#33), in one read of `vehicle_listings` by key. A key may be shared by two cars,
-     * so the caller keeps only those whose whole slug is the one it was asked for.
+     * The cars a comparison asks for (#33), in one read of the vehicles in stock, kept by key. A key may be shared by two
+     * cars, so the caller keeps only those whose whole slug is the one it was asked for.
      *
      * @param list<string> $keys Keys, each the first 6 hex digits of the SHA-256 of a VIN; empty for none.
      *
@@ -189,7 +199,17 @@ final readonly class ListedVehicleRepository
             return [];
         }
 
-        return $this->listed($this->inStock()->whereIn('listing_key', $keys)->orderBy('vin'));
+        $listedVehicles = [];
+
+        foreach ($this->listed($this->inStock()->orderBy('vin')) as $listedVehicle) {
+            if (!in_array($listedVehicle->key, $keys, true)) {
+                continue;
+            }
+
+            $listedVehicles[] = $listedVehicle;
+        }
+
+        return $listedVehicles;
     }
 
     /**
@@ -220,11 +240,11 @@ final readonly class ListedVehicleRepository
     /**
      * @throws InvalidArgumentException When the entity type is malformed.
      *
-     * @return EntityQuery The vehicles in stock: the `vehicle_listings` view, which holds no other.
+     * @return EntityQuery The vehicles in stock, never one sold or on hold.
      */
     private function inStock(): EntityQuery
     {
-        return $this->entityStore->query($this->vehicleTable->listings());
+        return $this->entityStore->query($this->vehicleTable->type())->where('status', VehicleStatus::InStock->value);
     }
 
     /**
@@ -262,12 +282,12 @@ final readonly class ListedVehicleRepository
     /**
      * Reads the row through `VehicleRows`, as the staff list does, then keeps what the public may see.
      *
-     * @param Row $row A row of the `vehicle_listings` view.
+     * @param Row $row A row of the vehicles in stock.
      *
      * @throws QueryException           When a column is missing or of another type.
      * @throws UnexpectedValueException When its status is no status.
      *
-     * @return ListedVehicle The vehicle, its key the one the view worked out; its VIN goes no further.
+     * @return ListedVehicle The vehicle, its key worked out from its VIN, which goes no further.
      */
     private function vehicle(Row $row): ListedVehicle
     {
@@ -275,7 +295,7 @@ final readonly class ListedVehicleRepository
 
         return new ListedVehicle(
             $row->int('id'),
-            $row->string('listing_key'),
+            substr(hash('sha256', $vehicle->vin), 0, 6),
             $vehicle->year,
             $vehicle->make,
             $vehicle->model,

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Panels\Service;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Entity\Application\EntityStore;
 use App\Inventory\Contracts\VehiclePanel;
@@ -65,7 +67,7 @@ final readonly class PriceHistoryPanel implements VehiclePanel
      * @throws RuntimeException When what it needs cannot be read.
      * @throws LogicException   When an entity type is malformed.
      *
-     * @return string Its changes' count and newest id, the day the vehicle came and the database's today: the line
+     * @return string Its changes' count and newest id, the day the vehicle came and the clock's today: the line
      *                starts on the first and ends on the second, so an edit of the day it came or a new day redraws it.
      */
     #[Override]
@@ -73,7 +75,7 @@ final readonly class PriceHistoryPanel implements VehiclePanel
     {
         $changes = (new VehiclePriceRepository($entityStore))->version($vehicle->vin);
 
-        return $changes . '.' . $vehicle->lot->addedOn . '.' . (new TodayRepository($entityStore))->today();
+        return $changes . '.' . $vehicle->lot->addedOn . '.' . self::todayRepository()->today();
     }
 
     /**
@@ -85,7 +87,7 @@ final readonly class PriceHistoryPanel implements VehiclePanel
     #[Override]
     public function sources(EntityStore $entityStore, Vehicle $vehicle): array
     {
-        $priceHistorySource = new PriceHistorySource(new VehiclePriceRepository($entityStore), new TodayRepository($entityStore), $vehicle);
+        $priceHistorySource = new PriceHistorySource(new VehiclePriceRepository($entityStore), self::todayRepository(), $vehicle);
 
         return ['line' => $priceHistorySource];
     }
@@ -109,5 +111,14 @@ final readonly class PriceHistoryPanel implements VehiclePanel
         bool $lazy,
     ): KeyedComponent {
         return $this->panelParts->part($this, $entityStore, $staffSeals, $vehicle, $lazy);
+    }
+
+    /**
+     * @return TodayRepository The clock's today, where the line ends; the generated provider builds this panel with no
+     *                         arguments, so it hands on the system clock the build wires elsewhere.
+     */
+    private static function todayRepository(): TodayRepository
+    {
+        return new TodayRepository(new ClockDates(new SystemClock()));
     }
 }

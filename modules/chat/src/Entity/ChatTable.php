@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace App\Chat\Entity;
 
+use AIC\Entity\Domain\AggregateFunction;
+use AIC\Entity\Domain\Comparison;
+use AIC\Entity\Domain\Condition;
 use AIC\Entity\Domain\EntityType;
 use AIC\Entity\Domain\Field;
 use AIC\Entity\Domain\FieldType;
+use AIC\Entity\Domain\OwnerCondition;
+use AIC\Entity\Domain\RelatedValue;
+use AIC\Entity\Domain\Relation;
+use AIC\Entity\Domain\RelationKind;
 use App\Chat\Enum\ChatSide;
 use App\Inventory\Entity\VehicleTable;
 use App\Staff\Entity\StaffTable;
@@ -14,9 +21,9 @@ use InvalidArgumentException;
 
 /**
  * The chats' entity types (#32): `chats`, keyed by `id`, each referring to the car it is about and to the member of
- * staff it went to (null for none, or once that user is removed); and two read-only views over it that the database's
- * clock answers: `chat_states` (whether each side typed in the last five seconds) and `chat_recent` (the visitor's
- * messages in the last minute, and whether the chat started in the last hour); and `chat_list`, the staff's list.
+ * staff it went to (null for none, or once that user is removed), with its messages for the staff's list (#50). The
+ * views that once said who is typing, what was sent lately and what the list shows are gone (#50): the clock's
+ * cut-offs and related values say it.
  */
 final readonly class ChatTable
 {
@@ -40,23 +47,7 @@ final readonly class ChatTable
      */
     public function type(): EntityType
     {
-        return new EntityType('chats', 'id', [
-            new Field('visitor_key', FieldType::Text),
-            new Field('vehicle_id', FieldType::Reference, false, $this->vehicleTable->type()),
-            new Field('car_title', FieldType::Text),
-            new Field('car_path', FieldType::Text),
-            new Field('staff_id', FieldType::Reference, true, $this->staffTable->type()),
-            new Field('visitor_name', FieldType::Text),
-            new Field('visitor_email', FieldType::Text, true),
-            new Field('status', FieldType::Text),
-            new Field('last_seq', FieldType::Integer),
-            new Field('visitor_seen', FieldType::Integer),
-            new Field('staff_seen', FieldType::Integer),
-            new Field('visitor_typing_at', FieldType::Text, true),
-            new Field('staff_typing_at', FieldType::Text, true),
-            new Field('created_at', FieldType::CreatedAt),
-            new Field('ended_at', FieldType::Text, true),
-        ]);
+        return new EntityType('chats', 'id', $this->fields());
     }
 
     /**
@@ -92,51 +83,61 @@ final readonly class ChatTable
     }
 
     /**
-     * @throws InvalidArgumentException When a field or the type is malformed.
+     * The chats as the staff's list reads them (#32, #50): the chats' fields with `messages`, each chat's messages,
+     * which the list reads its newest message and its unread count over as related values.
      *
-     * @return EntityType The `chat_states` view: each chat's id and whether each side typed in the last five seconds.
+     * @throws InvalidArgumentException When a field, the relation or the type is malformed.
+     *
+     * @return EntityType The chats, with their messages.
      */
-    public function states(): EntityType
+    public function withMessages(): EntityType
     {
-        return new EntityType('chat_states', 'id', [
-            new Field('visitor_typing', FieldType::Boolean),
-            new Field('staff_typing', FieldType::Boolean),
-        ], true);
+        $relation = new Relation('messages', RelationKind::HasMany, (new ChatMessageTable())->type(), 'chat_id');
+
+        return new EntityType('chats', 'id', $this->fields(), false, FieldType::Integer, [$relation]);
     }
 
     /**
-     * @throws InvalidArgumentException When a field or the type is malformed.
+     * @throws InvalidArgumentException When a related value is malformed.
      *
-     * @return EntityType The `chat_recent` view: each chat's id, its visitor's key, its visitor messages in the last 60
-     *                    seconds, and whether it started in the last hour.
+     * @return list<RelatedValue> What the staff's list reads over a chat's `messages` (#50): its newest message's time
+     *                            (`latest`, text, null for none) and the visitor's messages above its `staff_seen`
+     *                            (`unread`).
      */
-    public function recent(): EntityType
+    public function summaryColumns(): array
     {
-        return new EntityType('chat_recent', 'id', [
+        return [
+            new RelatedValue('latest', 'messages', AggregateFunction::Maximum, 'created_at'),
+            new RelatedValue('unread', 'messages', AggregateFunction::Count, '', [
+                new Condition('side', ChatSide::Visitor->value),
+                new OwnerCondition('seq', Comparison::GreaterThan, 'staff_seen'),
+            ]),
+        ];
+    }
+
+    /**
+     * @throws InvalidArgumentException When a field is malformed.
+     *
+     * @return list<Field> A chat's fields.
+     */
+    private function fields(): array
+    {
+        return [
             new Field('visitor_key', FieldType::Text),
-            new Field('recent_sends', FieldType::Integer),
-            new Field('started_lately', FieldType::Boolean),
-        ], true);
-    }
-
-    /**
-     * @throws InvalidArgumentException When a field or the type is malformed.
-     *
-     * @return EntityType The `chat_list` view: each chat's id, member, status, car, visitor, the member's name, its
-     *                    seqs, when its newest message came and the visitor's messages after `staff_seen`.
-     */
-    public function listing(): EntityType
-    {
-        return new EntityType('chat_list', 'id', [
-            new Field('staff_id', FieldType::Integer, true),
-            new Field('status', FieldType::Text),
+            new Field('vehicle_id', FieldType::Reference, false, $this->vehicleTable->type()),
             new Field('car_title', FieldType::Text),
+            new Field('car_path', FieldType::Text),
+            new Field('staff_id', FieldType::Reference, true, $this->staffTable->type()),
             new Field('visitor_name', FieldType::Text),
-            new Field('staff_name', FieldType::Text),
+            new Field('visitor_email', FieldType::Text, true),
+            new Field('status', FieldType::Text),
             new Field('last_seq', FieldType::Integer),
+            new Field('visitor_seen', FieldType::Integer),
             new Field('staff_seen', FieldType::Integer),
-            new Field('latest', FieldType::Text, true),
-            new Field('unread', FieldType::Integer),
-        ], true);
+            new Field('visitor_typing_at', FieldType::Text, true),
+            new Field('staff_typing_at', FieldType::Text, true),
+            new Field('created_at', FieldType::CreatedAt),
+            new Field('ended_at', FieldType::Text, true),
+        ];
     }
 }

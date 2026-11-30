@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Inventory\Repository;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityStore;
@@ -18,13 +20,13 @@ use UnexpectedValueException;
 
 /**
  * One vehicle at a time, by its VIN, through the entity store (#14): read, its id found, checked for a taken VIN, made,
- * changed and deleted; and the database's own today, which the vehicle form's checks and its first date read. A change
+ * changed and deleted; and the clock's today, which the vehicle form's checks and its first date read. A change
  * of its list price is recorded with the change (#31).
  */
 final readonly class VehicleRecordRepository
 {
     /**
-     * The database's today, from the view inventory makes.
+     * The clock's today, which a price change is dated by.
      */
     private TodayRepository $todayRepository;
 
@@ -38,7 +40,7 @@ final readonly class VehicleRecordRepository
         private VehicleTable $vehicleTable = new VehicleTable(),
         private VehicleRows $vehicleRows = new VehicleRows(),
     ) {
-        $this->todayRepository = new TodayRepository($entityStore);
+        $this->todayRepository = new TodayRepository(new ClockDates(new SystemClock()));
     }
 
     /**
@@ -203,10 +205,7 @@ final readonly class VehicleRecordRepository
     }
 
     /**
-     * @throws QueryException           When the query fails, or the today view gives no row.
-     * @throws InvalidArgumentException When its entity type is malformed.
-     *
-     * @return string The database's today, `YYYY-MM-DD`.
+     * @return string The clock's today, `YYYY-MM-DD`.
      */
     public function today(): string
     {

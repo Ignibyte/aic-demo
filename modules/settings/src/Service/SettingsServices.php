@@ -24,14 +24,16 @@ use App\Staff\Service\StaffPanels;
 final readonly class SettingsServices
 {
     /**
-     * @param EntityStore   $entityStore   The entity store.
-     * @param EnvelopeCodec $envelopeCodec Seals the forms' envelopes.
-     * @param PageDocuments $pageDocuments The theme's documents.
+     * @param EntityStore       $entityStore       The entity store.
+     * @param EnvelopeCodec     $envelopeCodec     Seals the forms' envelopes.
+     * @param PageDocuments     $pageDocuments     The theme's documents.
+     * @param AccountRepository $accountRepository The members, staff's, their deactivation day the clock's (#50).
      */
     public function __construct(
         private EntityStore $entityStore,
         private EnvelopeCodec $envelopeCodec,
         private PageDocuments $pageDocuments,
+        private AccountRepository $accountRepository,
     ) {
     }
 
@@ -42,7 +44,7 @@ final readonly class SettingsServices
     {
         $staffPanels = new StaffPanels(new StaffPages($this->pageDocuments), 'settings');
 
-        return new SettingsAccess($staffPanels, new AccountRepository($this->entityStore));
+        return new SettingsAccess($staffPanels, $this->accountRepository);
     }
 
     /**
@@ -57,7 +59,7 @@ final readonly class SettingsServices
             new ProfileRepository($this->entityStore),
             new ProfileFields($settingsSeals),
             new MemberFields($settingsSeals),
-            new MemberTable(new AccountRepository($this->entityStore)),
+            new MemberTable($this->accountRepository),
         );
     }
 

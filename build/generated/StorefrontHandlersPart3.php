@@ -42,12 +42,12 @@ final readonly class StorefrontHandlersPart3
                 new CarListPage(
                     $storefrontHandlerServices->storePages(),
                     $storefrontHandlerServicesPart3->carListing(),
-                    $storefrontHandlerServices->chatDesk(),
+                    $storefrontHandlerServicesPart2->chatDesk(),
                 ),
             ),
-            ChatEndPost::class => $this->handlerContext->page(new ChatEndPost($storefrontHandlerServicesPart2->chatAnswers())),
-            ChatMessagePost::class => $this->handlerContext->page(new ChatMessagePost($storefrontHandlerServicesPart2->chatAnswers())),
-            ChatPage::class => $this->handlerContext->page(new ChatPage($storefrontHandlerServicesPart2->chatAnswers())),
+            ChatEndPost::class => $this->handlerContext->page(new ChatEndPost($storefrontHandlerServicesPart3->chatAnswers())),
+            ChatMessagePost::class => $this->handlerContext->page(new ChatMessagePost($storefrontHandlerServicesPart3->chatAnswers())),
+            ChatPage::class => $this->handlerContext->page(new ChatPage($storefrontHandlerServicesPart3->chatAnswers())),
         ];
     }
 }

@@ -11,7 +11,7 @@ use InvalidArgumentException;
 /**
  * The chat's own rate limits, by the visitor's session (#32), since AIC has none: at most three chats started by one
  * visitor key in an hour, and at most ten visitor messages in one chat in a minute. Both count stored rows against the
- * database's clock through `chat_recent`; nothing else is kept.
+ * clock's cut-offs, `ClockDates::secondsAgo()` (#50); nothing else is kept.
  */
 final readonly class ChatLimits
 {

@@ -6,7 +6,6 @@ namespace App\Reports\Service;
 
 use AIC\Controller\Application\PageDocuments;
 use AIC\Entity\Application\EntityStore;
-use AIC\Queue\Application\PostgresQueue;
 use AIC\Storage\Application\PrivateFiles;
 use App\Reports\Form\RangeChecks;
 use App\Reports\Repository\ExportRepository;
@@ -25,23 +24,20 @@ use App\Staff\Service\StaffPanels;
 final readonly class ReportServices
 {
     /**
-     * The calendar and the presets, which the range's check, the figures and the page share.
-     */
-    private RangeRepository $rangeRepository;
-
-    /**
-     * @param EntityStore   $entityStore   The entity store.
-     * @param PostgresQueue $postgresQueue Queues an export's job.
-     * @param PageDocuments $pageDocuments The theme's documents.
-     * @param PrivateFiles  $privateFiles  AIC's private files, where the exports are kept.
+     * @param EntityStore      $entityStore      The entity store.
+     * @param PageDocuments    $pageDocuments    The theme's documents.
+     * @param PrivateFiles     $privateFiles     AIC's private files, where the exports are kept.
+     * @param ExportRepository $exportRepository The exports, held to the clock's seven days, which the build wires (#50).
+     * @param RangeRepository  $rangeRepository  The presets and the days a range may name, from the clock's today, which
+     *                                           the range's check, the figures and the page share.
      */
     public function __construct(
         private EntityStore $entityStore,
-        private PostgresQueue $postgresQueue,
         private PageDocuments $pageDocuments,
         private PrivateFiles $privateFiles,
+        private ExportRepository $exportRepository,
+        private RangeRepository $rangeRepository,
     ) {
-        $this->rangeRepository = new RangeRepository($entityStore);
     }
 
     /**
@@ -49,9 +45,7 @@ final readonly class ReportServices
      */
     public function reportAccess(): ReportAccess
     {
-        $exportRepository = new ExportRepository($this->entityStore, $this->postgresQueue);
-
-        return new ReportAccess(new StaffPanels(new StaffPages($this->pageDocuments), 'reports'), $exportRepository);
+        return new ReportAccess(new StaffPanels(new StaffPages($this->pageDocuments), 'reports'), $this->exportRepository);
     }
 
     /**
@@ -75,7 +69,7 @@ final readonly class ReportServices
      */
     public function exportPosts(): ExportPosts
     {
-        return new ExportPosts(new ExportRepository($this->entityStore, $this->postgresQueue), $this->rangeChecks(), $this->reportAccess());
+        return new ExportPosts($this->exportRepository, $this->rangeChecks(), $this->reportAccess());
     }
 
     /**
@@ -83,7 +77,7 @@ final readonly class ReportServices
      */
     public function exportDesk(): ExportDesk
     {
-        return new ExportDesk(new ExportRepository($this->entityStore, $this->postgresQueue), $this->reportAccess(), $this->privateFiles);
+        return new ExportDesk($this->exportRepository, $this->reportAccess(), $this->privateFiles);
     }
 
     /**

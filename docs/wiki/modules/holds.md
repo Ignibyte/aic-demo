@@ -40,6 +40,7 @@ none
 
 - `App\Holds\Migration\CreateHoldsTable`
 - `App\Holds\Migration\CreateHoldsView`
+- `App\Holds\Migration\DropHoldsView`
 
 ## Plugins
 
@@ -112,6 +113,7 @@ none
 | --- | --- |
 | `App\Holds\Migration\CreateHoldsTable` | [modules/holds/src/Migration/CreateHoldsTable.php](../../../modules/holds/src/Migration/CreateHoldsTable.php) |
 | `App\Holds\Migration\CreateHoldsView` | [modules/holds/src/Migration/CreateHoldsView.php](../../../modules/holds/src/Migration/CreateHoldsView.php) |
+| `App\Holds\Migration\DropHoldsView` | [modules/holds/src/Migration/DropHoldsView.php](../../../modules/holds/src/Migration/DropHoldsView.php) |
 
 ### `src/Repository/`
 
@@ -135,6 +137,7 @@ none
 
 ### Framework systems
 
+- [AIC\Clock](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Component](../../../vendor/ignibyte/aic-framework/docs/systems.md#4-components)
 - [AIC\Controller](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Database](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)

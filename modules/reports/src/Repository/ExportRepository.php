@@ -10,7 +10,6 @@ use AIC\Queue\Application\PostgresQueue;
 use App\Reports\Entity\ExportTables;
 use App\Reports\Entity\ExportWrite;
 use App\Reports\Entity\ReportExport;
-use App\Reports\Entity\ReportKinds;
 use App\Reports\Entity\ReportRange;
 use App\Reports\Enum\ReportKind;
 use App\Reports\Service\ExportNotices;
@@ -27,7 +26,7 @@ use Throwable;
  * repository through `use`, as holds' does. Its file written,
  * an export is marked ready with its notification queued in one transaction too (`complete()`), so a retry of the job
  * neither tells the member twice nor leaves them untold. A member reads only
- * their own exports, and only within their seven days, which the `report_export_states` view tells.
+ * their own exports, and only within their seven days, which `ExportReadRepository` holds against the clock (#50).
  */
 final readonly class ExportRepository
 {
@@ -42,23 +41,18 @@ final readonly class ExportRepository
     private const string QUEUED = 'queued';
 
     /**
-     * An export whose file is written.
-     */
-    private const string READY = 'ready';
-
-    /**
-     * @param EntityStore   $entityStore   The entity store.
-     * @param PostgresQueue $postgresQueue Queues the export's job.
-     * @param ExportTables  $exportTables  The exports' types.
-     * @param StaffTable    $staffTable    The users' type, staff's.
-     * @param ReportKinds   $reportKinds   Reads a stored report.
+     * @param EntityStore          $entityStore          The entity store.
+     * @param PostgresQueue        $postgresQueue        Queues the export's job.
+     * @param ExportReadRepository $exportReadRepository The exports as they are read, held to the clock's seven days (#50).
+     * @param ExportTables         $exportTables         The exports' type.
+     * @param StaffTable           $staffTable           The users' type, staff's.
      */
     public function __construct(
         private EntityStore $entityStore,
         private PostgresQueue $postgresQueue,
+        private ExportReadRepository $exportReadRepository,
         private ExportTables $exportTables = new ExportTables(),
         private StaffTable $staffTable = new StaffTable(),
-        private ReportKinds $reportKinds = new ReportKinds(),
     ) {
     }
 
@@ -125,45 +119,6 @@ final readonly class ExportRepository
     }
 
     /**
-     * @param int $id An export's id.
-     *
-     * @throws RuntimeException         When the query fails.
-     * @throws InvalidArgumentException When the entity type is malformed.
-     *
-     * @return ReportExport|null The export, ready or not, past its days or not; null when it is gone.
-     */
-    public function find(int $id): ?ReportExport
-    {
-        $row = $this->entityStore->query($this->exportTables->states())->where('id', $id)->first();
-
-        return $row instanceof Row
-            ? $this->export($row)
-            : null;
-    }
-
-    /**
-     * @param int $id     An export's id.
-     * @param int $userId The member who asks for it.
-     *
-     * @throws RuntimeException         When the query fails.
-     * @throws InvalidArgumentException When the entity type is malformed.
-     *
-     * @return ReportExport|null The export when it is that member's and within its seven days; null otherwise.
-     */
-    public function own(int $id, int $userId): ?ReportExport
-    {
-        $row = $this->entityStore->query($this->exportTables->states())
-            ->where('id', $id)
-            ->where('user_id', $userId)
-            ->where('expired', false)
-            ->first();
-
-        return $row instanceof Row
-            ? $this->export($row)
-            : null;
-    }
-
-    /**
      * @param ReportExport  $reportExport  An export whose file is written.
      * @param ExportNotices $exportNotices Queues its notification inside the transaction.
      *
@@ -190,7 +145,7 @@ final readonly class ExportRepository
      */
     public function completeLocked(ReportExport $reportExport, ExportNotices $exportNotices): void
     {
-        $this->entityStore->update($this->exportTables->exports(), $reportExport->id, ['status' => self::READY]);
+        $this->entityStore->update($this->exportTables->exports(), $reportExport->id, ['status' => ExportReadRepository::READY]);
         $row = $this->entityStore->query($this->staffTable->type())->where('id', $reportExport->userId)->first();
 
         if (!($row instanceof Row)) {
@@ -201,6 +156,33 @@ final readonly class ExportRepository
     }
 
     /**
+     * @param int $id An export's id.
+     *
+     * @throws RuntimeException         When the query fails.
+     * @throws InvalidArgumentException When the entity type is malformed.
+     *
+     * @return ReportExport|null The export, ready or not, past its days or not; null when it is gone.
+     */
+    public function find(int $id): ?ReportExport
+    {
+        return $this->exportReadRepository->find($id);
+    }
+
+    /**
+     * @param int $id     An export's id.
+     * @param int $userId The member who asks for it.
+     *
+     * @throws RuntimeException         When the query fails.
+     * @throws InvalidArgumentException When the entity type is malformed.
+     *
+     * @return ReportExport|null The export when it is that member's and within its seven days; null otherwise.
+     */
+    public function own(int $id, int $userId): ?ReportExport
+    {
+        return $this->exportReadRepository->own($id, $userId);
+    }
+
+    /**
      * @throws RuntimeException         When the query fails.
      * @throws InvalidArgumentException When the entity type is malformed.
      *
@@ -208,13 +190,7 @@ final readonly class ExportRepository
      */
     public function expired(): array
     {
-        $ids = [];
-
-        foreach ($this->entityStore->query($this->exportTables->states())->where('expired', true)->orderBy('id')->rows() as $row) {
-            $ids[] = $row->int('id');
-        }
-
-        return $ids;
+        return $this->exportReadRepository->expired();
     }
 
     /**
@@ -226,25 +202,5 @@ final readonly class ExportRepository
     public function delete(int $id): void
     {
         $this->entityStore->delete($this->exportTables->exports(), $id);
-    }
-
-    /**
-     * @param Row $row A row of `report_export_states`.
-     *
-     * @throws RuntimeException When a column is missing.
-     *
-     * @return ReportExport|null The export; null when its report is none the page has.
-     */
-    private function export(Row $row): ?ReportExport
-    {
-        $reportKind = $this->reportKinds->named($row->string('report'));
-
-        if (!$reportKind instanceof ReportKind) {
-            return null;
-        }
-
-        $reportRange = new ReportRange($row->string('from_day'), $row->string('to_day'));
-
-        return new ReportExport($row->int('id'), $row->int('user_id'), $reportKind, $reportRange, $row->string('status') === self::READY);
     }
 }

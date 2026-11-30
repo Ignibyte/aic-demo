@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Auth\Application\PgcryptoPasswordHasher;
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Controller\Contracts\Command;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\ConsoleContext;
@@ -41,15 +43,12 @@ final readonly class StaffCommands
         $entityStore = new EntityStore($this->consoleContext->database());
         $staffRepository = new StaffRepository($entityStore);
         $pgcryptoPasswordHasher = new PgcryptoPasswordHasher($this->consoleContext->database());
+        $accountRepository = new AccountRepository($entityStore, new ClockDates(new SystemClock()));
 
         return [
             'staff:seed' => new StaffSeed($staffRepository, $pgcryptoPasswordHasher, (new StaffSettings())->staffSeedConfig()),
             'user:add' => new UserAdd($staffRepository, $pgcryptoPasswordHasher),
-            'user:remove' => new UserRemove(
-                new AccountRepository($entityStore),
-                $staffRepository,
-                new Inbox($this->consoleContext->database()),
-            ),
+            'user:remove' => new UserRemove($accountRepository, $staffRepository, new Inbox($this->consoleContext->database())),
         ];
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Staff\Repository;
 
+use AIC\Clock\Application\ClockDates;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityQuery;
@@ -32,11 +33,13 @@ final readonly class AccountRepository
 {
     /**
      * @param EntityStore $entityStore The entity store.
-     * @param StaffTable  $staffTable  The `users` entity type and the `staff_today` view.
+     * @param ClockDates  $clockDates  The clock's today, the day a deactivation is stamped with.
+     * @param StaffTable  $staffTable  The `users` entity type.
      * @param Roles       $roles       Reads a stored role.
      */
     public function __construct(
         private EntityStore $entityStore,
+        private ClockDates $clockDates,
         private StaffTable $staffTable = new StaffTable(),
         private Roles $roles = new Roles(),
     ) {
@@ -169,7 +172,7 @@ final readonly class AccountRepository
     }
 
     /**
-     * Deactivates the member as of the database's today, or reactivates them; deactivating the last active admin is
+     * Deactivates the member as of the clock's today, or reactivates them; deactivating the last active admin is
      * refused. A member already in that state stays as they are.
      *
      * @param int  $id     The member's id.
@@ -220,7 +223,7 @@ final readonly class AccountRepository
 
         $day = $active
             ? null
-            : $this->today();
+            : $this->clockDates->today();
         $this->entityStore->update($this->staffTable->type(), $id, ['deactivated_on' => $day]);
 
         return AccountWrite::SAVED;
@@ -283,17 +286,6 @@ final readonly class AccountRepository
             ->forUpdate();
 
         return count($entityQuery->rows()->all());
-    }
-
-    /**
-     * @throws RuntimeException         When the query fails, or the view gives no row, which it always gives.
-     * @throws InvalidArgumentException When the entity type is malformed.
-     *
-     * @return string The database's today, `YYYY-MM-DD`.
-     */
-    private function today(): string
-    {
-        return $this->entityStore->query($this->staffTable->today())->one()->string('today');
     }
 
     /**

@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Reports\Service;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Entity\Application\EntityStore;
 use AIC\Notification\Application\Notifier;
 use AIC\Queue\Application\PostgresQueue;
 use AIC\Storage\Application\PrivateFiles;
+use App\Reports\Repository\ExportReadRepository;
 use App\Reports\Repository\ExportRepository;
 use App\Reports\Repository\FigureRepository;
 use App\Reports\Repository\RangeRepository;
+use App\Reports\Repository\ReportRepository;
 use App\Settings\Service\DealershipProfiles;
 
 /**
@@ -45,13 +49,24 @@ final readonly class ExportServices
     }
 
     /**
+     * @return ReportRepository The aged vehicles, the day's figures and the members by role, over the system clock,
+     *                          which the scheduled reports read.
+     */
+    public function reportRepository(): ReportRepository
+    {
+        return new ReportRepository($this->entityStore, new ClockDates(new SystemClock()));
+    }
+
+    /**
      * @return ExportWork Writes an export's file and tells its member; prunes the exports past their days.
      */
     public function exportWork(): ExportWork
     {
+        $clockDates = new ClockDates(new SystemClock());
+
         return new ExportWork(
-            new ExportRepository($this->entityStore, $this->postgresQueue),
-            new FigureRepository($this->entityStore, new RangeRepository($this->entityStore)),
+            new ExportRepository($this->entityStore, $this->postgresQueue, new ExportReadRepository($this->entityStore, $clockDates)),
+            new FigureRepository($this->entityStore, new RangeRepository($clockDates)),
             $this->privateFiles,
             new ExportNotices($this->notifier),
         );

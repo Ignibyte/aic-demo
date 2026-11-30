@@ -18,8 +18,10 @@ use function implode;
 use function substr;
 
 /**
- * The chats as the staff see them (#32): the list a member sees and its version, read from the `chat_list` view, and
- * the sales manager a chat on a car with no lead goes to.
+ * The chats as the staff see them (#32): the list a member sees and its version, and the sales manager a chat on a car
+ * with no lead goes to. The list reads each chat with its member's name (left joined), its newest message and its
+ * unread count, the visitor's messages above the chat's `staff_seen`, as related values (#50), and is ordered and
+ * limited over them as a derived query, since its order names a computed column.
  */
 final readonly class ChatStaffRepository
 {
@@ -46,27 +48,19 @@ final readonly class ChatStaffRepository
      */
     public function listed(ChatViewer $chatViewer, int $limit): array
     {
-        $entityQuery = $this->entityStore->query($this->chatTable->listing());
+        $entityQuery = $this->entityStore->query($this->chatTable->withMessages())
+            ->with('staff_id', 'u', true)
+            ->withColumns($this->chatTable->summaryColumns());
 
         if (!$chatViewer->manages) {
             $entityQuery = $entityQuery->where('staff_id', $chatViewer->userId);
         }
 
+        $derivedQuery = $entityQuery->derived()->orderByDescending('status')->orderByDescending('latest')->orderByDescending('id');
         $summaries = [];
-        $rows = $entityQuery->orderByDescending('status')->orderByDescending('latest')->orderByDescending('id')->limit($limit)->rows();
 
-        foreach ($rows as $row) {
-            $summaries[] = new ChatSummary(
-                $row->int('id'),
-                $row->string('car_title'),
-                $row->string('visitor_name'),
-                $row->string('staff_name'),
-                $row->string('status') === 'open',
-                self::minute($row->stringOrNull('latest') ?? ''),
-                $row->int('unread'),
-                $row->int('last_seq'),
-                $row->int('staff_seen'),
-            );
+        foreach ($derivedQuery->limit($limit)->rows() as $row) {
+            $summaries[] = $this->summary($row);
         }
 
         return $summaries;
@@ -108,6 +102,28 @@ final readonly class ChatStaffRepository
         return $row instanceof Row
             ? $row->int('id')
             : 0;
+    }
+
+    /**
+     * @param Row $row A chat with its member, newest message and unread count.
+     *
+     * @throws QueryException When a column is missing.
+     *
+     * @return ChatSummary The list's row.
+     */
+    private function summary(Row $row): ChatSummary
+    {
+        return new ChatSummary(
+            $row->int('id'),
+            $row->string('car_title'),
+            $row->string('visitor_name'),
+            $row->stringOrNull('u_name') ?? '',
+            $row->string('status') === 'open',
+            self::minute($row->stringOrNull('latest') ?? ''),
+            $row->int('unread'),
+            $row->int('last_seq'),
+            $row->int('staff_seen'),
+        );
     }
 
     /**

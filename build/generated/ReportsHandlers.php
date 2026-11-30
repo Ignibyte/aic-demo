@@ -5,15 +5,10 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
-use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
-use AIC\Queue\Application\PostgresQueue;
-use AIC\Storage\Application\PrivateFiles;
 use App\Reports\Controller\ReportExportPost;
 use App\Reports\Controller\ReportExportStream;
 use App\Reports\Controller\ReportsPage;
-use App\Reports\Controller\SalesReportApi;
-use App\Reports\Service\ReportServices;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -37,18 +32,20 @@ final readonly class ReportsHandlers
      */
     public function byId(): array
     {
-        $entityStore = new EntityStore($this->handlerContext->database());
-        $postgresQueue = new PostgresQueue($this->handlerContext->database());
-        $privateFiles = new PrivateFiles($this->handlerContext->roots()->root());
-        $reportServices = new ReportServices($entityStore, $postgresQueue, $this->handlerContext->documents(), $privateFiles);
-        $reportAccess = $reportServices->reportAccess();
+        $reportsHandlerServices = new ReportsHandlerServices($this->handlerContext);
 
         return [
-            ReportExportPost::class => $this->handlerContext->page(new ReportExportPost($reportServices->exportPosts()), 'signed-in'),
-            ReportExportStream::class => $this->handlerContext->stream(new ReportExportStream($reportServices->exportDesk()), 'signed-in'),
-            ReportsPage::class => $this->handlerContext->page(new ReportsPage($reportAccess, $reportServices->reportPanels()), 'signed-in'),
-            SalesReportApi::class => $this->handlerContext->api(
-                new SalesReportApi($reportAccess, $reportServices->rangeChecks(), $reportServices->figureRepository()),
+            ReportExportPost::class => $this->handlerContext->page(
+                new ReportExportPost($reportsHandlerServices->reportServices()->exportPosts()),
+                'signed-in',
+            ),
+            ReportExportStream::class => $this->handlerContext->stream(
+                new ReportExportStream($reportsHandlerServices->reportServices()->exportDesk()),
+                'signed-in',
+            ),
+            ReportsPage::class => $this->handlerContext->page(
+                new ReportsPage($reportsHandlerServices->reportAccess(), $reportsHandlerServices->reportPanels()),
+                'signed-in',
             ),
         ];
     }

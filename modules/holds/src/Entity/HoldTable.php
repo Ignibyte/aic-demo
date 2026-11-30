@@ -13,8 +13,8 @@ use App\Staff\Entity\StaffTable;
 use InvalidArgumentException;
 
 /**
- * The holds' entity types (#20): `holds`, keyed by `id`, each referring to its vehicle, its customer and the member of
- * staff who placed it (null when they are gone); and `hold_states`, the read-only view of each hold as staff read it.
+ * The holds' entity type (#20): `holds`, keyed by `id`, each referring to its vehicle, its customer and the member of
+ * staff who placed it (null when they are gone), which a read joins to show a hold as staff read it (#50).
  */
 final readonly class HoldTable
 {
@@ -46,28 +46,5 @@ final readonly class HoldTable
             new Field('created_at', FieldType::CreatedAt),
             new Field('updated_at', FieldType::UpdatedAt),
         ]);
-    }
-
-    /**
-     * @throws InvalidArgumentException When a field or the type is malformed.
-     *
-     * @return EntityType The `hold_states` view, read only.
-     */
-    public function states(): EntityType
-    {
-        return new EntityType('hold_states', 'id', [
-            new Field('vehicle_id', FieldType::Integer),
-            new Field('status', FieldType::Text),
-            new Field('note', FieldType::Text),
-            new Field('title', FieldType::Text),
-            new Field('vin', FieldType::Text),
-            new Field('customer_name', FieldType::Text),
-            new Field('placed_by', FieldType::Integer),
-            new Field('placer_name', FieldType::Text),
-            new Field('placer_email', FieldType::Text),
-            new Field('placed_on', FieldType::Text),
-            new Field('expires', FieldType::Text),
-            new Field('expired', FieldType::Boolean),
-        ], true);
     }
 }

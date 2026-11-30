@@ -5,18 +5,8 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
-use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
-use AIC\Tessera\Application\TesseraProps;
 use App\Dashboard\Controller\DashboardPage;
-use App\Dashboard\Repository\DashboardRepository;
-use App\Dashboard\Service\DashboardCharts;
-use App\Dashboard\Service\DashboardLive;
-use App\Dashboard\Service\DashboardPoll;
-use App\Inventory\Repository\TodayRepository;
-use App\Sales\Repository\SaleRepository;
-use App\Staff\Contracts\DealershipNames;
-use App\Staff\Service\StaffDealership;
 use App\Staff\Service\StaffPages;
 use Psr\Http\Server\RequestHandlerInterface;
 
@@ -41,23 +31,18 @@ final readonly class DashboardHandlers
      */
     public function byId(): array
     {
+        $dashboardHandlerServices = new DashboardHandlerServices($this->handlerContext);
         $staffPages = new StaffPages($this->handlerContext->documents());
-        $entityStore = new EntityStore($this->handlerContext->database());
-        $saleRepository = new SaleRepository($entityStore);
-        $todayRepository = new TodayRepository($entityStore);
-        $dashboardRepository = new DashboardRepository($entityStore, $saleRepository, $todayRepository);
-        $dashboardLive = new DashboardLive($dashboardRepository);
-        $dashboardPoll = new DashboardPoll(
-            $staffPages,
-            $dashboardLive,
-            new TesseraProps($this->handlerContext->envelopeCodec()),
-            $this->handlerContext->envelopeCodec(),
-        );
-        $staffDealership = new StaffDealership($entityStore, $this->handlerContext->tagged(DealershipNames::class));
 
         return [
             DashboardPage::class => $this->handlerContext->page(
-                new DashboardPage($staffPages, $dashboardLive, $dashboardPoll, new DashboardCharts($dashboardRepository), $staffDealership),
+                new DashboardPage(
+                    $staffPages,
+                    $dashboardHandlerServices->dashboardLive(),
+                    $dashboardHandlerServices->dashboardPoll(),
+                    $dashboardHandlerServices->dashboardCharts(),
+                    $dashboardHandlerServices->staffDealership(),
+                ),
                 'signed-in',
             ),
         ];

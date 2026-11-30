@@ -32,14 +32,4 @@ final readonly class StaffTable
             new Field('created_at', FieldType::CreatedAt),
         ]);
     }
-
-    /**
-     * @throws InvalidArgumentException When the view's name is malformed.
-     *
-     * @return EntityType The `staff_today` view: the database's today, one row (#22).
-     */
-    public function today(): EntityType
-    {
-        return new EntityType('staff_today', 'today', [], true);
-    }
 }

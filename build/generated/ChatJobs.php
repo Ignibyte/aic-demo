@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Controller\Contracts\Job;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\ConsoleContext;
@@ -35,15 +37,12 @@ final readonly class ChatJobs
     public function byName(): array
     {
         $entityStore = new EntityStore($this->consoleContext->database());
+        $chatRepository = new ChatRepository($entityStore, new ClockDates(new SystemClock()));
         $notifier = new Notifier(new PostgresQueue($this->consoleContext->database()));
         $chatNotices = new ChatNotices($notifier, new DealershipProfiles($entityStore));
 
         return [
-            'chat-transcript' => new SendChatTranscript(
-                new ChatRepository($entityStore),
-                new ChatMessageRepository($entityStore),
-                $chatNotices,
-            ),
+            'chat-transcript' => new SendChatTranscript($chatRepository, new ChatMessageRepository($entityStore), $chatNotices),
         ];
     }
 }

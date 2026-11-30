@@ -9,8 +9,8 @@ declare(strict_types=1);
  * protected prefix keeps to signed-in staff; and a vehicle's photos, added,
  * deleted and served there through the photos module, which it requires (#16). It exports the plugin type a
  * vehicle's page asks about its sale (#7), and what the sales seed builds
- * vehicles with; and the vehicles' entity type and the database's today, a
- * view, which sales and the dashboard read (#14); and the vehicles for sale, without
+ * vehicles with; and the vehicles' entity type and today, the clock's (#14,
+ * #50), which sales and the dashboard read; and the vehicles for sale, without
  * their VINs or costs, which the storefront shows the public (#17). The list's route comes last,
  * so the generated handler parts do not each open with the record services
  * (gate:14). A vehicle's page shows finance's payment calculator (#26), at the
@@ -23,7 +23,8 @@ declare(strict_types=1);
  * sets their status, moves them to a lot location (a column its own migration adds) or deletes them. A vehicle's page
  * places the panels the `VehiclePanel` plugins give (#31), which the panels module registers, and its exported price
  * changes (`vehicle_prices`, their own migration) are what one of them draws. The cars in stock with their listing
- * key (`vehicle_listings`, a view, #33) are what the storefront's comparison reads by key. A save from the vehicle's
+ * key (#33), worked out in PHP since its view went (#50), are what the storefront's comparison reads by key. Its two
+ * views' migrations stay as history, and `DropInventoryViews` drops them (#50). A save from the vehicle's
  * form or its row, and a photo added or deleted, queue the car's brochure (#44) through the brochures module, which
  * it requires; storefront's `car-brochure` job writes it. The XML feed for listing sites (#37) reads the cars for sale
  * as `FeedListing`s, each a `ListedVehicle` and its VIN with no cost, the one export a VIN leaves through for the
@@ -68,6 +69,7 @@ use App\Inventory\Migration\CreateTodayView;
 use App\Inventory\Migration\CreateVehicleListingsView;
 use App\Inventory\Migration\CreateVehiclePricesTable;
 use App\Inventory\Migration\CreateVehiclesTable;
+use App\Inventory\Migration\DropInventoryViews;
 use App\Inventory\Repository\ListedVehicleRepository;
 use App\Inventory\Repository\TodayRepository;
 use App\Inventory\Repository\VehiclePriceRepository;
@@ -105,6 +107,7 @@ return (new ModuleManifest('inventory'))
     ->migration(AddVehicleLocation::class)
     ->migration(CreateVehiclePricesTable::class)
     ->migration(CreateVehicleListingsView::class)
+    ->migration(DropInventoryViews::class)
     ->export(VehicleSales::class)
     ->export(VehicleSale::class)
     ->export(Vehicle::class)

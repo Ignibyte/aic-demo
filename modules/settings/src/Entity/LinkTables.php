@@ -11,9 +11,8 @@ use App\Staff\Entity\StaffTable;
 use InvalidArgumentException;
 
 /**
- * The password links' table and their read-only view (#22), which this module's migrations create: `password_links`,
- * whose member is a reference to staff's users type, and `password_link_states`, which says whether a link's 24 hours
- * have passed.
+ * The password links' table (#22), which this module's migration creates: `password_links`, whose member is a
+ * reference to staff's users type.
  */
 final readonly class LinkTables
 {
@@ -37,19 +36,5 @@ final readonly class LinkTables
             new Field('used', FieldType::Boolean),
             new Field('created_at', FieldType::CreatedAt),
         ]);
-    }
-
-    /**
-     * @throws InvalidArgumentException When a field or the type is malformed.
-     *
-     * @return EntityType The `password_link_states` view, read only.
-     */
-    public function states(): EntityType
-    {
-        return new EntityType('password_link_states', 'id', [
-            new Field('user_id', FieldType::Integer),
-            new Field('used', FieldType::Boolean),
-            new Field('expired', FieldType::Boolean),
-        ], true);
     }
 }

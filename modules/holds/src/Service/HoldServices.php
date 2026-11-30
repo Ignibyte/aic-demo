@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Holds\Service;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Controller\Application\PageDocuments;
 use AIC\Entity\Application\EntityStore;
 use App\Holds\Form\HoldChecks;
@@ -39,7 +41,8 @@ final readonly class HoldServices
     {
         $holdChoiceRepository = new HoldChoiceRepository($this->entityStore);
         $holdForm = new HoldForm(new StaffPanels(new StaffPages($this->pageDocuments), 'hold'), new HoldFields($holdChoiceRepository));
-        $holdRepository = new HoldRepository($this->entityStore, new VehicleStatusRepository($this->entityStore));
+        $vehicleStatusRepository = new VehicleStatusRepository($this->entityStore);
+        $holdRepository = new HoldRepository($this->entityStore, $vehicleStatusRepository, new ClockDates(new SystemClock()));
 
         return new HoldSaves($holdRepository, $holdChoiceRepository, new HoldChecks($holdChoiceRepository), $holdForm);
     }

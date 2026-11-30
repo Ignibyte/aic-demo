@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Sales\Service;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityStore;
 use App\Inventory\Contracts\VehicleSales;
@@ -34,7 +36,9 @@ final readonly class VehicleSaleLookup implements VehicleSales
     #[Override]
     public function sale(EntityStore $entityStore, string $vin): ?VehicleSale
     {
-        $sale = (new SaleRecordRepository($entityStore, new VehicleStatusRepository($entityStore)))->forVehicle($vin);
+        $clockDates = new ClockDates(new SystemClock());
+        $saleRecordRepository = new SaleRecordRepository($entityStore, new VehicleStatusRepository($entityStore), $clockDates);
+        $sale = $saleRecordRepository->forVehicle($vin);
 
         if (!$sale instanceof Sale) {
             return null;

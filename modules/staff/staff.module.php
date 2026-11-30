@@ -47,6 +47,7 @@ use App\Staff\Form\StaffSeals;
 use App\Staff\Middleware\StaffStanding;
 use App\Staff\Migration\AddUserDeactivation;
 use App\Staff\Migration\CreateUsersTable;
+use App\Staff\Migration\DropStaffTodayView;
 use App\Staff\Repository\AccountRepository;
 use App\Staff\Repository\StaffRepository;
 use App\Staff\Service\AccessRules;
@@ -76,6 +77,7 @@ return (new ModuleManifest('staff'))
     ->command('user:remove', UserRemove::class)
     ->migration(CreateUsersTable::class)
     ->migration(AddUserDeactivation::class)
+    ->migration(DropStaffTodayView::class)
     ->export(StaffPages::class)
     ->export(StaffSession::class)
     ->export(StaffPanels::class)

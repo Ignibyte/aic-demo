@@ -38,6 +38,7 @@ final readonly class ModuleHandlersPart3
             (new JobsHandlers($this->handlerContext))->byId(),
             (new PanelsHandlers($this->handlerContext))->byId(),
             (new ReportsHandlers($this->handlerContext))->byId(),
+            (new ReportsHandlersPart2($this->handlerContext))->byId(),
             (new SiteHandlers($this->handlerContext))->byId(),
             (new SiteHandlersPart2($this->handlerContext))->byId(),
             (new SiteHandlersPart3($this->handlerContext))->byId(),

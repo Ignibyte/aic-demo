@@ -5,11 +5,7 @@ declare(strict_types=1);
 namespace App\Dashboard\Repository;
 
 use AIC\Database\Contracts\QueryException;
-use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityStore;
-use AIC\Entity\Domain\EntityType;
-use AIC\Entity\Domain\Field;
-use AIC\Entity\Domain\FieldType;
 use App\Customers\Entity\CustomerTable;
 use App\Dashboard\Entity\Figure;
 use App\Dashboard\Entity\MonthSales;
@@ -23,18 +19,28 @@ use InvalidArgumentException;
 use function implode;
 
 /**
- * The dashboard's figures, read through the entity API (#14): the four reports from the views `CreateDashboardViews`
- * makes, each through a read-only entity type named here as a literal (gate:26), so the SQL that counts them lives only
- * in that migration; the sales recorded last, which the dashboard's "Latest sales" lists (#10), through sales' exported
- * repository; and what the live part shows now, its version, from the counts and latest changes of the tables it reads
- * and the database's today.
+ * The dashboard's figures, read through the entity API (#14): four reports (`EntityTotals::report()`, #50) over the
+ * entity types inventory and sales export, counted against the clock's today, so the module writes no SQL; the
+ * vehicles' are `StockFigureRepository`' and the sales' `SalesFigureRepository`'. The sales recorded last, which the dashboard's "Latest
+ * sales" lists (#10), come through sales' exported repository; and what the live part shows now, its version, from the
+ * counts and latest changes of the tables it reads and today.
  */
 final readonly class DashboardRepository
 {
     /**
+     * The vehicles' figures.
+     */
+    private StockFigureRepository $stockFigureRepository;
+
+    /**
+     * The sales' figures.
+     */
+    private SalesFigureRepository $salesFigureRepository;
+
+    /**
      * @param EntityStore     $entityStore     The entity store.
      * @param SaleRepository  $saleRepository  The sales, sales'.
-     * @param TodayRepository $todayRepository The database's today, inventory's.
+     * @param TodayRepository $todayRepository The clock's today, inventory's.
      * @param VehicleTable    $vehicleTable    The `vehicles` entity type, inventory's.
      * @param CustomerTable   $customerTable   The `customers` entity type, customers'.
      */
@@ -45,97 +51,66 @@ final readonly class DashboardRepository
         private VehicleTable $vehicleTable = new VehicleTable(),
         private CustomerTable $customerTable = new CustomerTable(),
     ) {
+        $this->stockFigureRepository = new StockFigureRepository($entityStore);
+        $this->salesFigureRepository = new SalesFigureRepository($entityStore);
     }
 
     /**
-     * @throws QueryException           When the query fails, or the view gives no row, which it always gives.
-     * @throws InvalidArgumentException When the entity type is malformed.
+     * @throws QueryException           When a query fails, or a report gives no row, which each always gives.
+     * @throws InvalidArgumentException When an entity type or a report is malformed.
      *
      * @return TileFigures The stat tiles' figures.
      */
     public function tiles(): TileFigures
     {
-        $row = $this->entityStore->query(new EntityType('dashboard_tiles', 'today', $this->integers([
-            'in_stock', 'on_hold', 'sales', 'last_sales', 'revenue', 'last_revenue', 'not_sold', 'days',
-        ]), true))->first();
-
-        if (!$row instanceof Row) {
-            throw new QueryException('The dashboard_tiles view gave no row.');
-        }
+        $today = $this->todayRepository->today();
+        $stock = $this->stockFigureRepository->stock($today);
+        $row = $this->salesFigureRepository->tiles($today);
 
         return new TileFigures(
-            $row->int('in_stock'),
-            $row->int('on_hold'),
+            $stock->int('in_stock'),
+            $stock->int('on_hold'),
             $row->int('sales'),
             $row->int('last_sales'),
-            $row->int('revenue'),
-            $row->int('last_revenue'),
-            $row->int('not_sold'),
-            $row->int('days'),
+            (int) $row->string('revenue'),
+            (int) $row->string('last_revenue'),
+            $stock->int('not_sold'),
+            (int) ($stock->stringOrNull('days') ?? '0'),
         );
     }
 
     /**
      * @throws QueryException           When the query fails.
-     * @throws InvalidArgumentException When the entity type is malformed.
+     * @throws InvalidArgumentException When the entity type or the report is malformed.
      *
-     * @return list<MonthSales> The last twelve months, the oldest first.
+     * @return list<MonthSales> The last twelve months, the oldest first, 0 sales for a month without one.
      */
     public function months(): array
     {
-        $months = [];
-        $entityType = new EntityType('dashboard_months', 'first_day', [
-            new Field('label', FieldType::Text),
-            new Field('note', FieldType::Text),
-            new Field('name', FieldType::Text),
-            new Field('sales', FieldType::Integer),
-        ], true);
-
-        foreach ($this->entityStore->query($entityType)->orderBy('first_day')->rows() as $row) {
-            $months[] = new MonthSales($row->string('label'), $row->string('note'), $row->string('name'), $row->int('sales'));
-        }
-
-        return $months;
+        return $this->salesFigureRepository->months($this->todayRepository->today());
     }
 
     /**
      * @throws QueryException           When the query fails.
-     * @throws InvalidArgumentException When the entity type is malformed.
+     * @throws InvalidArgumentException When the entity type or the report is malformed.
      *
      * @return list<Figure> The vehicles not sold per make, the most first, then by make.
      */
     public function makes(): array
     {
-        $figures = [];
-        $entityType = new EntityType('dashboard_makes', 'make', $this->integers(['amount']), true);
-
-        foreach ($this->entityStore->query($entityType)->orderByDescending('amount')->orderBy('make')->rows() as $row) {
-            $figures[] = new Figure($row->string('make'), $row->int('amount'));
-        }
-
-        return $figures;
+        return $this->stockFigureRepository->makes();
     }
 
     /**
      * @throws QueryException           When the query fails.
-     * @throws InvalidArgumentException When the entity type is malformed.
+     * @throws InvalidArgumentException When the entity type or the report is malformed.
      *
      * @return list<Figure> Each salesperson's revenue over the last twelve months in whole dollars, the most first, then
      *                      by name.
      */
     public function salespeople(): array
     {
-        $figures = [];
-        $entityType = new EntityType('dashboard_salespeople', 'salesperson_id', [
-            new Field('name', FieldType::Text),
-            new Field('amount', FieldType::Integer),
-        ], true);
-
-        foreach ($this->entityStore->query($entityType)->orderByDescending('amount')->orderBy('name')->rows() as $row) {
-            $figures[] = new Figure($row->string('name'), $row->int('amount'));
-        }
-
-        return $figures;
+        return $this->salesFigureRepository->salespeople($this->todayRepository->today());
     }
 
     /**
@@ -152,11 +127,11 @@ final readonly class DashboardRepository
     }
 
     /**
-     * @throws QueryException           When a query fails, or the today view gives no row.
+     * @throws QueryException           When a query fails.
      * @throws InvalidArgumentException When an entity type is malformed.
      *
      * @return string What the tiles and the latest sales are now: the vehicles' count and latest change, the sales'
-     *                count and latest record, the customers' latest change and the database's today. Staff names are
+     *                count and latest record, the customers' latest change and the clock's today. Staff names are
      *                left out: `users` keeps no time of change.
      */
     public function version(): string
@@ -171,23 +146,5 @@ final readonly class DashboardRepository
             $customers->max('updated_at') ?? '',
             $this->todayRepository->today(),
         ]);
-    }
-
-    /**
-     * @param list<string> $names A view's whole-number columns.
-     *
-     * @throws InvalidArgumentException When a name is not an identifier.
-     *
-     * @return list<Field> Each as an Integer field.
-     */
-    private function integers(array $names): array
-    {
-        $fields = [];
-
-        foreach ($names as $name) {
-            $fields[] = new Field($name, FieldType::Integer);
-        }
-
-        return $fields;
     }
 }

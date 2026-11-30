@@ -41,6 +41,7 @@ use App\Settings\Migration\AddDefaultApr;
 use App\Settings\Migration\CreateDealershipProfileTable;
 use App\Settings\Migration\CreatePasswordLinksTable;
 use App\Settings\Migration\CreatePasswordLinkStatesView;
+use App\Settings\Migration\DropPasswordLinkStatesView;
 use App\Settings\Repository\DealershipNameRepository;
 use App\Settings\Service\DealershipProfiles;
 use App\Settings\Service\MemberServices;
@@ -67,6 +68,7 @@ return (new ModuleManifest('settings'))
     ->migration(CreatePasswordLinksTable::class)
     ->migration(CreatePasswordLinkStatesView::class)
     ->migration(AddDefaultApr::class)
+    ->migration(DropPasswordLinkStatesView::class)
     ->export(DealershipProfiles::class)
     ->export(DealershipProfile::class)
     ->export(OpeningHours::class)
