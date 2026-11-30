@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Holds\Repository;
 
+use AIC\Clock\Application\ClockDates;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityQuery;
@@ -28,18 +29,22 @@ use Throwable;
  * a hold when its vehicle is sold, both on its own transaction. The placement's closure is static and calls one public
  * method of this repository, `placeLocked()`, the shape the native compiler takes for a closure; nothing else calls it.
  * A vehicle's page lists its holds, newest first, with their version, which its leads and holds panel polls (#31).
+ * Each read joins a hold to its car, its customer and who placed it, and a hold's 48 hours are held against the clock:
+ * it has expired when it was made at or before `ClockDates::daysAgo(2)` (#50).
  */
 final readonly class HoldRepository
 {
     /**
      * @param EntityStore             $entityStore             The entity store.
      * @param VehicleStatusRepository $vehicleStatusRepository Changes a vehicle's status, inventory's.
-     * @param HoldTable               $holdTable               The holds' entity types.
-     * @param HoldRows                $holdRows                Reads a view row into a hold.
+     * @param ClockDates              $clockDates              The clock a hold's 48 hours are held against.
+     * @param HoldTable               $holdTable               The holds' entity type.
+     * @param HoldRows                $holdRows                Reads a joined row into a hold.
      */
     public function __construct(
         private EntityStore $entityStore,
         private VehicleStatusRepository $vehicleStatusRepository,
+        private ClockDates $clockDates,
         private HoldTable $holdTable = new HoldTable(),
         private HoldRows $holdRows = new HoldRows(),
     ) {
@@ -104,7 +109,7 @@ final readonly class HoldRepository
      */
     public function find(int $id): ?Hold
     {
-        $row = $this->entityStore->query($this->holdTable->states())->where('id', $id)->first();
+        $row = $this->joined()->where('id', $id)->first();
 
         return $row instanceof Row
             ? $this->holdRows->hold($row)
@@ -195,14 +200,15 @@ final readonly class HoldRepository
     public function forVehicle(string $vin, int $limit): array
     {
         $traces = [];
-        $rows = $this->entityStore->query($this->holdTable->states())
-            ->where('vin', $vin)
+        $rows = $this->joined()
+            ->where('v.vin', $vin)
             ->orderByDescending('id')
             ->limit($limit)
             ->rows();
+        $cutOff = $this->cutOff();
 
         foreach ($rows as $row) {
-            $traces[] = $this->holdRows->trace($row);
+            $traces[] = $this->holdRows->trace($row, $cutOff);
         }
 
         return $traces;
@@ -222,10 +228,11 @@ final readonly class HoldRepository
         $entityQuery = $this->entityStore->query($this->holdTable->type())
             ->with('vehicle_id', 'v')
             ->where('v.vin', $vin);
-        $expired = $this->entityStore->query($this->holdTable->states())
-            ->where('vin', $vin)
-            ->where('status', HoldStatus::Active->value)
-            ->where('expired', true);
+        $expired = $this->entityStore->query($this->holdTable->type())
+            ->with('vehicle_id', 'v')
+            ->where('v.vin', $vin)
+            ->where('status', HoldStatus::Active->value);
+        $expired = $this->holdRows->expired($expired, $this->cutOff());
 
         $updated = $entityQuery->totals()->max('updated_at') ?? '';
 
@@ -242,9 +249,9 @@ final readonly class HoldRepository
      */
     private function holds(bool $expired): array
     {
-        $entityQuery = $this->entityStore->query($this->holdTable->states())->where('status', HoldStatus::Active->value);
+        $entityQuery = $this->joined()->where('status', HoldStatus::Active->value);
         $entityQuery = $expired
-            ? $entityQuery->where('expired', true)->orderBy('id')
+            ? $this->holdRows->expired($entityQuery, $this->cutOff())->orderBy('id')
             : $entityQuery->orderByDescending('id');
         $holds = [];
 
@@ -253,6 +260,30 @@ final readonly class HoldRepository
         }
 
         return $holds;
+    }
+
+    /**
+     * @throws InvalidArgumentException When the entity type is malformed.
+     *
+     * @return EntityQuery The holds, each joined to its car (`v_`), its customer (`c_`) and who placed it (`u_`), the
+     *                     last two left joined, since either may be gone.
+     */
+    private function joined(): EntityQuery
+    {
+        return $this->entityStore->query($this->holdTable->type())
+            ->with('vehicle_id', 'v')
+            ->with('customer_id', 'c', true)
+            ->with('placed_by', 'u', true);
+    }
+
+    /**
+     * @throws InvalidArgumentException Never: the cut-off is two days back.
+     *
+     * @return string The instant 48 hours before now: a hold made then or before has expired.
+     */
+    private function cutOff(): string
+    {
+        return $this->clockDates->daysAgo(2);
     }
 
     /**

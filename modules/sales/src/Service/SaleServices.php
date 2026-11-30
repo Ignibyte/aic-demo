@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Sales\Service;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Controller\Application\PageDocuments;
 use AIC\Entity\Application\EntityStore;
 use App\Holds\Repository\HoldRepository;
@@ -43,10 +45,11 @@ final readonly class SaleServices
      */
     public function saleSaves(): SaleSaves
     {
-        $saleChoiceRepository = new SaleChoiceRepository($this->entityStore, new TodayRepository($this->entityStore));
+        $clockDates = new ClockDates(new SystemClock());
+        $saleChoiceRepository = new SaleChoiceRepository($this->entityStore, new TodayRepository($clockDates));
         $saleForm = new SaleForm($this->staffPanels(), new SaleFields($saleChoiceRepository));
 
-        $holdRepository = new HoldRepository($this->entityStore, new VehicleStatusRepository($this->entityStore));
+        $holdRepository = new HoldRepository($this->entityStore, new VehicleStatusRepository($this->entityStore), $clockDates);
         $saleChecks = new SaleChecks($saleChoiceRepository, $holdRepository);
 
         return new SaleSaves($saleChoiceRepository, $this->saleRecordRepository, $saleChecks, $saleForm);

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Settings\Repository;
 
 use AIC\Auth\Contracts\PasswordHasher;
+use AIC\Clock\Application\ClockDates;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityStore;
+use AIC\Entity\Domain\Comparison;
 use App\Settings\Entity\LinkTables;
 use App\Settings\Entity\PasswordLink;
 use App\Settings\Entity\SettingsWrite;
@@ -22,8 +24,8 @@ use Throwable;
  * The password links (#22), through the entity store. Issuing one voids the member's links still unused, so only the
  * newest works. Using one is one `EntityStore::transaction()` that marks it used while it is unused (the one write that
  * can, so a link sets a password once however many posts race) and sets the member's password through staff's
- * `StaffRepository`, so a link is never spent without the password set nor the reverse. Whether its 24 hours have
- * passed is the `password_link_states` view's, by the database's clock.
+ * `StaffRepository`, so a link is never spent without the password set nor the reverse. Its 24 hours have passed when
+ * it was made before `ClockDates::daysAgo(1)` (#50), the comparison the old `password_link_states` view made.
  */
 final readonly class LinkRepository
 {
@@ -31,12 +33,14 @@ final readonly class LinkRepository
      * @param EntityStore     $entityStore     The entity store.
      * @param StaffRepository $staffRepository Sets a member's password.
      * @param PasswordHasher  $passwordHasher  Hashes the password chosen.
-     * @param LinkTables      $linkTables      The links' table and view.
+     * @param ClockDates      $clockDates      The clock a link's 24 hours are held against.
+     * @param LinkTables      $linkTables      The links' table.
      */
     public function __construct(
         private EntityStore $entityStore,
         private StaffRepository $staffRepository,
         private PasswordHasher $passwordHasher,
+        private ClockDates $clockDates,
         private LinkTables $linkTables = new LinkTables(),
     ) {
     }
@@ -82,11 +86,19 @@ final readonly class LinkRepository
      */
     public function find(int $id): ?PasswordLink
     {
-        $row = $this->entityStore->query($this->linkTables->states())->where('id', $id)->first();
+        $links = $this->linkTables->links();
+        $row = $this->entityStore->query($links)->where('id', $id)->first();
 
-        return $row instanceof Row
-            ? new PasswordLink($row->int('id'), $row->int('user_id'), $row->bool('used'), $row->bool('expired'))
-            : null;
+        if (!$row instanceof Row) {
+            return null;
+        }
+
+        $expired = $this->entityStore->query($links)
+            ->where('id', $id)
+            ->where('created_at', $this->clockDates->daysAgo(1), Comparison::LessThan)
+            ->first() instanceof Row;
+
+        return new PasswordLink($row->int('id'), $row->int('user_id'), $row->bool('used'), $expired);
     }
 
     /**

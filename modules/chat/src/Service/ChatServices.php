@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Chat\Service;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Entity\Application\EntityStore;
 use AIC\Form\Application\EnvelopeCodec;
 use AIC\Queue\Application\PostgresQueue;
 use App\Chat\Form\ChatForms;
 use App\Chat\Repository\ChatMessageRepository;
 use App\Chat\Repository\ChatRepository;
-use App\Chat\Repository\ChatStaffRepository;
-use App\Leads\Repository\VehicleLeadRepository;
 
 /**
  * The chat module's factory (#32): the visitor's desk, with its parts and writes, built here, so the storefront's
@@ -43,7 +43,7 @@ final readonly class ChatServices
     {
         return new ChatDesk(
             new ChatVisitors($this->envelopeCodec),
-            new ChatRepository($this->entityStore),
+            new ChatRepository($this->entityStore, new ClockDates(new SystemClock())),
             $this->chatParts(),
             $this->chatSends(),
             $this->chatForms,
@@ -63,8 +63,8 @@ final readonly class ChatServices
      */
     private function chatSends(): ChatSends
     {
-        $chatRepository = new ChatRepository($this->entityStore);
-        $chatAssignees = new ChatAssignees(new VehicleLeadRepository($this->entityStore), new ChatStaffRepository($this->entityStore));
+        $chatRepository = new ChatRepository($this->entityStore, new ClockDates(new SystemClock()));
+        $chatAssignees = new ChatAssignees($this->entityStore);
 
         return new ChatSends(
             $chatRepository,

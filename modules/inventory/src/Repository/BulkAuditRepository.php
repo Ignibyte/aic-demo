@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Inventory\Repository;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Entity\Application\EntityStore;
 use AIC\Notification\Application\Notifier;
 use App\Inventory\Entity\BulkAudit;
@@ -38,7 +40,7 @@ final readonly class BulkAuditRepository
         private Notifier $notifier,
         EntityStore $entityStore,
     ) {
-        $this->accountRepository = new AccountRepository($entityStore);
+        $this->accountRepository = new AccountRepository($entityStore, new ClockDates(new SystemClock()));
     }
 
     /**

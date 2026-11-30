@@ -14,7 +14,6 @@ use App\Reports\Job\NotifyAgedStock;
 use App\Reports\Job\PruneReportExports;
 use App\Reports\Job\SendDailyDigest;
 use App\Reports\Job\WriteReportExport;
-use App\Reports\Repository\ReportRepository;
 use App\Reports\Service\ExportServices;
 use App\Settings\Service\DealershipProfiles;
 use LogicException;
@@ -41,12 +40,12 @@ final readonly class ReportsJobs
     public function byName(): array
     {
         $entityStore = new EntityStore($this->consoleContext->database());
-        $reportRepository = new ReportRepository($entityStore);
         $postgresQueue = new PostgresQueue($this->consoleContext->database());
         $notifier = new Notifier($postgresQueue);
         $privateFiles = new PrivateFiles($this->consoleContext->root());
         $dealershipProfiles = new DealershipProfiles($entityStore);
         $exportServices = new ExportServices($entityStore, $postgresQueue, $notifier, $privateFiles, $dealershipProfiles);
+        $reportRepository = $exportServices->reportRepository();
         $reportNotices = $exportServices->reportNotices();
         $exportWork = $exportServices->exportWork();
 

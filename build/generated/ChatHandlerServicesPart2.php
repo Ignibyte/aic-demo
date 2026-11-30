@@ -14,7 +14,7 @@ use App\Chat\Form\ChatLists;
 use App\Chat\Service\ChatAssignees;
 use App\Chat\Service\ChatInbox;
 use App\Chat\Service\ChatLimits;
-use App\Leads\Repository\VehicleLeadRepository;
+use App\Chat\Service\ChatNotices;
 use App\Settings\Service\DealershipProfiles;
 use App\Staff\Form\StaffSeals;
 use App\Staff\Service\StaffPages;
@@ -83,19 +83,11 @@ final readonly class ChatHandlerServicesPart2
     }
 
     /**
-     * @return VehicleLeadRepository A new one, for the part that asked.
-     */
-    public function vehicleLeadRepository(): VehicleLeadRepository
-    {
-        return new VehicleLeadRepository(new EntityStore($this->handlerContext->database()));
-    }
-
-    /**
      * @return ChatAssignees A new one, for the part that asked.
      */
     public function chatAssignees(): ChatAssignees
     {
-        return new ChatAssignees($this->vehicleLeadRepository(), (new ChatHandlerServices($this->handlerContext))->chatStaffRepository());
+        return new ChatAssignees(new EntityStore($this->handlerContext->database()));
     }
 
     /**
@@ -112,5 +104,13 @@ final readonly class ChatHandlerServicesPart2
     public function dealershipProfiles(): DealershipProfiles
     {
         return new DealershipProfiles(new EntityStore($this->handlerContext->database()));
+    }
+
+    /**
+     * @return ChatNotices A new one, for the part that asked.
+     */
+    public function chatNotices(): ChatNotices
+    {
+        return new ChatNotices($this->notifier(), $this->dealershipProfiles());
     }
 }

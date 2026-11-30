@@ -50,6 +50,7 @@ none
 - `App\Reports\Migration\CreateReportRangeViews`
 - `App\Reports\Migration\CreateReportExportsTable`
 - `App\Reports\Migration\CreateReportExportsView`
+- `App\Reports\Migration\DropReportViews`
 
 ## Plugins
 
@@ -106,7 +107,6 @@ none
 | `App\Reports\Entity\ReportFigure` | [modules/reports/src/Entity/ReportFigure.php](../../../modules/reports/src/Entity/ReportFigure.php) |
 | `App\Reports\Entity\ReportKinds` | [modules/reports/src/Entity/ReportKinds.php](../../../modules/reports/src/Entity/ReportKinds.php) |
 | `App\Reports\Entity\ReportRange` | [modules/reports/src/Entity/ReportRange.php](../../../modules/reports/src/Entity/ReportRange.php) |
-| `App\Reports\Entity\ReportTables` | [modules/reports/src/Entity/ReportTables.php](../../../modules/reports/src/Entity/ReportTables.php) |
 | `App\Reports\Entity\SalesReportJson` | [modules/reports/src/Entity/SalesReportJson.php](../../../modules/reports/src/Entity/SalesReportJson.php) |
 
 ### `src/Enum/`
@@ -141,15 +141,22 @@ none
 | `App\Reports\Migration\CreateReportExportsView` | [modules/reports/src/Migration/CreateReportExportsView.php](../../../modules/reports/src/Migration/CreateReportExportsView.php) |
 | `App\Reports\Migration\CreateReportRangeViews` | [modules/reports/src/Migration/CreateReportRangeViews.php](../../../modules/reports/src/Migration/CreateReportRangeViews.php) |
 | `App\Reports\Migration\CreateReportViews` | [modules/reports/src/Migration/CreateReportViews.php](../../../modules/reports/src/Migration/CreateReportViews.php) |
+| `App\Reports\Migration\DropReportViews` | [modules/reports/src/Migration/DropReportViews.php](../../../modules/reports/src/Migration/DropReportViews.php) |
 
 ### `src/Repository/`
 
 | Class | File |
 | --- | --- |
+| `App\Reports\Repository\AgedStockRepository` | [modules/reports/src/Repository/AgedStockRepository.php](../../../modules/reports/src/Repository/AgedStockRepository.php) |
+| `App\Reports\Repository\DayFigureRepository` | [modules/reports/src/Repository/DayFigureRepository.php](../../../modules/reports/src/Repository/DayFigureRepository.php) |
+| `App\Reports\Repository\ExportReadRepository` | [modules/reports/src/Repository/ExportReadRepository.php](../../../modules/reports/src/Repository/ExportReadRepository.php) |
 | `App\Reports\Repository\ExportRepository` | [modules/reports/src/Repository/ExportRepository.php](../../../modules/reports/src/Repository/ExportRepository.php) |
 | `App\Reports\Repository\FigureRepository` | [modules/reports/src/Repository/FigureRepository.php](../../../modules/reports/src/Repository/FigureRepository.php) |
+| `App\Reports\Repository\LeadFigureRepository` | [modules/reports/src/Repository/LeadFigureRepository.php](../../../modules/reports/src/Repository/LeadFigureRepository.php) |
+| `App\Reports\Repository\MakeFigureRepository` | [modules/reports/src/Repository/MakeFigureRepository.php](../../../modules/reports/src/Repository/MakeFigureRepository.php) |
 | `App\Reports\Repository\RangeRepository` | [modules/reports/src/Repository/RangeRepository.php](../../../modules/reports/src/Repository/RangeRepository.php) |
 | `App\Reports\Repository\ReportRepository` | [modules/reports/src/Repository/ReportRepository.php](../../../modules/reports/src/Repository/ReportRepository.php) |
+| `App\Reports\Repository\SaleFigureRepository` | [modules/reports/src/Repository/SaleFigureRepository.php](../../../modules/reports/src/Repository/SaleFigureRepository.php) |
 
 ### `src/Service/`
 
@@ -161,6 +168,7 @@ none
 | `App\Reports\Service\ExportServices` | [modules/reports/src/Service/ExportServices.php](../../../modules/reports/src/Service/ExportServices.php) |
 | `App\Reports\Service\ExportWork` | [modules/reports/src/Service/ExportWork.php](../../../modules/reports/src/Service/ExportWork.php) |
 | `App\Reports\Service\FigureTables` | [modules/reports/src/Service/FigureTables.php](../../../modules/reports/src/Service/FigureTables.php) |
+| `App\Reports\Service\RangeDays` | [modules/reports/src/Service/RangeDays.php](../../../modules/reports/src/Service/RangeDays.php) |
 | `App\Reports\Service\ReportAccess` | [modules/reports/src/Service/ReportAccess.php](../../../modules/reports/src/Service/ReportAccess.php) |
 | `App\Reports\Service\ReportCards` | [modules/reports/src/Service/ReportCards.php](../../../modules/reports/src/Service/ReportCards.php) |
 | `App\Reports\Service\ReportCharts` | [modules/reports/src/Service/ReportCharts.php](../../../modules/reports/src/Service/ReportCharts.php) |
@@ -173,6 +181,7 @@ none
 
 ### Framework systems
 
+- [AIC\Clock](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Component](../../../vendor/ignibyte/aic-framework/docs/systems.md#4-components)
 - [AIC\Controller](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Database](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
@@ -189,6 +198,9 @@ none
 
 | Module | Classes it uses |
 | --- | --- |
+| [inventory](inventory.md) | `App\Inventory\Entity\VehicleTable`, `App\Inventory\Enum\VehicleStatus` |
+| [leads](leads.md) | `App\Leads\Entity\LeadTable` |
+| [sales](sales.md) | `App\Sales\Entity\SaleTable` |
 | [settings](settings.md) | `App\Settings\Service\DealershipProfiles` |
 | [staff](staff.md) | `App\Staff\Entity\StaffMember`, `App\Staff\Entity\StaffTable`, `App\Staff\Enum\Role`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffRequests`, `App\Staff\Service\StaffSession` |
 

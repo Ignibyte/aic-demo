@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Container\Exception\ContainerException;
 use AIC\Entity\Application\EntityStore;
 use AIC\Form\Application\FormTokens;
@@ -11,9 +13,7 @@ use AIC\Module\Application\HandlerContext;
 use AIC\Notification\Application\Notifier;
 use AIC\Queue\Application\PostgresQueue;
 use App\Chat\Form\ChatForms;
-use App\Chat\Service\ChatDesk;
 use App\Chat\Service\ChatNotices;
-use App\Chat\Service\ChatServices;
 use App\Inventory\Repository\TodayRepository;
 use App\Leads\Repository\LeadRepository;
 use App\Leads\Service\LeadDesk;
@@ -53,11 +53,19 @@ final readonly class StorefrontHandlerServices
     }
 
     /**
+     * @return ClockDates A new one, for the part that asked.
+     */
+    public function clockDates(): ClockDates
+    {
+        return new ClockDates(new SystemClock());
+    }
+
+    /**
      * @return TodayRepository A new one, for the part that asked.
      */
     public function todayRepository(): TodayRepository
     {
-        return new TodayRepository(new EntityStore($this->handlerContext->database()));
+        return new TodayRepository($this->clockDates());
     }
 
     /**
@@ -103,27 +111,5 @@ final readonly class StorefrontHandlerServices
     public function chatForms(): ChatForms
     {
         return new ChatForms(new FormTokens());
-    }
-
-    /**
-     * @return ChatServices A new one, for the part that asked.
-     */
-    public function chatServices(): ChatServices
-    {
-        return new ChatServices(
-            new EntityStore($this->handlerContext->database()),
-            $this->handlerContext->envelopeCodec(),
-            new PostgresQueue($this->handlerContext->database()),
-            $this->chatNotices(),
-            $this->chatForms(),
-        );
-    }
-
-    /**
-     * @return ChatDesk A new one, for the part that asked.
-     */
-    public function chatDesk(): ChatDesk
-    {
-        return $this->chatServices()->chatDesk();
     }
 }

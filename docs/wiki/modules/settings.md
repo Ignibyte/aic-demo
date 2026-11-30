@@ -44,6 +44,7 @@ none
 - `App\Settings\Migration\CreatePasswordLinksTable`
 - `App\Settings\Migration\CreatePasswordLinkStatesView`
 - `App\Settings\Migration\AddDefaultApr`
+- `App\Settings\Migration\DropPasswordLinkStatesView`
 
 ## Plugins
 
@@ -120,6 +121,7 @@ none
 | `App\Settings\Migration\CreateDealershipProfileTable` | [modules/settings/src/Migration/CreateDealershipProfileTable.php](../../../modules/settings/src/Migration/CreateDealershipProfileTable.php) |
 | `App\Settings\Migration\CreatePasswordLinkStatesView` | [modules/settings/src/Migration/CreatePasswordLinkStatesView.php](../../../modules/settings/src/Migration/CreatePasswordLinkStatesView.php) |
 | `App\Settings\Migration\CreatePasswordLinksTable` | [modules/settings/src/Migration/CreatePasswordLinksTable.php](../../../modules/settings/src/Migration/CreatePasswordLinksTable.php) |
+| `App\Settings\Migration\DropPasswordLinkStatesView` | [modules/settings/src/Migration/DropPasswordLinkStatesView.php](../../../modules/settings/src/Migration/DropPasswordLinkStatesView.php) |
 
 ### `src/Repository/`
 
@@ -154,6 +156,7 @@ none
 ### Framework systems
 
 - [AIC\Auth](../../../vendor/ignibyte/aic-framework/docs/systems.md#9-auth)
+- [AIC\Clock](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Component](../../../vendor/ignibyte/aic-framework/docs/systems.md#4-components)
 - [AIC\Controller](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Database](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)

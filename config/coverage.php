@@ -380,7 +380,7 @@ return new CoverageRows([
     ),
     CoverageRow::shown('schema', Schema::class . '::create', '/app/inventory', 'inventory-filter.spec.ts'),
     CoverageRow::reasoned('schema', Schema::class . '::defaults', $defaults),
-    CoverageRow::reasoned('schema', Schema::class . '::dropView', 'No Lotline migration replaces a view it made.'),
+    CoverageRow::shown('schema', Schema::class . '::dropView', '/app', 'dashboard-tiles.spec.ts'),
     CoverageRow::reasoned('schema', Schema::class . '::expressions', $expressions),
     CoverageRow::reasoned(
         'schema',

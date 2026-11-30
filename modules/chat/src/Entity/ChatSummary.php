@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Chat\Entity;
 
 /**
- * One row of the staff's chat list (#32), read from the `chat_list` view: the chat, who it went to, whether it is
- * open, when its newest message came and the visitor's messages after the last a member has seen.
+ * One row of the staff's chat list (#32), read as a chat with its related values (#50): the chat, who it went to,
+ * whether it is open, when its newest message came and the visitor's messages after the last a member has seen.
  */
 final readonly class ChatSummary
 {

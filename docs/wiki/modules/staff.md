@@ -40,6 +40,7 @@ none
 
 - `App\Staff\Migration\CreateUsersTable`
 - `App\Staff\Migration\AddUserDeactivation`
+- `App\Staff\Migration\DropStaffTodayView`
 
 ## Plugins
 
@@ -134,6 +135,7 @@ none
 | --- | --- |
 | `App\Staff\Migration\AddUserDeactivation` | [modules/staff/src/Migration/AddUserDeactivation.php](../../../modules/staff/src/Migration/AddUserDeactivation.php) |
 | `App\Staff\Migration\CreateUsersTable` | [modules/staff/src/Migration/CreateUsersTable.php](../../../modules/staff/src/Migration/CreateUsersTable.php) |
+| `App\Staff\Migration\DropStaffTodayView` | [modules/staff/src/Migration/DropStaffTodayView.php](../../../modules/staff/src/Migration/DropStaffTodayView.php) |
 
 ### `src/Repository/`
 
@@ -162,6 +164,7 @@ none
 
 - [AIC\Auth](../../../vendor/ignibyte/aic-framework/docs/systems.md#9-auth)
 - [AIC\Block](../../../vendor/ignibyte/aic-framework/docs/systems.md#6-blocks)
+- [AIC\Clock](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Component](../../../vendor/ignibyte/aic-framework/docs/systems.md#4-components)
 - [AIC\Controller](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Database](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Sales\Repository;
 
+use AIC\Clock\Application\ClockDates;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityQuery;
@@ -30,12 +31,14 @@ final readonly class SaleRecordRepository
     /**
      * @param EntityStore             $entityStore             The entity store.
      * @param VehicleStatusRepository $vehicleStatusRepository Locks and changes the vehicle's status.
+     * @param ClockDates              $clockDates              The clock a vehicle's hold is held against (#50).
      * @param SaleRows                $saleRows                The joined sales, and a row of them read into a sale.
      * @param SaleTable               $saleTable               The `sales` entity type.
      */
     public function __construct(
         private EntityStore $entityStore,
         private VehicleStatusRepository $vehicleStatusRepository,
+        private ClockDates $clockDates,
         private SaleRows $saleRows = new SaleRows(),
         private SaleTable $saleTable = new SaleTable(),
     ) {
@@ -129,12 +132,12 @@ final readonly class SaleRecordRepository
      * @throws InvalidArgumentException When the entity type is malformed.
      *
      * @return SaleWriteRepository The writes over the store, the vehicles' statuses, their holds and the `sales` entity
-     *                             type. The holds' repository is built here over the same store, so the sales plugins
-     *                             that build this repository with no arguments of their own need none more.
+     *                             type. The holds' repository is built here over the same store and clock, so the
+     *                             sales plugins that build this repository need nothing more.
      */
     private function saleWriteRepository(): SaleWriteRepository
     {
-        $holdRepository = new HoldRepository($this->entityStore, $this->vehicleStatusRepository);
+        $holdRepository = new HoldRepository($this->entityStore, $this->vehicleStatusRepository, $this->clockDates);
 
         return new SaleWriteRepository($this->entityStore, $this->vehicleStatusRepository, $holdRepository, $this->saleTable->type());
     }

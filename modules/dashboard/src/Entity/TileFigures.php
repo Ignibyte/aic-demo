@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Dashboard\Entity;
 
 /**
- * The stat tiles' figures, counted against the database's today: the stock, this month's and last month's sales and
+ * The stat tiles' figures, counted against the clock's today (#50): the stock, this month's and last month's sales and
  * revenue in whole dollars, and the days the vehicles not sold have been on the lot.
  */
 final readonly class TileFigures

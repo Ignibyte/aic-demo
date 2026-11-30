@@ -6,7 +6,7 @@ A vehicle in stock kept for a customer for 48 hours (#20): off the public site, 
 
 `CreateHoldsTable` makes `holds`: an identity `id`; `vehicle_id` (to `vehicles`, cascade, so a deleted vehicle takes its holds); `customer_id` and `placed_by` (to `customers` and `users`, set null, so a hold outlives a deleted customer or member of staff); `note`; `status`, a `HoldStatus` value (`active`, `released`, `sold`); `created_at`, when it was placed; and `updated_at`. It is indexed on `status` and `vehicle_id`.
 
-`CreateHoldsView` makes `hold_states`, the one place the module writes SQL: each hold joined to its car (title and VIN), its customer's name and who placed it, with `placed_on` (the day, UTC), `expires` (48 hours after it was placed, `YYYY-MM-DD HH:MM` UTC) and `expired`, whether that time has passed by the database's `now()`. No time is worked out in PHP. `HoldTable` holds both entity types; `HoldRows` reads a view row into a `Hold`.
+The module writes no SQL (#50). `HoldRepository` reads each hold from `holds` joined to its car (`with('vehicle_id', 'v')`), its customer and who placed it (both left joined, since either may be gone), and holds its 48 hours against the clock: a hold has expired when its `created_at` is at or before `ClockDates::daysAgo(2)`, the comparison the old view made against the database's `now()`. `HoldRows` works out the rest in PHP from the joined row: the car's title (year, make, model and trim), `placed_on` (the day, UTC), `expires` (48 hours after it was placed, `YYYY-MM-DD HH:MM` UTC), a missing customer or member as 0 and empty text, and a vehicle page's trace state. Until #50 the view `hold_states` did this; `CreateHoldsView`, which made it, stays as history, and `DropHoldsView` drops it.
 
 `HoldRepository`, exported, reads and writes through AIC's entity store:
 
@@ -17,7 +17,7 @@ A vehicle in stock kept for a customer for 48 hours (#20): off the public site, 
 
 A hold whose customer was deleted has none, so the vehicle sells to no one until the hold is released.
 
-For a vehicle's page (#31) `HoldRepository` also gives `forVehicle()`, the vehicle's newest holds from `hold_states` by its VIN whatever their status, each a `HoldTrace` (exported) with its state as staff read it (Active, Expired once its time passed, Released or Sold; `HoldRows::trace()`), and `version()`, the vehicle's holds' count, newest `updated_at` and how many active ones passed their time. The `panels` module's leads and holds panel reads them.
+For a vehicle's page (#31) `HoldRepository` also gives `forVehicle()`, the vehicle's newest holds by its VIN whatever their status, each a `HoldTrace` (exported) with its state as staff read it (Active, Expired once its time passed, Released or Sold; `HoldRows::trace()`), and `version()`, the vehicle's holds' count, newest `updated_at` and how many active ones passed their time. The `panels` module's leads and holds panel reads them.
 
 ## Pages
 

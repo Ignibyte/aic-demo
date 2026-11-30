@@ -1221,7 +1221,8 @@
             ],
             "migrations": [
                 "App\\Staff\\Migration\\CreateUsersTable",
-                "App\\Staff\\Migration\\AddUserDeactivation"
+                "App\\Staff\\Migration\\AddUserDeactivation",
+                "App\\Staff\\Migration\\DropStaffTodayView"
             ],
             "name": "staff",
             "namespace": "App\\Staff\\",
@@ -1308,7 +1309,8 @@
                 "App\\Inventory\\Migration\\CreateTodayView",
                 "App\\Inventory\\Migration\\AddVehicleLocation",
                 "App\\Inventory\\Migration\\CreateVehiclePricesTable",
-                "App\\Inventory\\Migration\\CreateVehicleListingsView"
+                "App\\Inventory\\Migration\\CreateVehicleListingsView",
+                "App\\Inventory\\Migration\\DropInventoryViews"
             ],
             "name": "inventory",
             "namespace": "App\\Inventory\\",
@@ -1366,7 +1368,8 @@
                 "App\\Settings\\Migration\\CreateDealershipProfileTable",
                 "App\\Settings\\Migration\\CreatePasswordLinksTable",
                 "App\\Settings\\Migration\\CreatePasswordLinkStatesView",
-                "App\\Settings\\Migration\\AddDefaultApr"
+                "App\\Settings\\Migration\\AddDefaultApr",
+                "App\\Settings\\Migration\\DropPasswordLinkStatesView"
             ],
             "name": "settings",
             "namespace": "App\\Settings\\",
@@ -1394,6 +1397,7 @@
                 "App\\Leads\\Service\\LeadDesk",
                 "App\\Leads\\Enum\\LeadKind",
                 "App\\Leads\\Entity\\LeadReply",
+                "App\\Leads\\Entity\\LeadTable",
                 "App\\Leads\\Repository\\VehicleLeadRepository",
                 "App\\Leads\\Entity\\VehicleLead"
             ],
@@ -1431,7 +1435,8 @@
             "middleware": [],
             "migrations": [
                 "App\\Chat\\Migration\\CreateChatsTable",
-                "App\\Chat\\Migration\\CreateChatMessagesTable"
+                "App\\Chat\\Migration\\CreateChatMessagesTable",
+                "App\\Chat\\Migration\\DropChatViews"
             ],
             "name": "chat",
             "namespace": "App\\Chat\\",
@@ -1510,7 +1515,8 @@
             "middleware": [],
             "migrations": [
                 "App\\Holds\\Migration\\CreateHoldsTable",
-                "App\\Holds\\Migration\\CreateHoldsView"
+                "App\\Holds\\Migration\\CreateHoldsView",
+                "App\\Holds\\Migration\\DropHoldsView"
             ],
             "name": "holds",
             "namespace": "App\\Holds\\",
@@ -1528,7 +1534,8 @@
             "blocks": [],
             "exports": [
                 "App\\Sales\\Repository\\SaleRepository",
-                "App\\Sales\\Entity\\Sale"
+                "App\\Sales\\Entity\\Sale",
+                "App\\Sales\\Entity\\SaleTable"
             ],
             "factories": [
                 "App\\Sales\\Service\\SaleServices",
@@ -1566,7 +1573,8 @@
             "factories": [],
             "middleware": [],
             "migrations": [
-                "App\\Dashboard\\Migration\\CreateDashboardViews"
+                "App\\Dashboard\\Migration\\CreateDashboardViews",
+                "App\\Dashboard\\Migration\\DropDashboardViews"
             ],
             "name": "dashboard",
             "namespace": "App\\Dashboard\\",
@@ -1679,7 +1687,8 @@
                 "App\\Reports\\Migration\\CreateReportViews",
                 "App\\Reports\\Migration\\CreateReportRangeViews",
                 "App\\Reports\\Migration\\CreateReportExportsTable",
-                "App\\Reports\\Migration\\CreateReportExportsView"
+                "App\\Reports\\Migration\\CreateReportExportsView",
+                "App\\Reports\\Migration\\DropReportViews"
             ],
             "name": "reports",
             "namespace": "App\\Reports\\",

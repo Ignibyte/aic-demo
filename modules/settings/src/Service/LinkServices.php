@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Settings\Service;
 
 use AIC\Auth\Contracts\PasswordHasher;
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Entity\Application\EntityStore;
 use AIC\Form\Application\EnvelopeCodec;
 use AIC\Notification\Application\Notifier;
@@ -12,6 +14,7 @@ use AIC\Queue\Application\PostgresQueue;
 use App\Settings\Entity\SettingsConfig;
 use App\Settings\Form\SettingsSeals;
 use App\Settings\Repository\LinkRepository;
+use App\Staff\Repository\AccountRepository;
 use App\Staff\Repository\StaffRepository;
 
 /**
@@ -43,7 +46,17 @@ final readonly class LinkServices
      */
     public function linkRepository(): LinkRepository
     {
-        return new LinkRepository($this->entityStore, new StaffRepository($this->entityStore), $this->passwordHasher);
+        $staffRepository = new StaffRepository($this->entityStore);
+
+        return new LinkRepository($this->entityStore, $staffRepository, $this->passwordHasher, new ClockDates(new SystemClock()));
+    }
+
+    /**
+     * @return AccountRepository The members, staff's, their deactivation day the clock's (#50), for the member pages.
+     */
+    public function accountRepository(): AccountRepository
+    {
+        return new AccountRepository($this->entityStore, new ClockDates(new SystemClock()));
     }
 
     /**

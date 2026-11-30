@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Auth\Application\PgcryptoPasswordHasher;
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Container\Exception\ContainerException;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
@@ -14,6 +16,7 @@ use App\Settings\Service\MemberSaves;
 use App\Settings\Service\MemberServices;
 use App\Settings\Service\PasswordDesk;
 use App\Settings\Service\SettingsServices;
+use App\Staff\Repository\AccountRepository;
 use RuntimeException;
 
 /**
@@ -31,6 +34,22 @@ final readonly class SettingsHandlerServices
     }
 
     /**
+     * @return ClockDates A new one, for the part that asked.
+     */
+    public function clockDates(): ClockDates
+    {
+        return new ClockDates(new SystemClock());
+    }
+
+    /**
+     * @return AccountRepository A new one, for the part that asked.
+     */
+    public function accountRepository(): AccountRepository
+    {
+        return new AccountRepository(new EntityStore($this->handlerContext->database()), $this->clockDates());
+    }
+
+    /**
      * @throws ContainerException When a called constructor or service fails.
      *
      * @return SettingsServices A new one, for the part that asked.
@@ -41,6 +60,7 @@ final readonly class SettingsHandlerServices
             new EntityStore($this->handlerContext->database()),
             $this->handlerContext->envelopeCodec(),
             $this->handlerContext->documents(),
+            $this->accountRepository(),
         );
     }
 

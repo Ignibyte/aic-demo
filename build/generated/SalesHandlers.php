@@ -42,7 +42,7 @@ final readonly class SalesHandlers
     {
         $salesHandlerServices = new SalesHandlerServices($this->handlerContext);
         $entityStore = new EntityStore($this->handlerContext->database());
-        $saleChoiceRepository = new SaleChoiceRepository($entityStore, new TodayRepository($entityStore));
+        $saleChoiceRepository = new SaleChoiceRepository($entityStore, new TodayRepository($salesHandlerServices->clockDates()));
         $staffDealership = new StaffDealership($entityStore, $this->handlerContext->tagged(DealershipNames::class));
         $saleList = new SaleList(new SaleRepository($entityStore), $saleChoiceRepository, $staffDealership);
 

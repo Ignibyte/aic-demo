@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Holds\Entity;
 
 /**
- * A hold as staff read it (#20), from the `hold_states` view: its car, its customer, who placed it, the day it was
- * placed and when it expires.
+ * A hold as staff read it (#20), from the hold joined to its car (#50): its car, its customer, who placed it, the day
+ * it was placed and when it expires.
  */
 final readonly class Hold
 {

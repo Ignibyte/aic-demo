@@ -14,9 +14,10 @@ declare(strict_types=1);
  * a download only its member gets, kept in AIC's private files (#23) with the
  * command that moves those kept under var/exports/ before, which the
  * prune-exports schedule removes after seven days; and the sales report as JSON at /api/reports/sales. It
- * owns the views they read, which read the tables of inventory, sales, leads
- * and customers, and the exports' table; it requires staff for the users by
- * role. The build reads it; nothing reads it at run time.
+ * reads the tables of inventory, sales, leads and customers through the
+ * entity types they export, as reports against the clock's today (#50); the
+ * views it once read are history, which DropReportViews drops. It owns the
+ * exports' table; it requires staff for the users by role. The build reads it; nothing reads it at run time.
  *
  * Its routes under /app need `signed-in` (#48): AIC 0.1.2 builds no route
  * under a protected prefix that does not say what it needs (AIC #304).
@@ -37,6 +38,7 @@ use App\Reports\Migration\CreateReportExportsTable;
 use App\Reports\Migration\CreateReportExportsView;
 use App\Reports\Migration\CreateReportRangeViews;
 use App\Reports\Migration\CreateReportViews;
+use App\Reports\Migration\DropReportViews;
 use App\Reports\Service\ExportServices;
 use App\Reports\Service\ReportServices;
 
@@ -64,4 +66,5 @@ return (new ModuleManifest('reports'))
     ->migration(CreateReportViews::class)
     ->migration(CreateReportRangeViews::class)
     ->migration(CreateReportExportsTable::class)
-    ->migration(CreateReportExportsView::class);
+    ->migration(CreateReportExportsView::class)
+    ->migration(DropReportViews::class);

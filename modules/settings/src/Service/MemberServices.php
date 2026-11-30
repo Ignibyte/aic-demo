@@ -11,7 +11,6 @@ use AIC\Form\Application\EnvelopeCodec;
 use AIC\Queue\Application\PostgresQueue;
 use App\Settings\Entity\SettingsConfig;
 use App\Settings\Form\MemberChecks;
-use App\Staff\Repository\AccountRepository;
 use RuntimeException;
 
 /**
@@ -47,7 +46,7 @@ final readonly class MemberServices
     public function memberSaves(): MemberSaves
     {
         $settingsServices = $this->settingsServices();
-        $accountRepository = new AccountRepository($this->entityStore);
+        $accountRepository = $this->linkServices()->accountRepository();
 
         return new MemberSaves(
             $settingsServices->settingsAccess(),
@@ -61,12 +60,14 @@ final readonly class MemberServices
     }
 
     /**
+     * @throws RuntimeException When config/settings.php does not return a SettingsConfig.
+     *
      * @return MemberEdits A member's edit form saved.
      */
     public function memberEdits(): MemberEdits
     {
         $settingsServices = $this->settingsServices();
-        $accountRepository = new AccountRepository($this->entityStore);
+        $accountRepository = $this->linkServices()->accountRepository();
 
         return new MemberEdits(
             $settingsServices->settingsAccess(),
@@ -86,7 +87,7 @@ final readonly class MemberServices
     public function memberMoves(): MemberMoves
     {
         $settingsServices = $this->settingsServices();
-        $accountRepository = new AccountRepository($this->entityStore);
+        $accountRepository = $this->linkServices()->accountRepository();
 
         $linkMails = $this->linkServices()->linkMails();
 
@@ -104,7 +105,7 @@ final readonly class MemberServices
         $settingsAccess = $settingsServices->settingsAccess();
         $linkRepository = $this->linkServices()->linkRepository();
 
-        $accountRepository = new AccountRepository($this->entityStore);
+        $accountRepository = $this->linkServices()->accountRepository();
 
         return new PasswordDesk($settingsAccess, $linkRepository, $accountRepository, $settingsServices->settingsSeals());
     }
@@ -126,11 +127,15 @@ final readonly class MemberServices
     }
 
     /**
+     * @throws RuntimeException When config/settings.php does not return a SettingsConfig.
+     *
      * @return SettingsServices The pages.
      */
     private function settingsServices(): SettingsServices
     {
-        return new SettingsServices($this->entityStore, $this->envelopeCodec, $this->pageDocuments);
+        $accountRepository = $this->linkServices()->accountRepository();
+
+        return new SettingsServices($this->entityStore, $this->envelopeCodec, $this->pageDocuments, $accountRepository);
     }
 
     /**

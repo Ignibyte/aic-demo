@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Container\Exception\ContainerException;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
@@ -41,7 +43,7 @@ final readonly class HoldsHandlers
         $entityStore = new EntityStore($this->handlerContext->database());
         $holdServices = new HoldServices($entityStore, $this->handlerContext->documents());
         $holdSaves = $holdServices->holdSaves();
-        $holdRepository = new HoldRepository($entityStore, new VehicleStatusRepository($entityStore));
+        $holdRepository = new HoldRepository($entityStore, new VehicleStatusRepository($entityStore), new ClockDates(new SystemClock()));
 
         return [
             HoldCreatePost::class => $this->handlerContext->page(new HoldCreatePost($holdSaves), 'signed-in'),

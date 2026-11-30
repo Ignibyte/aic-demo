@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Reports\Entity;
 
 /**
- * The digest's figures for one day (#20), as the `report_day` view counts them.
+ * The digest's figures for one day (#20), as `ReportRepository::day()` counts them against the clock's today (#50).
  */
 final readonly class DayFigures
 {

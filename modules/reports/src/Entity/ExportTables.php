@@ -11,8 +11,7 @@ use App\Staff\Entity\StaffTable;
 use InvalidArgumentException;
 
 /**
- * The exports' entity types (#21): `report_exports`, keyed by `id`, each referring to the member who asked; and
- * `report_export_states`, the read-only view that says whether an export is past its seven days.
+ * The exports' entity type (#21): `report_exports`, keyed by `id`, each referring to the member who asked.
  */
 final readonly class ExportTables
 {
@@ -39,22 +38,5 @@ final readonly class ExportTables
             new Field('status', FieldType::Text),
             new Field('created_at', FieldType::CreatedAt),
         ]);
-    }
-
-    /**
-     * @throws InvalidArgumentException When a field or the type is malformed.
-     *
-     * @return EntityType The `report_export_states` view, read only.
-     */
-    public function states(): EntityType
-    {
-        return new EntityType('report_export_states', 'id', [
-            new Field('user_id', FieldType::Integer),
-            new Field('report', FieldType::Text),
-            new Field('from_day', FieldType::Text),
-            new Field('to_day', FieldType::Text),
-            new Field('status', FieldType::Text),
-            new Field('expired', FieldType::Boolean),
-        ], true);
     }
 }

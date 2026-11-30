@@ -33,6 +33,7 @@ use App\Chat\Entity\ChatReply;
 use App\Chat\Job\SendChatTranscript;
 use App\Chat\Migration\CreateChatMessagesTable;
 use App\Chat\Migration\CreateChatsTable;
+use App\Chat\Migration\DropChatViews;
 use App\Chat\Service\ChatDesk;
 use App\Chat\Service\ChatServices;
 
@@ -54,5 +55,6 @@ return (new ModuleManifest('chat'))
     ->job('chat-transcript', SendChatTranscript::class)
     ->migration(CreateChatsTable::class)
     ->migration(CreateChatMessagesTable::class)
+    ->migration(DropChatViews::class)
     ->export(ChatDesk::class)
     ->export(ChatReply::class);

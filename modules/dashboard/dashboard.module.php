@@ -8,9 +8,10 @@ declare(strict_types=1);
  * stat tiles, the sales recorded last, and three charts drawn on the server:
  * sales by month, inventory by make and revenue by salesperson. Tessera polls
  * the page itself for the tiles and the latest sales every five seconds
- * (#12), answering 204 when nothing changed (#14). Its reports are views its
- * migration creates over the vehicles, the sales and the staff, whose modules
- * it requires with the customers', and it writes nothing; staff's protected
+ * (#12), answering 204 when nothing changed (#14). Its reports are queries
+ * (EntityTotals::report(), #50) over the vehicles, the sales and the staff,
+ * whose modules it requires with the customers'; the views its first migration
+ * made are history, which DropDashboardViews drops. It writes nothing; staff's protected
  * prefix keeps the route to signed-in staff. The build reads it; nothing reads
  * it at run time.
  *
@@ -22,6 +23,7 @@ use AIC\Module\Contracts\ModuleManifest;
 use AIC\Module\Contracts\RouteMethod;
 use App\Dashboard\Controller\DashboardPage;
 use App\Dashboard\Migration\CreateDashboardViews;
+use App\Dashboard\Migration\DropDashboardViews;
 
 return (new ModuleManifest('dashboard'))
     ->requires('customers')
@@ -29,4 +31,5 @@ return (new ModuleManifest('dashboard'))
     ->requires('sales')
     ->requires('staff')
     ->route(RouteMethod::Get, '/app', DashboardPage::class, needs: 'signed-in')
-    ->migration(CreateDashboardViews::class);
+    ->migration(CreateDashboardViews::class)
+    ->migration(DropDashboardViews::class);

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Sales\Service;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityStore;
 use App\Customers\Contracts\CustomerPurchases;
@@ -34,7 +36,10 @@ final readonly class CustomerPurchaseLookup implements CustomerPurchases
     {
         $purchases = [];
 
-        foreach ((new SaleRecordRepository($entityStore, new VehicleStatusRepository($entityStore)))->forCustomer($customerId) as $sale) {
+        $clockDates = new ClockDates(new SystemClock());
+        $saleRecordRepository = new SaleRecordRepository($entityStore, new VehicleStatusRepository($entityStore), $clockDates);
+
+        foreach ($saleRecordRepository->forCustomer($customerId) as $sale) {
             $purchases[] = self::purchase($sale);
         }
 

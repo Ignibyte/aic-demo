@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Chat\Repository;
 
+use AIC\Clock\Application\ClockDates;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityStore;
@@ -20,18 +21,20 @@ use Throwable;
 /**
  * The chats (#32): a start with its first message, one chat by id or by the visitor's key, the seen marks, the typing
  * times, the end, and what the limits count. The typing times and `ended_at` go through `ChatTable::typing()` and
- * `ending()`, whose UpdatedAt field has the database's clock set them, and the `chat_states` and `chat_recent` views
- * read them against it.
+ * `ending()`, whose UpdatedAt field has the database's clock set them, and they are read against the clock's
+ * cut-offs, `ClockDates::secondsAgo()` (#50).
  */
 final readonly class ChatRepository
 {
     /**
      * @param EntityStore      $entityStore      The entity store.
+     * @param ClockDates       $clockDates       The clock typing and the limits are held against.
      * @param ChatTable        $chatTable        The chats' types.
      * @param ChatMessageTable $chatMessageTable The messages' type.
      */
     public function __construct(
         private EntityStore $entityStore,
+        private ClockDates $clockDates,
         private ChatTable $chatTable = new ChatTable(),
         private ChatMessageTable $chatMessageTable = new ChatMessageTable(),
     ) {
@@ -176,16 +179,17 @@ final readonly class ChatRepository
      * @param int      $id       The chat's id.
      * @param ChatSide $chatSide A side.
      *
-     * @throws QueryException           When the view cannot be read.
+     * @throws QueryException           When the chats cannot be read.
      * @throws InvalidArgumentException When a type is malformed.
      *
      * @return bool Whether that side typed in the last five seconds.
      */
     public function isTyping(int $id, ChatSide $chatSide): bool
     {
-        $row = $this->entityStore->query($this->chatTable->states())->where('id', $id)->first();
-
-        return $row instanceof Row && $row->bool($chatSide->typingState());
+        return $this->entityStore->query($this->chatTable->type())
+            ->where('id', $id)
+            ->where($chatSide->typingColumn(), $this->clockDates->secondsAgo(5), Comparison::GreaterThan)
+            ->first() instanceof Row;
     }
 
     /**
@@ -212,16 +216,16 @@ final readonly class ChatRepository
     /**
      * @param string $key A visitor's key.
      *
-     * @throws QueryException           When the view cannot be read.
+     * @throws QueryException           When the chats cannot be read.
      * @throws InvalidArgumentException When a type is malformed.
      *
      * @return int The chats that key started in the last hour.
      */
     public function startsLately(string $key): int
     {
-        return $this->entityStore->query($this->chatTable->recent())
+        return $this->entityStore->query($this->chatTable->type())
             ->where('visitor_key', $key)
-            ->where('started_lately', true)
+            ->where('created_at', $this->clockDates->secondsAgo(3_600), Comparison::GreaterThan)
             ->totals()
             ->count();
     }
@@ -229,18 +233,19 @@ final readonly class ChatRepository
     /**
      * @param int $id A chat's id.
      *
-     * @throws QueryException           When the view cannot be read.
+     * @throws QueryException           When the messages cannot be read.
      * @throws InvalidArgumentException When a type is malformed.
      *
      * @return int The visitor's messages in it in the last 60 seconds.
      */
     public function recentSends(int $id): int
     {
-        $row = $this->entityStore->query($this->chatTable->recent())->where('id', $id)->first();
-
-        return $row instanceof Row
-            ? $row->int('recent_sends')
-            : 0;
+        return $this->entityStore->query($this->chatMessageTable->type())
+            ->where('chat_id', $id)
+            ->where('side', ChatSide::Visitor->value)
+            ->where('created_at', $this->clockDates->secondsAgo(60), Comparison::GreaterThan)
+            ->totals()
+            ->count();
     }
 
     /**

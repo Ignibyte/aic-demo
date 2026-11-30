@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Entity\Application\EntityStore;
 use AIC\Form\Application\FormTokens;
 use AIC\Module\Application\HandlerContext;
@@ -33,11 +35,19 @@ final readonly class ChatHandlerServices
     }
 
     /**
+     * @return ClockDates A new one, for the part that asked.
+     */
+    public function clockDates(): ClockDates
+    {
+        return new ClockDates(new SystemClock());
+    }
+
+    /**
      * @return ChatRepository A new one, for the part that asked.
      */
     public function chatRepository(): ChatRepository
     {
-        return new ChatRepository(new EntityStore($this->handlerContext->database()));
+        return new ChatRepository(new EntityStore($this->handlerContext->database()), $this->clockDates());
     }
 
     /**

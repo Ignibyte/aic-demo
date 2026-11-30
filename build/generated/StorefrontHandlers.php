@@ -39,6 +39,7 @@ final readonly class StorefrontHandlers
     public function byId(): array
     {
         $storefrontHandlerServicesPart2 = new StorefrontHandlerServicesPart2($this->handlerContext);
+        $storefrontHandlerServicesPart3 = new StorefrontHandlerServicesPart3($this->handlerContext);
 
         return [
             CarBrochureDownloadStream::class => $this->handlerContext->stream(
@@ -50,9 +51,9 @@ final readonly class StorefrontHandlers
             CarPage::class => $this->handlerContext->page(new CarPage($storefrontHandlerServicesPart2->carPages())),
             CarPhotoStream::class => $this->handlerContext->stream(new CarPhotoStream($storefrontHandlerServicesPart2->carFinder())),
             CarTestDrivePost::class => $this->handlerContext->page(new CarTestDrivePost($storefrontHandlerServicesPart2->carPages())),
-            VehicleFeedApi::class => $this->handlerContext->api(new VehicleFeedApi($storefrontHandlerServicesPart2->feedVehicles())),
+            VehicleFeedApi::class => $this->handlerContext->api(new VehicleFeedApi($storefrontHandlerServicesPart3->feedVehicles())),
             VehicleFeedItemApi::class => $this->handlerContext->api(
-                new VehicleFeedItemApi($storefrontHandlerServicesPart2->carFinder(), $storefrontHandlerServicesPart2->feedVehicles()),
+                new VehicleFeedItemApi($storefrontHandlerServicesPart2->carFinder(), $storefrontHandlerServicesPart3->feedVehicles()),
             ),
         ];
     }

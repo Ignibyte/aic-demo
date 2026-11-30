@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Controller\Contracts\Job;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\ConsoleContext;
@@ -36,7 +38,9 @@ final readonly class HoldsJobs
     {
         $entityStore = new EntityStore($this->consoleContext->database());
         $vehicleStatusRepository = new VehicleStatusRepository($entityStore);
-        $holdRepository = new HoldRepository($entityStore, $vehicleStatusRepository);
+        $systemClock = new SystemClock();
+        $clockDates = new ClockDates($systemClock);
+        $holdRepository = new HoldRepository($entityStore, $vehicleStatusRepository, $clockDates);
         $holdReleaseRepository = new HoldReleaseRepository($entityStore, $holdRepository, $vehicleStatusRepository);
         $notifier = new Notifier(new PostgresQueue($this->consoleContext->database()));
 
