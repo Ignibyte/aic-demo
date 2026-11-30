@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "ignibyte/aic-framework",
-            "version": "v0.1.2",
+            "version": "v0.1.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Ignibyte/aic-framework.git",
-                "reference": "feb349da0498fde9c3840143fd8dab8abdec2daa"
+                "reference": "f2b6d01681d1a1091792f88ada7d874f25b66b5a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Ignibyte/aic-framework/zipball/feb349da0498fde9c3840143fd8dab8abdec2daa",
-                "reference": "feb349da0498fde9c3840143fd8dab8abdec2daa",
+                "url": "https://api.github.com/repos/Ignibyte/aic-framework/zipball/f2b6d01681d1a1091792f88ada7d874f25b66b5a",
+                "reference": "f2b6d01681d1a1091792f88ada7d874f25b66b5a",
                 "shasum": ""
             },
             "require": {
@@ -110,7 +110,7 @@
                 "issues": "https://github.com/Ignibyte/aic-nextgen/issues",
                 "source": "https://github.com/Ignibyte/aic-nextgen"
             },
-            "time": "2026-11-30T15:25:19+00:00"
+            "time": "2026-11-30T17:01:09+00:00"
         },
         {
             "name": "psr/clock",
@@ -3007,7 +3007,7 @@
         },
         {
             "name": "ignibyte/aic-gates",
-            "version": "v0.1.2",
+            "version": "v0.1.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Ignibyte/aic-gates.git",
@@ -3094,7 +3094,7 @@
         },
         {
             "name": "ignibyte/aic-scaffold",
-            "version": "v0.1.2",
+            "version": "v0.1.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Ignibyte/aic-scaffold.git",
@@ -3141,7 +3141,7 @@
         },
         {
             "name": "ignibyte/aic-workflow",
-            "version": "v0.1.2",
+            "version": "v0.1.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Ignibyte/aic-workflow.git",
@@ -8433,16 +8433,16 @@
         },
         {
             "name": "symfony/serializer",
-            "version": "v8.1.11",
+            "version": "v8.1.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/serializer.git",
-                "reference": "05624c94507c3acf065b6486bb626f0d741af459"
+                "reference": "64876a1e359955e31b7de07d795249e49bc4e7d0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/serializer/zipball/05624c94507c3acf065b6486bb626f0d741af459",
-                "reference": "05624c94507c3acf065b6486bb626f0d741af459",
+                "url": "https://api.github.com/repos/symfony/serializer/zipball/64876a1e359955e31b7de07d795249e49bc4e7d0",
+                "reference": "64876a1e359955e31b7de07d795249e49bc4e7d0",
                 "shasum": ""
             },
             "require": {
@@ -8508,7 +8508,7 @@
             "description": "Handles serializing and deserializing data structures, including object graphs, into array structures or other formats like XML and JSON.",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/serializer/tree/v8.1.11"
+                "source": "https://github.com/symfony/serializer/tree/v8.1.13"
             },
             "funding": [
                 {
@@ -8528,7 +8528,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-04T08:39:20+00:00"
+            "time": "2026-11-27T14:07:58+00:00"
         },
         {
             "name": "symfony/service-contracts",
