@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Inventory\Entity;
+namespace App\Inventory\Enum;
 
 /**
  * What a bulk edit of the inventory list does to the ticked vehicles (#29), as the action bar's choice starts.

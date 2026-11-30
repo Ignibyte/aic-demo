@@ -44,7 +44,7 @@ final readonly class CompareHandlers
         $entityStore = new EntityStore($this->handlerContext->database());
         $dealershipProfiles = new DealershipProfiles($entityStore);
         $storePages = new StorePages($this->handlerContext->documents(), $dealershipProfiles);
-        $compareServices = new CompareServices($entityStore, new PublicFiles($this->handlerContext->root()), $storePages);
+        $compareServices = new CompareServices($entityStore, new PublicFiles($this->handlerContext->roots()->root()), $storePages);
         $postgresQueue = new PostgresQueue($this->handlerContext->database());
         $chatNotices = new ChatNotices(new Notifier($postgresQueue), $dealershipProfiles);
         $chatServices = new ChatServices(

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Jobs\Service;
 
 use AIC\Controller\Domain\PageDocument;
-use App\Staff\Entity\Role;
 use App\Staff\Entity\StaffMember;
+use App\Staff\Enum\Role;
 use App\Staff\Service\StaffPages;
 use App\Staff\Service\StaffPanels;
 use App\Staff\Service\StaffRequests;

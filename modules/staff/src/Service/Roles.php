@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Staff\Service;
 
-use App\Staff\Entity\Role;
+use App\Staff\Enum\Role;
 use UnexpectedValueException;
 
 /**

@@ -6,9 +6,9 @@ namespace App\Generated;
 
 use AIC\Container\Contracts\ServiceProvider;
 use AIC\Container\Contracts\ServiceRegistry;
-use App\Finance\Service\FinanceRates;
+use App\Finance\Contracts\FinanceRates;
 use App\Settings\Repository\DealershipNameRepository;
-use App\Staff\Service\DealershipNames;
+use App\Staff\Contracts\DealershipNames;
 use Override;
 
 /**

@@ -6,6 +6,7 @@ namespace App\Customers\Service;
 
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityStore;
+use App\Customers\Contracts\CustomerPurchases;
 use App\Customers\Entity\Customer;
 use App\Customers\Entity\Purchase;
 use InvalidArgumentException;

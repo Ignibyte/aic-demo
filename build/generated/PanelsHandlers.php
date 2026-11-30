@@ -45,9 +45,15 @@ final readonly class PanelsHandlers
         $panelPages = new PanelPages($entityStore, $staffSeals, $staffPages);
 
         return [
-            PriceHistoryPage::class => $this->handlerContext->page(new PriceHistoryPage($panelPages, new PriceHistoryPanel())),
-            SimilarVehiclesPage::class => $this->handlerContext->page(new SimilarVehiclesPage($panelPages, new SimilarVehiclesPanel())),
-            VehicleActivityPage::class => $this->handlerContext->page(new VehicleActivityPage($panelPages, new VehicleActivityPanel())),
+            PriceHistoryPage::class => $this->handlerContext->page(new PriceHistoryPage($panelPages, new PriceHistoryPanel()), 'signed-in'),
+            SimilarVehiclesPage::class => $this->handlerContext->page(
+                new SimilarVehiclesPage($panelPages, new SimilarVehiclesPanel()),
+                'signed-in',
+            ),
+            VehicleActivityPage::class => $this->handlerContext->page(
+                new VehicleActivityPage($panelPages, new VehicleActivityPanel()),
+                'signed-in',
+            ),
         ];
     }
 }

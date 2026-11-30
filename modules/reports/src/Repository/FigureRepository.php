@@ -10,9 +10,9 @@ use AIC\Entity\Application\EntityStore;
 use AIC\Entity\Domain\Comparison;
 use AIC\Entity\Domain\EntityType;
 use App\Reports\Entity\ReportFigure;
-use App\Reports\Entity\ReportKind;
 use App\Reports\Entity\ReportRange;
 use App\Reports\Entity\ReportTables;
+use App\Reports\Enum\ReportKind;
 use App\Staff\Entity\StaffTable;
 use InvalidArgumentException;
 

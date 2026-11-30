@@ -8,7 +8,7 @@ use AIC\Component\Domain\KeyedComponent;
 use AIC\Controller\Domain\PageDocument;
 use App\Chat\Service\ChatDesk;
 use App\Inventory\Entity\ListedVehicle;
-use App\Leads\Entity\LeadKind;
+use App\Leads\Enum\LeadKind;
 use App\Leads\Service\LeadDesk;
 use App\Theme\Components\PanelGrid\PanelGrid;
 use LogicException;

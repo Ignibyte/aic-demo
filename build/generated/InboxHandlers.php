@@ -46,10 +46,13 @@ final readonly class InboxHandlers
         $bellStreams = new BellStreams($inboxOwners, $inbox, $inboxHandlerServices->bellParts());
 
         return [
-            BellEvents::class => $this->handlerContext->stream(new BellEvents($bellStreams)),
-            InboxPage::class => $this->handlerContext->page(new InboxPage(new StaffPages($this->handlerContext->documents()), $inboxList)),
-            InboxReadAllPost::class => $this->handlerContext->page(new InboxReadAllPost($inboxHandlerServices->inboxMoves())),
-            NotificationPage::class => $this->handlerContext->page(new NotificationPage($inboxHandlerServices->inboxMoves())),
+            BellEvents::class => $this->handlerContext->stream(new BellEvents($bellStreams), 'signed-in'),
+            InboxPage::class => $this->handlerContext->page(
+                new InboxPage(new StaffPages($this->handlerContext->documents()), $inboxList),
+                'signed-in',
+            ),
+            InboxReadAllPost::class => $this->handlerContext->page(new InboxReadAllPost($inboxHandlerServices->inboxMoves()), 'signed-in'),
+            NotificationPage::class => $this->handlerContext->page(new NotificationPage($inboxHandlerServices->inboxMoves()), 'signed-in'),
         ];
     }
 }

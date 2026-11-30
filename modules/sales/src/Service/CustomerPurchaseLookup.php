@@ -6,9 +6,10 @@ namespace App\Sales\Service;
 
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityStore;
+use App\Customers\Contracts\CustomerPurchases;
 use App\Customers\Entity\Purchase;
-use App\Customers\Service\CustomerPurchases;
 use App\Inventory\Repository\VehicleStatusRepository;
+use App\Sales\Entity\Sale;
 use App\Sales\Repository\SaleRecordRepository;
 use InvalidArgumentException;
 use Override;
@@ -34,9 +35,22 @@ final readonly class CustomerPurchaseLookup implements CustomerPurchases
         $purchases = [];
 
         foreach ((new SaleRecordRepository($entityStore, new VehicleStatusRepository($entityStore)))->forCustomer($customerId) as $sale) {
-            $purchases[] = new Purchase($sale->vin, $sale->vehicle, $sale->vehiclePath(), $sale->soldOn, $sale->path(), $sale->price);
+            $purchases[] = self::purchase($sale);
         }
 
         return $purchases;
+    }
+
+    /**
+     * Takes the sale as a `Sale` so elephc reads `path()` as that class's: from the PHPDoc-only list it unions every
+     * `path()` the program has, the nullable ones AIC 0.1.2 adds among them (#48).
+     *
+     * @param Sale $sale One of the customer's sales.
+     *
+     * @return Purchase What they bought in it.
+     */
+    private static function purchase(Sale $sale): Purchase
+    {
+        return new Purchase($sale->vin, $sale->vehicle, $sale->vehiclePath(), $sale->soldOn, $sale->path(), $sale->price);
     }
 }

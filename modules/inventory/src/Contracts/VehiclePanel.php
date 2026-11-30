@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Inventory\Entity;
+namespace App\Inventory\Contracts;
 
 use AIC\Component\Contracts\ComponentSource;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Entity\Application\EntityStore;
+use App\Inventory\Entity\Vehicle;
 use App\Staff\Form\StaffSeals;
 use LogicException;
 use RuntimeException;

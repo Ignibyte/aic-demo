@@ -7,6 +7,7 @@ namespace App\Chat\Entity;
 use AIC\Entity\Domain\EntityType;
 use AIC\Entity\Domain\Field;
 use AIC\Entity\Domain\FieldType;
+use App\Chat\Enum\ChatSide;
 use App\Inventory\Entity\VehicleTable;
 use App\Staff\Entity\StaffTable;
 use InvalidArgumentException;

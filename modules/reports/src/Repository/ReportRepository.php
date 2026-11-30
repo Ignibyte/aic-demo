@@ -12,8 +12,8 @@ use App\Reports\Entity\AgedVehicle;
 use App\Reports\Entity\DayFigures;
 use App\Reports\Entity\Recipient;
 use App\Reports\Entity\ReportTables;
-use App\Staff\Entity\Role;
 use App\Staff\Entity\StaffTable;
+use App\Staff\Enum\Role;
 use InvalidArgumentException;
 
 /**

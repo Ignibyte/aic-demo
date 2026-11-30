@@ -7,8 +7,8 @@ namespace App\Inventory\Repository;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityStore;
-use App\Inventory\Entity\VehicleStatus;
 use App\Inventory\Entity\VehicleTable;
+use App\Inventory\Enum\VehicleStatus;
 use InvalidArgumentException;
 
 /**

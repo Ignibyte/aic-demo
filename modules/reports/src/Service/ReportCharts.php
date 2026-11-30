@@ -6,7 +6,7 @@ namespace App\Reports\Service;
 
 use AIC\Component\Contracts\Component;
 use App\Reports\Entity\ReportFigure;
-use App\Reports\Entity\ReportKind;
+use App\Reports\Enum\ReportKind;
 use App\Theme\Components\BarChart\BarCharts;
 use App\Theme\Components\ColumnChart\ColumnCharts;
 

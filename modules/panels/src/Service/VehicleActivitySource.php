@@ -9,6 +9,7 @@ use AIC\Component\Contracts\ComponentSource;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Database\Contracts\QueryException;
 use App\Inventory\Entity\Vehicle;
+use App\Leads\Entity\VehicleLead;
 use App\Leads\Repository\VehicleLeadRepository;
 use App\Theme\Components\DataTable\DataTable;
 use App\Theme\Components\DataTable\TableColumn;
@@ -51,16 +52,7 @@ final readonly class VehicleActivitySource implements ComponentSource
         $rows = [];
 
         foreach ($this->vehicleLeadRepository->forVehicle($this->vehicle->vin, self::SHOWN) as $vehicleLead) {
-            $seller = $vehicleLead->seller === ''
-                ? 'Unassigned'
-                : $vehicleLead->seller;
-            $rows[] = new KeyedComponent('lead-' . $vehicleLead->id, new TableRow([
-                new TableCell($vehicleLead->receivedOn, '', true, false, null),
-                new TableCell($vehicleLead->name, $vehicleLead->path(), false, false, null),
-                new TableCell($vehicleLead->kind, '', false, false, null),
-                new TableCell($vehicleLead->stage, '', false, false, null),
-                new TableCell($seller, '', false, false, null),
-            ]));
+            $rows[] = self::row($vehicleLead);
         }
 
         return new DataTable('activity-' . $this->vehicle->vin . '-leads', 'Leads, newest first.', 'No leads on this vehicle.', 'content', [
@@ -70,5 +62,30 @@ final readonly class VehicleActivitySource implements ComponentSource
             new TableColumn('Stage', '', 'none', '', false),
             new TableColumn('Salesperson', '', 'none', '', false),
         ], $rows);
+    }
+
+    /**
+     * Takes the lead as a `VehicleLead` so elephc reads `path()` as that class's: from the PHPDoc-only list it unions
+     * every `path()` the program has, the nullable ones AIC 0.1.2 adds among them (#48).
+     *
+     * @param VehicleLead $vehicleLead One of the vehicle's leads.
+     *
+     * @throws InvalidArgumentException When its row's key is malformed.
+     *
+     * @return KeyedComponent Its row, keyed by the lead, "Unassigned" when no one has it.
+     */
+    private static function row(VehicleLead $vehicleLead): KeyedComponent
+    {
+        $seller = $vehicleLead->seller === ''
+            ? 'Unassigned'
+            : $vehicleLead->seller;
+
+        return new KeyedComponent('lead-' . $vehicleLead->id, new TableRow([
+            new TableCell($vehicleLead->receivedOn, '', true, false, null),
+            new TableCell($vehicleLead->name, $vehicleLead->path(), false, false, null),
+            new TableCell($vehicleLead->kind, '', false, false, null),
+            new TableCell($vehicleLead->stage, '', false, false, null),
+            new TableCell($seller, '', false, false, null),
+        ]));
     }
 }

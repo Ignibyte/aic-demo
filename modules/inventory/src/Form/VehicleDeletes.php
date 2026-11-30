@@ -8,7 +8,7 @@ use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageRedirect;
 use AIC\Database\Contracts\QueryException;
 use App\Inventory\Entity\Vehicle;
-use App\Inventory\Entity\VehicleStatus;
+use App\Inventory\Enum\VehicleStatus;
 use App\Inventory\Repository\VehicleRecordRepository;
 use App\Inventory\Service\SoldVehicles;
 use App\Inventory\Service\VehicleRecords;

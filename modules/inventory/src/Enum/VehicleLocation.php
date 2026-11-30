@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Inventory\Entity;
+namespace App\Inventory\Enum;
 
 /**
  * Where on the lot a vehicle stands (#29), stored as its value in `vehicles.location`; a vehicle stored before the

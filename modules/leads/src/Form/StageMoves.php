@@ -9,7 +9,7 @@ use AIC\Controller\Domain\PageRedirect;
 use AIC\Form\Application\PostedFields;
 use AIC\Queue\Application\PostgresQueue;
 use App\Leads\Entity\Lead;
-use App\Leads\Entity\LeadStage;
+use App\Leads\Enum\LeadStage;
 use App\Leads\Repository\LeadMoveRepository;
 use App\Leads\Service\LeadAccess;
 use App\Leads\Service\LeadBoard;

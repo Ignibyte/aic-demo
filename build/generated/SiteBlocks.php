@@ -10,7 +10,7 @@ use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
 use App\Site\Block\NavigationBlock;
 use App\Site\Block\SiteFooterBlock;
-use App\Staff\Service\DealershipNames;
+use App\Staff\Contracts\DealershipNames;
 use App\Staff\Service\StaffDealership;
 
 /**

@@ -10,8 +10,8 @@ use AIC\Entity\Application\EntityStore;
 use AIC\Entity\Domain\EntityType;
 use App\Customers\Entity\CustomerTable;
 use App\Holds\Entity\HoldChoice;
-use App\Inventory\Entity\VehicleStatus;
 use App\Inventory\Entity\VehicleTable;
+use App\Inventory\Enum\VehicleStatus;
 use App\Staff\Entity\StaffTable;
 use InvalidArgumentException;
 

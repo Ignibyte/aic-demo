@@ -43,15 +43,18 @@ final readonly class ChatHandlers
         $chatHandlerServicesPart3 = new ChatHandlerServicesPart3($this->handlerContext);
 
         return [
-            ChatClosePost::class => $this->handlerContext->page(new ChatClosePost($chatHandlerServicesPart3->chatReplies())),
+            ChatClosePost::class => $this->handlerContext->page(new ChatClosePost($chatHandlerServicesPart3->chatReplies()), 'signed-in'),
             ChatEvents::class => $this->handlerContext->stream(new ChatEvents($chatHandlerServices->chatStreams())),
-            ChatListPage::class => $this->handlerContext->page(new ChatListPage($chatHandlerServicesPart2->chatInbox())),
+            ChatListPage::class => $this->handlerContext->page(new ChatListPage($chatHandlerServicesPart2->chatInbox()), 'signed-in'),
             ChatReadPost::class => $this->handlerContext->page(new ChatReadPost($chatHandlerServices->chatMarks())),
-            ChatReplyPost::class => $this->handlerContext->page(new ChatReplyPost($chatHandlerServicesPart3->chatReplies())),
-            ChatStaffTypingPost::class => $this->handlerContext->page(new ChatStaffTypingPost($chatHandlerServices->chatMarks())),
+            ChatReplyPost::class => $this->handlerContext->page(new ChatReplyPost($chatHandlerServicesPart3->chatReplies()), 'signed-in'),
+            ChatStaffTypingPost::class => $this->handlerContext->page(
+                new ChatStaffTypingPost($chatHandlerServices->chatMarks()),
+                'signed-in',
+            ),
             ChatTypingPost::class => $this->handlerContext->page(new ChatTypingPost($chatHandlerServices->chatMarks())),
-            ChatViewPage::class => $this->handlerContext->page(new ChatViewPage($chatHandlerServicesPart2->chatInbox())),
-            StaffChatEvents::class => $this->handlerContext->stream(new StaffChatEvents($chatHandlerServices->chatStreams())),
+            ChatViewPage::class => $this->handlerContext->page(new ChatViewPage($chatHandlerServicesPart2->chatInbox()), 'signed-in'),
+            StaffChatEvents::class => $this->handlerContext->stream(new StaffChatEvents($chatHandlerServices->chatStreams()), 'signed-in'),
         ];
     }
 }

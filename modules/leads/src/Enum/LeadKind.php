@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Leads\Entity;
+namespace App\Leads\Enum;
 
 /**
  * What a visitor asked for on a car's page (#18): a question about the car, or a test drive; its value is the `kind`

@@ -6,7 +6,7 @@ namespace App\Generated;
 
 use AIC\Container\Contracts\ServiceProvider;
 use AIC\Container\Contracts\ServiceRegistry;
-use App\Inventory\Entity\VehiclePanel;
+use App\Inventory\Contracts\VehiclePanel;
 use App\Panels\Service\PriceHistoryPanel;
 use App\Panels\Service\SimilarVehiclesPanel;
 use App\Panels\Service\VehicleActivityPanel;

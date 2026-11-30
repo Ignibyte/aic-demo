@@ -12,6 +12,9 @@ declare(strict_types=1);
  * failed job from the console. Staff's protected prefix keeps the routes to
  * signed-in staff, and the module lets in an admin alone. The build reads it;
  * nothing reads it at run time.
+ *
+ * Its routes under /app need `signed-in` (#48): AIC 0.1.2 builds no route
+ * under a protected prefix that does not say what it needs (AIC #304).
  */
 
 use AIC\Module\Contracts\ModuleManifest;
@@ -22,6 +25,6 @@ use App\Jobs\Controller\JobsPage;
 
 return (new ModuleManifest('jobs'))
     ->requires('staff')
-    ->route(RouteMethod::Get, '/app/jobs', JobsPage::class)
-    ->route(RouteMethod::Post, '/app/jobs/failed/{id:int}/retry', FailedRetryPost::class)
-    ->route(RouteMethod::Post, '/app/jobs/failed/{id:int}/discard', FailedDiscardPost::class);
+    ->route(RouteMethod::Get, '/app/jobs', JobsPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/jobs/failed/{id:int}/retry', FailedRetryPost::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/jobs/failed/{id:int}/discard', FailedDiscardPost::class, needs: 'signed-in');

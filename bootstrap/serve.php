@@ -61,7 +61,7 @@ try {
         throw new RuntimeException('config/profiler.php must return a ' . ProfilerConfig::class . '.');
     }
 
-    $sapiServices = new SapiServices(new PhpSapiSink());
+    $sapiServices = new SapiServices(new PhpSapiSink(), $appConfig->sockets->url);
     $pdoDatabase = new PdoDatabase($databaseConfig);
     $profile = $profilerConfig->enabled
         ? new Profile(new ProfileWriter($pdoDatabase), $sapiServices->responseBuilder())
@@ -70,7 +70,7 @@ try {
         ? new ProfiledDatabase($pdoDatabase, $profile)
         : $pdoDatabase;
     $requestObservers = $profile instanceof Profile
-        ? new RequestObservers($profile, $profile, $profile, true)
+        ? new RequestObservers($profile, $profile, $profile, true, $profile)
         : new RequestObservers();
 
     $appKernel = new AppKernel(

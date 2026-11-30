@@ -9,9 +9,11 @@ declare(strict_types=1);
  * a surface named here is no use of it. `CoverageCatalog`, the site module's service, requires this file; the page's
  * browser test, `tests/browser/coverage.spec.ts`, holds these rows to `bin/aic code:coverage --json`.
  */
+use AIC\Access\Contracts\Policy;
 use AIC\Auth\Contracts\PasswordHasher;
 use AIC\Auth\Contracts\UserProvider;
 use AIC\Block\Contracts\Block;
+use AIC\Broadcast\Contracts\BroadcastEvents;
 use AIC\Component\Contracts\Component;
 use AIC\Component\Contracts\ComponentSource;
 use AIC\Component\Contracts\Frame;
@@ -25,7 +27,9 @@ use AIC\Component\Domain\Badge;
 use AIC\Component\Domain\Button;
 use AIC\Component\Domain\Checkbox;
 use AIC\Component\Domain\CodeBlock;
+use AIC\Component\Domain\DescriptionList;
 use AIC\Component\Domain\FileInput;
+use AIC\Component\Domain\FilterBar;
 use AIC\Component\Domain\FilterForm;
 use AIC\Component\Domain\Form;
 use AIC\Component\Domain\FormField;
@@ -35,6 +39,7 @@ use AIC\Component\Domain\HiddenInput;
 use AIC\Component\Domain\Input;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Component\Domain\Link;
+use AIC\Component\Domain\Pager;
 use AIC\Component\Domain\Paragraph;
 use AIC\Component\Domain\PasswordInput;
 use AIC\Component\Domain\RawHtml;
@@ -62,8 +67,14 @@ use AIC\Controller\Contracts\JobResponse;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Contracts\ResponseWriter;
+use AIC\Controller\Contracts\Socket;
+use AIC\Controller\Contracts\SocketResponse;
+use AIC\Controller\Contracts\SocketWriter;
 use AIC\Controller\Contracts\Stream;
 use AIC\Controller\Contracts\StreamResponse;
+use AIC\Controller\Domain\ApiAccepted;
+use AIC\Controller\Domain\ApiEvents;
+use AIC\Controller\Domain\ClientRedirect;
 use AIC\Controller\Domain\CommandResult;
 use AIC\Controller\Domain\EventStream;
 use AIC\Controller\Domain\FileDownload;
@@ -71,16 +82,25 @@ use AIC\Controller\Domain\JobDone;
 use AIC\Controller\Domain\JobFailed;
 use AIC\Controller\Domain\JobRetry;
 use AIC\Controller\Domain\JsonResponse;
+use AIC\Controller\Domain\JsonText;
 use AIC\Controller\Domain\PageDocument;
 use AIC\Controller\Domain\PageFragments;
 use AIC\Controller\Domain\PageFullVisit;
 use AIC\Controller\Domain\PageRedirect;
 use AIC\Controller\Domain\PageUnchanged;
+use AIC\Controller\Domain\ProviderRedirect;
+use AIC\Controller\Domain\SocketClose;
+use AIC\Controller\Domain\SocketReply;
 use AIC\Controller\Domain\XmlResponse;
 use AIC\Database\Contracts\Database;
 use AIC\Entity\Application\EntityQuery;
 use AIC\Http\Contracts\PublicAssets;
+use AIC\HttpClient\Contracts\OutboundObserver;
+use AIC\HttpClient\Contracts\RequestPool;
 use AIC\Kernel\Contracts\RequestObserver;
+use AIC\Mcp\Contracts\McpPrompt;
+use AIC\Mcp\Contracts\McpResource;
+use AIC\Mcp\Contracts\McpTool;
 use AIC\Module\Contracts\ModuleDeclaration;
 use AIC\Module\Contracts\ModuleManifest;
 use AIC\Notification\Contracts\Channel;
@@ -89,10 +109,14 @@ use AIC\Routing\Contracts\RouteObserver;
 use AIC\Sapi\Contracts\RequestExtractor;
 use AIC\Sapi\Contracts\SapiSink;
 use AIC\Schema\Contracts\ColumnTypes;
+use AIC\Schema\Contracts\Defaults;
+use AIC\Schema\Contracts\Expressions;
+use AIC\Schema\Contracts\Functions;
 use AIC\Schema\Contracts\Migration;
 use AIC\Schema\Contracts\Schema;
 use AIC\Schema\Contracts\TableAlteration;
 use AIC\Schema\Contracts\TableBuilder;
+use AIC\Schema\Contracts\TableConstraints;
 use AIC\Session\Contracts\Session;
 use AIC\Session\Contracts\SessionStore;
 use App\Site\Entity\CoverageRow;
@@ -104,10 +128,24 @@ $observer = "AIC's profiler implements it (AIC_PROFILER=1); Lotline needs no obs
 $addedColumns = 'Lotline added a string, an integer and a date column to tables it had made; no later column needed this type.';
 $script = "Lotline's one script, helpers.page.js, starts Tessera with the money helper and nothing more (#26).";
 
+$roles = "Lotline's role checks stay in its access services (Role::manages()); moving them to AIC's permissions and "
+    . 'policies is a ticket of its own (#48).';
+$socket = 'Lotline serves no socket; its live parts are Server-Sent Event streams.';
+$mcp = 'Lotline offers agents no MCP tools, resources or prompts.';
+$upstream = 'Lotline calls no upstream API.';
+$defaults = 'No Lotline column defaults to the time the transaction began or to a JSON document.';
+$expressions = 'No Lotline migration declares a check, a partial index or a generated column, so none builds an expression.';
+$related = "Lotline's lists count and sum with totals() and join with with(); none shows a related row's count, sum or presence.";
 return new CoverageRows([
+    CoverageRow::reasoned('contracts', Policy::class, $roles),
     CoverageRow::shown('contracts', PasswordHasher::class, '/sign-in', 'sign-in-comes-back.spec.ts'),
     CoverageRow::shown('contracts', UserProvider::class, '/sign-in', 'sign-in-comes-back.spec.ts'),
     CoverageRow::shown('contracts', Block::class, '/app', 'inbox-bell-live.spec.ts'),
+    CoverageRow::reasoned(
+        'contracts',
+        BroadcastEvents::class,
+        'No Lotline stream reads a broadcast channel; each reads its own tables.',
+    ),
     CoverageRow::shown('contracts', Component::class, '/theme', 'tessera-markers.spec.ts'),
     CoverageRow::shown('contracts', ComponentSource::class, '/app/customers', 'customers-search.spec.ts'),
     CoverageRow::reasoned(
@@ -167,6 +205,9 @@ return new CoverageRows([
     CoverageRow::shown('contracts', Page::class, '/app/inventory', 'inventory-filter.spec.ts'),
     CoverageRow::shown('contracts', PageResponse::class, '/app/inventory', 'inventory-filter.spec.ts'),
     CoverageRow::reasoned('contracts', ResponseWriter::class, $frameworkOnly . 'the PSR-7 response writer.'),
+    CoverageRow::reasoned('contracts', Socket::class, $socket),
+    CoverageRow::reasoned('contracts', SocketResponse::class, $socket),
+    CoverageRow::reasoned('contracts', SocketWriter::class, $socket),
     CoverageRow::shown('contracts', Stream::class, '/app/inbox', 'inbox-bell-live.spec.ts'),
     CoverageRow::shown('contracts', StreamResponse::class, '/app/inbox', 'inbox-bell-live.spec.ts'),
     CoverageRow::reasoned(
@@ -176,10 +217,19 @@ return new CoverageRows([
     ),
     CoverageRow::reasoned(
         'contracts',
+        OutboundObserver::class,
+        $frameworkOnly . 'the profiler, for the calls an app makes to an upstream; Lotline makes none.',
+    ),
+    CoverageRow::reasoned('contracts', RequestPool::class, $upstream),
+    CoverageRow::reasoned(
+        'contracts',
         PublicAssets::class,
         $generated . "the asset lookup AIC's layouts and asset handler read.",
     ),
     CoverageRow::reasoned('contracts', RequestObserver::class, $observer),
+    CoverageRow::reasoned('contracts', McpPrompt::class, $mcp),
+    CoverageRow::reasoned('contracts', McpResource::class, $mcp),
+    CoverageRow::reasoned('contracts', McpTool::class, $mcp),
     CoverageRow::reasoned(
         'contracts',
         ModuleDeclaration::class,
@@ -195,13 +245,32 @@ return new CoverageRows([
     CoverageRow::reasoned('contracts', RequestExtractor::class, $frameworkOnly . 'the SAPI adapter.'),
     CoverageRow::reasoned('contracts', SapiSink::class, $frameworkOnly . "the worker, over the SAPI's output calls."),
     CoverageRow::shown('contracts', ColumnTypes::class, '/app/leads', 'leads-board.spec.ts'),
+    CoverageRow::reasoned('contracts', Defaults::class, $defaults),
+    CoverageRow::reasoned('contracts', Expressions::class, $expressions),
+    CoverageRow::reasoned('contracts', Functions::class, $expressions),
     CoverageRow::shown('contracts', Migration::class, '/app/inventory', 'inventory-filter.spec.ts'),
     CoverageRow::shown('contracts', Schema::class, '/app/inventory', 'inventory-filter.spec.ts'),
     CoverageRow::shown('contracts', TableAlteration::class, '/app/leads', 'leads-board.spec.ts'),
     CoverageRow::shown('contracts', TableBuilder::class, '/app/inventory', 'inventory-filter.spec.ts'),
+    CoverageRow::shown('contracts', TableConstraints::class, '/app/customers', 'customer-duplicate-email.spec.ts'),
     CoverageRow::shown('contracts', Session::class, '/chat', 'chat-start.spec.ts'),
     CoverageRow::reasoned('contracts', SessionStore::class, "AIC's Postgres session store keeps Lotline's sessions."),
 
+    CoverageRow::reasoned(
+        'responses',
+        ApiAccepted::class,
+        'Every Lotline Api is a GET that answers with JSON or XML; none takes a request it answers with no body.',
+    ),
+    CoverageRow::reasoned(
+        'responses',
+        ApiEvents::class,
+        "No Lotline Api's POST answers with events; Lotline's live parts are Streams a page reads.",
+    ),
+    CoverageRow::reasoned(
+        'responses',
+        ClientRedirect::class,
+        'Lotline is no OAuth authorization server; no client sends staff to it.',
+    ),
     CoverageRow::shown('responses', CommandResult::class, '/sign-in', 'sign-in-comes-back.spec.ts'),
     CoverageRow::shown('responses', EventStream::class, '/app/inbox', 'inbox-bell-live.spec.ts'),
     CoverageRow::shown('responses', FileDownload::class, '/cars', 'brochure.spec.ts'),
@@ -214,6 +283,11 @@ return new CoverageRows([
         . 'fail only on a payload that names nothing.',
     ),
     CoverageRow::shown('responses', JsonResponse::class, '/api/vehicles', 'storefront-feed.spec.ts'),
+    CoverageRow::reasoned(
+        'responses',
+        JsonText::class,
+        'Every JSON answer Lotline gives is a value it encodes, a JsonResponse; it stores no JSON to replay.',
+    ),
     CoverageRow::shown('responses', PageDocument::class, '/app/inventory', 'inventory-filter.spec.ts'),
     CoverageRow::reasoned(
         'responses',
@@ -223,6 +297,13 @@ return new CoverageRows([
     CoverageRow::shown('responses', PageFullVisit::class, '/theme/resilience/full-visit', 'resilience-full-visit.spec.ts'),
     CoverageRow::shown('responses', PageRedirect::class, '/app/customers/new', 'form-saved-visit.spec.ts'),
     CoverageRow::shown('responses', PageUnchanged::class, '/app', 'dashboard-poll-idle.spec.ts'),
+    CoverageRow::reasoned(
+        'responses',
+        ProviderRedirect::class,
+        'Staff sign in with a password; Lotline signs in through no outside provider.',
+    ),
+    CoverageRow::reasoned('responses', SocketClose::class, $socket),
+    CoverageRow::reasoned('responses', SocketReply::class, $socket),
     CoverageRow::shown('responses', XmlResponse::class, '/feeds/vehicles.xml', 'vehicle-feed-xml.spec.ts'),
 
     CoverageRow::shown('manifest', ModuleManifest::class . '::binding', '/sign-in', 'sign-in-comes-back.spec.ts'),
@@ -238,6 +319,7 @@ return new CoverageRows([
         'resilience-gateway.spec.ts',
     ),
     CoverageRow::shown('manifest', ModuleManifest::class . '::migration', '/app/inventory', 'inventory-filter.spec.ts'),
+    CoverageRow::reasoned('manifest', ModuleManifest::class . '::permission', $roles),
     CoverageRow::shown('manifest', ModuleManifest::class . '::plugin', '/app/inventory', 'vehicle-panels-lazy.spec.ts'),
     CoverageRow::shown('manifest', ModuleManifest::class . '::protectedPrefix', '/app', 'sign-out-locks-app.spec.ts'),
     CoverageRow::shown('manifest', ModuleManifest::class . '::requires', '/cars', 'storefront-browse.spec.ts'),
@@ -246,35 +328,81 @@ return new CoverageRows([
 
     CoverageRow::reasoned('schema', ColumnTypes::class . '::bigInteger', $addedColumns),
     CoverageRow::reasoned('schema', ColumnTypes::class . '::boolean', $addedColumns),
+    CoverageRow::reasoned('schema', ColumnTypes::class . '::choice', $addedColumns),
     CoverageRow::shown('schema', ColumnTypes::class . '::date', '/app/settings', 'settings-deactivate.spec.ts'),
+    CoverageRow::reasoned('schema', ColumnTypes::class . '::defaulted', $addedColumns),
+    CoverageRow::reasoned('schema', ColumnTypes::class . '::generated', $expressions),
     CoverageRow::reasoned('schema', ColumnTypes::class . '::identity', $addedColumns),
     CoverageRow::shown('schema', ColumnTypes::class . '::integer', '/app/settings', 'finance-calculator-staff.spec.ts'),
+    CoverageRow::reasoned('schema', ColumnTypes::class . '::jsonb', $addedColumns),
     CoverageRow::reasoned('schema', ColumnTypes::class . '::numeric', $addedColumns),
     CoverageRow::shown('schema', ColumnTypes::class . '::string', '/app/leads', 'leads-board.spec.ts'),
     CoverageRow::reasoned('schema', ColumnTypes::class . '::text', $addedColumns),
     CoverageRow::reasoned('schema', ColumnTypes::class . '::timestampTz', $addedColumns),
+    CoverageRow::reasoned('schema', ColumnTypes::class . '::uuid', $addedColumns),
+    CoverageRow::reasoned(
+        'schema',
+        ColumnTypes::class . '::uuidKey',
+        'Lotline keys its rows by identity integers, and a vehicle by its VIN; no row needs a UUID.',
+    ),
+    CoverageRow::reasoned('schema', Defaults::class . '::json', $defaults),
+    CoverageRow::reasoned('schema', Defaults::class . '::now', $defaults),
+    CoverageRow::reasoned('schema', Expressions::class . '::all', $expressions),
+    CoverageRow::reasoned('schema', Expressions::class . '::any', $expressions),
+    CoverageRow::reasoned('schema', Expressions::class . '::boolean', $expressions),
+    CoverageRow::reasoned('schema', Expressions::class . '::calculate', $expressions),
+    CoverageRow::reasoned('schema', Expressions::class . '::column', $expressions),
+    CoverageRow::reasoned('schema', Expressions::class . '::compare', $expressions),
+    CoverageRow::reasoned('schema', Expressions::class . '::concat', $expressions),
+    CoverageRow::reasoned('schema', Expressions::class . '::decimal', $expressions),
+    CoverageRow::reasoned('schema', Expressions::class . '::integer', $expressions),
+    CoverageRow::reasoned('schema', Expressions::class . '::isNull', $expressions),
+    CoverageRow::reasoned('schema', Expressions::class . '::length', $expressions),
+    CoverageRow::reasoned('schema', Expressions::class . '::lower', $expressions),
+    CoverageRow::reasoned('schema', Expressions::class . '::not', $expressions),
+    CoverageRow::reasoned('schema', Expressions::class . '::oneOf', $expressions),
+    CoverageRow::reasoned('schema', Expressions::class . '::text', $expressions),
+    CoverageRow::reasoned('schema', Functions::class . '::coalesce', $expressions),
+    CoverageRow::reasoned('schema', Functions::class . '::countPresent', $expressions),
+    CoverageRow::reasoned('schema', Functions::class . '::jsonKind', $expressions),
+    CoverageRow::reasoned('schema', Functions::class . '::jsonLength', $expressions),
+    CoverageRow::reasoned('schema', Functions::class . '::matches', $expressions),
+    CoverageRow::reasoned('schema', Functions::class . '::round', $expressions),
+    CoverageRow::reasoned('schema', Functions::class . '::trim', $expressions),
+    CoverageRow::reasoned('schema', Functions::class . '::truth', $expressions),
     CoverageRow::shown('schema', Migration::class . '::describe', '/app/inventory', 'inventory-filter.spec.ts'),
     CoverageRow::shown('schema', Migration::class . '::version', '/app/inventory', 'inventory-filter.spec.ts'),
     CoverageRow::shown('schema', Schema::class . '::alter', '/app/leads', 'leads-board.spec.ts'),
+    CoverageRow::reasoned(
+        'schema',
+        Schema::class . '::appendOnly',
+        'No Lotline table is an audit log that refuses every update and delete.',
+    ),
     CoverageRow::shown('schema', Schema::class . '::create', '/app/inventory', 'inventory-filter.spec.ts'),
+    CoverageRow::reasoned('schema', Schema::class . '::defaults', $defaults),
+    CoverageRow::reasoned('schema', Schema::class . '::dropView', 'No Lotline migration replaces a view it made.'),
+    CoverageRow::reasoned('schema', Schema::class . '::expressions', $expressions),
     CoverageRow::reasoned(
         'schema',
         Schema::class . '::extension',
         'No Lotline table needs a Postgres extension; search is a bound ILIKE.',
     ),
+    CoverageRow::reasoned('schema', Schema::class . '::finalOnce', 'No Lotline column must stay as it is once set.'),
     CoverageRow::shown('schema', Schema::class . '::types', '/app/leads', 'leads-board.spec.ts'),
     CoverageRow::shown('schema', Schema::class . '::view', '/app', 'dashboard-tiles.spec.ts'),
     CoverageRow::shown('schema', TableAlteration::class . '::addColumn', '/app/settings', 'settings-deactivate.spec.ts'),
     CoverageRow::shown('schema', TableAlteration::class . '::changeType', '/app/leads', 'leads-board.spec.ts'),
-    CoverageRow::shown('schema', TableAlteration::class . '::index', '/app/leads', 'leads-board.spec.ts'),
     CoverageRow::shown('schema', TableAlteration::class . '::nullable', '/app/settings', 'settings-deactivate.spec.ts'),
-    CoverageRow::reasoned('schema', TableAlteration::class . '::unique', 'Each unique key Lotline has was made with its table.'),
     CoverageRow::shown('schema', TableBuilder::class . '::bigInteger', '/app/chats', 'chat-live.spec.ts'),
     CoverageRow::shown('schema', TableBuilder::class . '::boolean', '/app/settings', 'settings-link-once.spec.ts'),
+    CoverageRow::reasoned(
+        'schema',
+        TableBuilder::class . '::column',
+        'Each Lotline column has a typed builder method of its own.',
+    ),
     CoverageRow::shown('schema', TableBuilder::class . '::date', '/app/inventory', 'vehicle-price-changes.spec.ts'),
     CoverageRow::shown('schema', TableBuilder::class . '::foreignKey', '/app/chats', 'chat-live.spec.ts'),
     CoverageRow::shown('schema', TableBuilder::class . '::identity', '/app/customers', 'customer-add.spec.ts'),
-    CoverageRow::shown('schema', TableBuilder::class . '::index', '/app/chats', 'chat-live.spec.ts'),
     CoverageRow::shown('schema', TableBuilder::class . '::integer', '/app/inventory', 'inventory-sort.spec.ts'),
     CoverageRow::shown('schema', TableBuilder::class . '::nullable', '/app/chats', 'chat-live.spec.ts'),
     CoverageRow::reasoned(
@@ -286,13 +414,40 @@ return new CoverageRows([
     CoverageRow::shown('schema', TableBuilder::class . '::string', '/app/customers', 'customer-add.spec.ts'),
     CoverageRow::shown('schema', TableBuilder::class . '::text', '/app/chats', 'chat-live.spec.ts'),
     CoverageRow::shown('schema', TableBuilder::class . '::timestampTz', '/app/chats', 'chat-live.spec.ts'),
-    CoverageRow::shown('schema', TableBuilder::class . '::unique', '/app/customers', 'customer-duplicate-email.spec.ts'),
+    CoverageRow::reasoned(
+        'schema',
+        TableBuilder::class . '::unlogged',
+        'Every Lotline table must survive a crash, so none is unlogged.',
+    ),
+    CoverageRow::reasoned('schema', TableConstraints::class . '::check', $expressions),
+    CoverageRow::shown('schema', TableConstraints::class . '::index', '/app/chats', 'chat-live.spec.ts'),
+    CoverageRow::reasoned(
+        'schema',
+        TableConstraints::class . '::indexUsing',
+        'Every Lotline index is a plain B-tree, which an index needs no method to name.',
+    ),
+    CoverageRow::reasoned('schema', TableConstraints::class . '::indexWhere', $expressions),
+    CoverageRow::reasoned(
+        'schema',
+        TableConstraints::class . '::references',
+        'Lotline names its foreign keys as it adds their columns, with foreignKey().',
+    ),
+    CoverageRow::shown(
+        'schema',
+        TableConstraints::class . '::unique',
+        '/app/customers',
+        'customer-duplicate-email.spec.ts',
+    ),
+    CoverageRow::reasoned('schema', TableConstraints::class . '::uniqueWhere', $expressions),
+    CoverageRow::reasoned(
+        'schema',
+        TableConstraints::class . '::uniqueWithNulls',
+        'No Lotline unique key has a nullable column.',
+    ),
 
     CoverageRow::shown('query', EntityQuery::class . '::changes', '/app/chats', 'chat-live.spec.ts'),
     CoverageRow::shown('query', EntityQuery::class . '::first', '/app/customers', 'customer-edit.spec.ts'),
     CoverageRow::shown('query', EntityQuery::class . '::forUpdate', '/app/chats', 'chat-live.spec.ts'),
-    CoverageRow::shown('query', EntityQuery::class . '::limit', '/app', 'dashboard-tiles.spec.ts'),
-    CoverageRow::shown('query', EntityQuery::class . '::offset', '/app/customers', 'customers-search.spec.ts'),
     CoverageRow::shown('query', EntityQuery::class . '::one', '/app/settings', 'settings-profile.spec.ts'),
     CoverageRow::shown('query', EntityQuery::class . '::orderBy', '/app/inventory', 'inventory-sort.spec.ts'),
     CoverageRow::shown('query', EntityQuery::class . '::orderByDescending', '/app', 'dashboard-tiles.spec.ts'),
@@ -303,6 +458,10 @@ return new CoverageRows([
     CoverageRow::shown('query', EntityQuery::class . '::whereAny', '/app/sales/new', 'sale-record.spec.ts'),
     CoverageRow::shown('query', EntityQuery::class . '::whereIn', '/app/inventory', 'bulk-edit-status.spec.ts'),
     CoverageRow::shown('query', EntityQuery::class . '::with', '/app/chats', 'chat-live.spec.ts'),
+    CoverageRow::reasoned('query', EntityQuery::class . '::withCount', $related),
+    CoverageRow::reasoned('query', EntityQuery::class . '::withExisting', $related),
+    CoverageRow::reasoned('query', EntityQuery::class . '::withMissing', $related),
+    CoverageRow::reasoned('query', EntityQuery::class . '::withSum', $related),
 
     CoverageRow::shown('atoms', Alert::class, '/app/customers/new', 'form-refused-in-place.spec.ts'),
     CoverageRow::reasoned(
@@ -317,7 +476,13 @@ return new CoverageRows([
         "The theme's CheckGroup and the tables' row boxes draw Lotline's checkboxes.",
     ),
     CoverageRow::shown('atoms', CodeBlock::class, '/theme/coverage', 'coverage.spec.ts'),
+    CoverageRow::reasoned('atoms', DescriptionList::class, "The theme's DetailCard draws a record's facts."),
     CoverageRow::shown('atoms', FileInput::class, '/app/inventory', 'vehicle-photo-add.spec.ts'),
+    CoverageRow::reasoned(
+        'atoms',
+        FilterBar::class,
+        "The theme's FilterBar draws Lotline's filters: search, status and sort in one bar.",
+    ),
     CoverageRow::reasoned(
         'atoms',
         FilterForm::class,
@@ -335,6 +500,7 @@ return new CoverageRows([
     ),
     CoverageRow::shown('atoms', KeyedComponent::class, '/theme', 'tessera-markers.spec.ts'),
     CoverageRow::shown('atoms', Link::class, '/app/customers', 'customers-search.spec.ts'),
+    CoverageRow::reasoned('atoms', Pager::class, "The theme's Pagination draws Lotline's pages of a list."),
     CoverageRow::shown('atoms', Paragraph::class, '/app/jobs', 'jobs-page.spec.ts'),
     CoverageRow::reasoned(
         'atoms',
@@ -381,6 +547,8 @@ return new CoverageRows([
     CoverageRow::shown('tessera', 'data-poll', '/app', 'dashboard-poll.spec.ts'),
     CoverageRow::shown('tessera', 'data-prefetch', '/app/inventory', 'inventory-prefetch.spec.ts'),
     CoverageRow::shown('tessera', 'data-stream', '/app/inbox', 'inbox-bell-live.spec.ts'),
+    CoverageRow::reasoned('tessera', 'data-mount', $script),
+    CoverageRow::reasoned('tessera', 'data-mount-data', $script),
     CoverageRow::shown('tessera', 'data-signals', '/app/inventory', 'bulk-edit-status.spec.ts'),
     CoverageRow::shown('tessera', 'data-computed', '/cars', 'finance-calculator-store.spec.ts'),
     CoverageRow::shown('tessera', 'data-bind', '/app/inventory', 'bulk-edit-status.spec.ts'),

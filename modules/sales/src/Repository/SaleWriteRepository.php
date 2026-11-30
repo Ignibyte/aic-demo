@@ -9,7 +9,7 @@ use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityStore;
 use AIC\Entity\Domain\EntityType;
 use App\Holds\Repository\HoldRepository;
-use App\Inventory\Entity\VehicleStatus;
+use App\Inventory\Enum\VehicleStatus;
 use App\Inventory\Repository\VehicleStatusRepository;
 use App\Sales\Entity\Sale;
 use App\Sales\Entity\SaleDetails;

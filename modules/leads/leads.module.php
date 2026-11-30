@@ -18,6 +18,9 @@ declare(strict_types=1);
  * changes are `lead_moves`, which the board's stream sends to whoever watches,
  * and a move to Won queues the lead-won job. The build reads it; nothing reads
  * it at run time.
+ *
+ * Its routes under /app need `signed-in` (#48): AIC 0.1.2 builds no route
+ * under a protected prefix that does not say what it needs (AIC #304).
  */
 
 use AIC\Module\Contracts\ModuleManifest;
@@ -29,9 +32,9 @@ use App\Leads\Controller\LeadListPage;
 use App\Leads\Controller\LeadPage;
 use App\Leads\Controller\LeadStagePatch;
 use App\Leads\Controller\LeadStagePost;
-use App\Leads\Entity\LeadKind;
 use App\Leads\Entity\LeadReply;
 use App\Leads\Entity\VehicleLead;
+use App\Leads\Enum\LeadKind;
 use App\Leads\Job\SendLeadNotices;
 use App\Leads\Job\SendLeadWon;
 use App\Leads\Migration\AddLeadStage;
@@ -46,13 +49,13 @@ return (new ModuleManifest('leads'))
     ->requires('inventory')
     ->requires('customers')
     ->requires('settings')
-    ->route(RouteMethod::Get, '/app/leads/{id:int}', LeadPage::class)
-    ->route(RouteMethod::Post, '/app/leads/{id:int}/assign', LeadAssignPost::class)
-    ->route(RouteMethod::Post, '/app/leads/{id:int}/close', LeadClosePost::class)
-    ->route(RouteMethod::Patch, '/app/leads/{id:int}/stage', LeadStagePatch::class)
-    ->route(RouteMethod::Post, '/app/leads/{id:int}/stage', LeadStagePost::class)
-    ->route(RouteMethod::Get, '/app/leads/events', LeadBoardEvents::class)
-    ->route(RouteMethod::Get, '/app/leads', LeadListPage::class)
+    ->route(RouteMethod::Get, '/app/leads/{id:int}', LeadPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/leads/{id:int}/assign', LeadAssignPost::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/leads/{id:int}/close', LeadClosePost::class, needs: 'signed-in')
+    ->route(RouteMethod::Patch, '/app/leads/{id:int}/stage', LeadStagePatch::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/leads/{id:int}/stage', LeadStagePost::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/leads/events', LeadBoardEvents::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/leads', LeadListPage::class, needs: 'signed-in')
     ->factory(LeadServices::class)
     ->job('lead-notices', SendLeadNotices::class)
     ->job('lead-won', SendLeadWon::class)

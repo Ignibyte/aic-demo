@@ -13,9 +13,9 @@ declare(strict_types=1);
  */
 
 use AIC\Module\Contracts\ModuleManifest;
+use App\Finance\Contracts\FinanceRates;
 use App\Finance\Service\DealershipRates;
 use App\Finance\Service\FinanceCalculators;
-use App\Finance\Service\FinanceRates;
 use App\Finance\Service\Payments;
 
 return (new ModuleManifest('finance'))

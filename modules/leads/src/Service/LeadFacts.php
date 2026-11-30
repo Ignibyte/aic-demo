@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Leads\Service;
 
 use App\Leads\Entity\Lead;
-use App\Leads\Entity\LeadKind;
 use App\Leads\Entity\Seller;
+use App\Leads\Enum\LeadKind;
 use App\Theme\Components\DetailCard\ButtonLink;
 use App\Theme\Components\DetailCard\ButtonTone;
 use App\Theme\Components\DetailCard\DetailCard;

@@ -124,7 +124,7 @@ none
 
 | Module | Classes it uses |
 | --- | --- |
-| [staff](staff.md) | `App\Staff\Entity\Role`, `App\Staff\Form\StaffSeals`, `App\Staff\Service\StaffSession` |
+| [staff](staff.md) | `App\Staff\Enum\Role`, `App\Staff\Form\StaffSeals`, `App\Staff\Service\StaffSession` |
 
 ## Used by
 
@@ -133,4 +133,4 @@ none
 | [compare](compare.md) | `App\Photos\Service\VehiclePhotos` |
 | [downloads](downloads.md) | `App\Photos\Service\PhotoBundles` |
 | [inventory](inventory.md) | `App\Photos\Service\PhotoBundles`, `App\Photos\Service\PhotoGalleries`, `App\Photos\Service\VehiclePhotos` |
-| [storefront](storefront.md) | `App\Photos\Service\VehiclePhotos` |
+| [storefront](storefront.md) | `App\Photos\Entity\VehiclePhoto`, `App\Photos\Service\VehiclePhotos` |

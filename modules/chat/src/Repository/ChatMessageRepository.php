@@ -11,9 +11,9 @@ use AIC\Entity\Application\EntityStore;
 use AIC\Entity\Domain\Comparison;
 use App\Chat\Entity\ChatMessage;
 use App\Chat\Entity\ChatMessageTable;
-use App\Chat\Entity\ChatSide;
 use App\Chat\Entity\ChatTable;
 use App\Chat\Entity\ChatWrite;
+use App\Chat\Enum\ChatSide;
 use InvalidArgumentException;
 use UnexpectedValueException;
 

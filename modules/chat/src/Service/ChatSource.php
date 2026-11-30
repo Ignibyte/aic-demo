@@ -9,7 +9,7 @@ use AIC\Controller\Contracts\ServerEvent;
 use AIC\Database\Contracts\QueryException;
 use AIC\Tessera\Domain\TesseraEvents;
 use App\Chat\Entity\Chat;
-use App\Chat\Entity\ChatSide;
+use App\Chat\Enum\ChatSide;
 use App\Chat\Repository\ChatMessageRepository;
 use App\Chat\Repository\ChatRepository;
 use App\Theme\Components\Notice\Notice;

@@ -6,7 +6,7 @@ namespace App\Reports\Service;
 
 use AIC\Component\Domain\KeyedComponent;
 use App\Reports\Entity\ReportFigure;
-use App\Reports\Entity\ReportKind;
+use App\Reports\Enum\ReportKind;
 use App\Theme\Components\DataTable\DataTable;
 use App\Theme\Components\DataTable\TableColumn;
 use App\Theme\Components\TableRow\TableCell;

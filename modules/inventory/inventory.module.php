@@ -28,11 +28,16 @@ declare(strict_types=1);
  * it requires; storefront's `car-brochure` job writes it. The XML feed for listing sites (#37) reads the cars for sale
  * as `FeedListing`s, each a `ListedVehicle` and its VIN with no cost, the one export a VIN leaves through for the
  * public side. The build reads it; nothing reads it at run time.
+ *
+ * Its routes under /app need `signed-in` (#48): AIC 0.1.2 builds no route
+ * under a protected prefix that does not say what it needs (AIC #304).
  */
 
 use AIC\Module\Contracts\ModuleManifest;
 use AIC\Module\Contracts\RouteMethod;
 use App\Inventory\Command\InventorySeed;
+use App\Inventory\Contracts\VehiclePanel;
+use App\Inventory\Contracts\VehicleSales;
 use App\Inventory\Controller\InventoryListPage;
 use App\Inventory\Controller\VehicleBulkPost;
 use App\Inventory\Controller\VehicleCreatePost;
@@ -54,11 +59,10 @@ use App\Inventory\Entity\ListingQuery;
 use App\Inventory\Entity\PricePoint;
 use App\Inventory\Entity\Vehicle;
 use App\Inventory\Entity\VehicleLot;
-use App\Inventory\Entity\VehiclePanel;
 use App\Inventory\Entity\VehiclePrice;
 use App\Inventory\Entity\VehicleSale;
-use App\Inventory\Entity\VehicleStatus;
 use App\Inventory\Entity\VehicleTable;
+use App\Inventory\Enum\VehicleStatus;
 use App\Inventory\Migration\AddVehicleLocation;
 use App\Inventory\Migration\CreateTodayView;
 use App\Inventory\Migration\CreateVehicleListingsView;
@@ -71,7 +75,6 @@ use App\Inventory\Repository\VehicleRepository;
 use App\Inventory\Repository\VehicleStatusRepository;
 use App\Inventory\Service\SeedVehicles;
 use App\Inventory\Service\VehicleRecords;
-use App\Inventory\Service\VehicleSales;
 use App\Inventory\Service\VehicleServices;
 use App\Inventory\Service\Vins;
 
@@ -80,21 +83,21 @@ return (new ModuleManifest('inventory'))
     ->requires('photos')
     ->requires('finance')
     ->requires('brochures')
-    ->route(RouteMethod::Get, '/app/inventory/new', VehicleNewPage::class)
-    ->route(RouteMethod::Post, '/app/inventory', VehicleCreatePost::class)
-    ->route(RouteMethod::Get, '/app/inventory/{vin}', VehiclePage::class)
-    ->route(RouteMethod::Get, '/app/inventory/{vin}/edit', VehicleEditPage::class)
-    ->route(RouteMethod::Post, '/app/inventory/{vin}', VehicleUpdatePost::class)
-    ->route(RouteMethod::Post, '/app/inventory/{vin}/photos', VehiclePhotoPost::class)
-    ->route(RouteMethod::Get, '/app/inventory/{vin}/photos/{position:int}', VehiclePhotoStream::class)
-    ->route(RouteMethod::Post, '/app/inventory/{vin}/photos/{position:int}/delete', VehiclePhotoDeletePost::class)
-    ->route(RouteMethod::Get, '/app/inventory/{vin}/delete', VehicleDeletePage::class)
-    ->route(RouteMethod::Post, '/app/inventory/{vin}/delete', VehicleDeletePost::class)
-    ->route(RouteMethod::Get, '/app/inventory', InventoryListPage::class)
-    ->route(RouteMethod::Get, '/app/inventory/{vin}/row', VehicleRowPage::class)
-    ->route(RouteMethod::Get, '/app/inventory/{vin}/row/edit', VehicleRowEditPage::class)
-    ->route(RouteMethod::Put, '/app/inventory/{vin}/row', VehicleRowPut::class)
-    ->route(RouteMethod::Post, '/app/inventory/bulk', VehicleBulkPost::class)
+    ->route(RouteMethod::Get, '/app/inventory/new', VehicleNewPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/inventory', VehicleCreatePost::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/inventory/{vin}', VehiclePage::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/inventory/{vin}/edit', VehicleEditPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/inventory/{vin}', VehicleUpdatePost::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/inventory/{vin}/photos', VehiclePhotoPost::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/inventory/{vin}/photos/{position:int}', VehiclePhotoStream::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/inventory/{vin}/photos/{position:int}/delete', VehiclePhotoDeletePost::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/inventory/{vin}/delete', VehicleDeletePage::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/inventory/{vin}/delete', VehicleDeletePost::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/inventory', InventoryListPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/inventory/{vin}/row', VehicleRowPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/inventory/{vin}/row/edit', VehicleRowEditPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Put, '/app/inventory/{vin}/row', VehicleRowPut::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/inventory/bulk', VehicleBulkPost::class, needs: 'signed-in')
     ->factory(VehicleServices::class)
     ->command('inventory:seed', InventorySeed::class)
     ->migration(CreateVehiclesTable::class)

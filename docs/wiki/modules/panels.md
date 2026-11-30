@@ -40,9 +40,9 @@ none
 
 | Type | Class |
 | --- | --- |
-| `App\Inventory\Entity\VehiclePanel` | `App\Panels\Service\PriceHistoryPanel` |
-| `App\Inventory\Entity\VehiclePanel` | `App\Panels\Service\SimilarVehiclesPanel` |
-| `App\Inventory\Entity\VehiclePanel` | `App\Panels\Service\VehicleActivityPanel` |
+| `App\Inventory\Contracts\VehiclePanel` | `App\Panels\Service\PriceHistoryPanel` |
+| `App\Inventory\Contracts\VehiclePanel` | `App\Panels\Service\SimilarVehiclesPanel` |
+| `App\Inventory\Contracts\VehiclePanel` | `App\Panels\Service\VehicleActivityPanel` |
 
 ## Bindings
 
@@ -100,8 +100,8 @@ none
 | Module | Classes it uses |
 | --- | --- |
 | [holds](holds.md) | `App\Holds\Repository\HoldRepository` |
-| [inventory](inventory.md) | `App\Inventory\Entity\Vehicle`, `App\Inventory\Entity\VehiclePanel`, `App\Inventory\Repository\TodayRepository`, `App\Inventory\Repository\VehiclePriceRepository`, `App\Inventory\Repository\VehicleRepository`, `App\Inventory\Repository\VehicleStatusRepository`, `App\Inventory\Service\VehicleRecords` |
-| [leads](leads.md) | `App\Leads\Repository\VehicleLeadRepository` |
+| [inventory](inventory.md) | `App\Inventory\Contracts\VehiclePanel`, `App\Inventory\Entity\Vehicle`, `App\Inventory\Repository\TodayRepository`, `App\Inventory\Repository\VehiclePriceRepository`, `App\Inventory\Repository\VehicleRepository`, `App\Inventory\Repository\VehicleStatusRepository`, `App\Inventory\Service\VehicleRecords` |
+| [leads](leads.md) | `App\Leads\Entity\VehicleLead`, `App\Leads\Repository\VehicleLeadRepository` |
 | [staff](staff.md) | `App\Staff\Form\StaffSeals`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels` |
 
 ## Used by

@@ -9,14 +9,11 @@ use AIC\Module\Application\HandlerContext;
 use App\Leads\Controller\LeadAssignPost;
 use App\Leads\Controller\LeadBoardEvents;
 use App\Leads\Controller\LeadClosePost;
-use App\Leads\Controller\LeadListPage;
 use App\Leads\Controller\LeadPage;
 use App\Leads\Controller\LeadStagePatch;
 use App\Leads\Controller\LeadStagePost;
 use App\Leads\Service\BoardStreams;
-use App\Leads\Service\LeadList;
 use App\Leads\Service\LeadMoves;
-use App\Staff\Service\StaffPages;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -47,18 +44,14 @@ final readonly class LeadsHandlers
             $leadsHandlerServices->leadCards(),
         );
         $boardStreams = new BoardStreams($leadsHandlerServices->leadRepository(), $leadsHandlerServices->leadMoveRepository());
-        $leadList = new LeadList($leadsHandlerServices->leadRepository(), $leadsHandlerServices->sellerRepository());
 
         return [
-            LeadAssignPost::class => $this->handlerContext->page(new LeadAssignPost($leadMoves)),
-            LeadBoardEvents::class => $this->handlerContext->stream(new LeadBoardEvents($boardStreams)),
-            LeadClosePost::class => $this->handlerContext->page(new LeadClosePost($leadsHandlerServices->stageMoves())),
-            LeadListPage::class => $this->handlerContext->page(
-                new LeadListPage(new StaffPages($this->handlerContext->documents()), $leadList, $leadsHandlerServices->leadBoard()),
-            ),
-            LeadPage::class => $this->handlerContext->page(new LeadPage($leadsHandlerServices->leadCards())),
-            LeadStagePatch::class => $this->handlerContext->page(new LeadStagePatch($leadsHandlerServices->stageMoves())),
-            LeadStagePost::class => $this->handlerContext->page(new LeadStagePost($leadsHandlerServices->stageMoves())),
+            LeadAssignPost::class => $this->handlerContext->page(new LeadAssignPost($leadMoves), 'signed-in'),
+            LeadBoardEvents::class => $this->handlerContext->stream(new LeadBoardEvents($boardStreams), 'signed-in'),
+            LeadClosePost::class => $this->handlerContext->page(new LeadClosePost($leadsHandlerServices->stageMoves()), 'signed-in'),
+            LeadPage::class => $this->handlerContext->page(new LeadPage($leadsHandlerServices->leadCards()), 'signed-in'),
+            LeadStagePatch::class => $this->handlerContext->page(new LeadStagePatch($leadsHandlerServices->stageMoves()), 'signed-in'),
+            LeadStagePost::class => $this->handlerContext->page(new LeadStagePost($leadsHandlerServices->stageMoves()), 'signed-in'),
         ];
     }
 }

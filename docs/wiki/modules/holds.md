@@ -79,10 +79,15 @@ none
 | `App\Holds\Entity\Hold` | [modules/holds/src/Entity/Hold.php](../../../modules/holds/src/Entity/Hold.php) |
 | `App\Holds\Entity\HoldChoice` | [modules/holds/src/Entity/HoldChoice.php](../../../modules/holds/src/Entity/HoldChoice.php) |
 | `App\Holds\Entity\HoldDetails` | [modules/holds/src/Entity/HoldDetails.php](../../../modules/holds/src/Entity/HoldDetails.php) |
-| `App\Holds\Entity\HoldStatus` | [modules/holds/src/Entity/HoldStatus.php](../../../modules/holds/src/Entity/HoldStatus.php) |
 | `App\Holds\Entity\HoldTable` | [modules/holds/src/Entity/HoldTable.php](../../../modules/holds/src/Entity/HoldTable.php) |
 | `App\Holds\Entity\HoldTrace` | [modules/holds/src/Entity/HoldTrace.php](../../../modules/holds/src/Entity/HoldTrace.php) |
 | `App\Holds\Entity\HoldWrite` | [modules/holds/src/Entity/HoldWrite.php](../../../modules/holds/src/Entity/HoldWrite.php) |
+
+### `src/Enum/`
+
+| Class | File |
+| --- | --- |
+| `App\Holds\Enum\HoldStatus` | [modules/holds/src/Enum/HoldStatus.php](../../../modules/holds/src/Enum/HoldStatus.php) |
 
 ### `src/Form/`
 
@@ -144,7 +149,7 @@ none
 | Module | Classes it uses |
 | --- | --- |
 | [customers](customers.md) | `App\Customers\Entity\CustomerTable` |
-| [inventory](inventory.md) | `App\Inventory\Entity\VehicleStatus`, `App\Inventory\Entity\VehicleTable`, `App\Inventory\Repository\VehicleStatusRepository` |
+| [inventory](inventory.md) | `App\Inventory\Entity\VehicleTable`, `App\Inventory\Enum\VehicleStatus`, `App\Inventory\Repository\VehicleStatusRepository` |
 | [staff](staff.md) | `App\Staff\Entity\StaffMember`, `App\Staff\Entity\StaffTable`, `App\Staff\Service\StaffNotices`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffRequests`, `App\Staff\Service\StaffSession` |
 
 ## Used by

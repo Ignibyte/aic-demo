@@ -90,12 +90,17 @@ none
 | `App\Chat\Entity\ChatMessage` | [modules/chat/src/Entity/ChatMessage.php](../../../modules/chat/src/Entity/ChatMessage.php) |
 | `App\Chat\Entity\ChatMessageTable` | [modules/chat/src/Entity/ChatMessageTable.php](../../../modules/chat/src/Entity/ChatMessageTable.php) |
 | `App\Chat\Entity\ChatReply` | [modules/chat/src/Entity/ChatReply.php](../../../modules/chat/src/Entity/ChatReply.php) |
-| `App\Chat\Entity\ChatSide` | [modules/chat/src/Entity/ChatSide.php](../../../modules/chat/src/Entity/ChatSide.php) |
 | `App\Chat\Entity\ChatSummary` | [modules/chat/src/Entity/ChatSummary.php](../../../modules/chat/src/Entity/ChatSummary.php) |
 | `App\Chat\Entity\ChatTable` | [modules/chat/src/Entity/ChatTable.php](../../../modules/chat/src/Entity/ChatTable.php) |
 | `App\Chat\Entity\ChatViewer` | [modules/chat/src/Entity/ChatViewer.php](../../../modules/chat/src/Entity/ChatViewer.php) |
 | `App\Chat\Entity\ChatVisitor` | [modules/chat/src/Entity/ChatVisitor.php](../../../modules/chat/src/Entity/ChatVisitor.php) |
 | `App\Chat\Entity\ChatWrite` | [modules/chat/src/Entity/ChatWrite.php](../../../modules/chat/src/Entity/ChatWrite.php) |
+
+### `src/Enum/`
+
+| Class | File |
+| --- | --- |
+| `App\Chat\Enum\ChatSide` | [modules/chat/src/Enum/ChatSide.php](../../../modules/chat/src/Enum/ChatSide.php) |
 
 ### `src/Form/`
 
@@ -170,7 +175,7 @@ none
 | [inventory](inventory.md) | `App\Inventory\Entity\ListedVehicle`, `App\Inventory\Entity\VehicleTable` |
 | [leads](leads.md) | `App\Leads\Repository\VehicleLeadRepository` |
 | [settings](settings.md) | `App\Settings\Service\DealershipProfiles` |
-| [staff](staff.md) | `App\Staff\Entity\Role`, `App\Staff\Entity\StaffMember`, `App\Staff\Entity\StaffTable`, `App\Staff\Form\StaffSeals`, `App\Staff\Service\StaffNotices`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffRequests`, `App\Staff\Service\StaffSession` |
+| [staff](staff.md) | `App\Staff\Entity\StaffMember`, `App\Staff\Entity\StaffTable`, `App\Staff\Enum\Role`, `App\Staff\Form\StaffSeals`, `App\Staff\Service\StaffNotices`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffRequests`, `App\Staff\Service\StaffSession` |
 
 ## Used by
 

@@ -10,9 +10,6 @@ use App\Inventory\Controller\VehicleCreatePost;
 use App\Inventory\Controller\VehicleEditPage;
 use App\Inventory\Controller\VehicleNewPage;
 use App\Inventory\Controller\VehiclePage;
-use App\Inventory\Controller\VehiclePhotoPost;
-use App\Inventory\Controller\VehiclePhotoStream;
-use App\Inventory\Controller\VehicleUpdatePost;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -36,23 +33,22 @@ final readonly class InventoryHandlers
      */
     public function byId(): array
     {
-        $inventoryHandlerServices = new InventoryHandlerServices($this->handlerContext);
         $inventoryHandlerServicesPart2 = new InventoryHandlerServicesPart2($this->handlerContext);
 
         return [
-            VehicleCreatePost::class => $this->handlerContext->page(new VehicleCreatePost($inventoryHandlerServicesPart2->vehicleSaves())),
-            VehicleEditPage::class => $this->handlerContext->page(new VehicleEditPage($inventoryHandlerServicesPart2->vehicleSaves())),
-            VehicleNewPage::class => $this->handlerContext->page(new VehicleNewPage($inventoryHandlerServicesPart2->vehicleSaves())),
-            VehiclePage::class => $this->handlerContext->page(
-                new VehiclePage($inventoryHandlerServices->vehicleServices()->vehicleCards()),
+            VehicleCreatePost::class => $this->handlerContext->page(
+                new VehicleCreatePost($inventoryHandlerServicesPart2->vehicleSaves()),
+                'signed-in',
             ),
-            VehiclePhotoPost::class => $this->handlerContext->page(
-                new VehiclePhotoPost($inventoryHandlerServicesPart2->vehiclePhotoForms()),
+            VehicleEditPage::class => $this->handlerContext->page(
+                new VehicleEditPage($inventoryHandlerServicesPart2->vehicleSaves()),
+                'signed-in',
             ),
-            VehiclePhotoStream::class => $this->handlerContext->stream(
-                new VehiclePhotoStream($inventoryHandlerServicesPart2->vehiclePhotoForms()),
+            VehicleNewPage::class => $this->handlerContext->page(
+                new VehicleNewPage($inventoryHandlerServicesPart2->vehicleSaves()),
+                'signed-in',
             ),
-            VehicleUpdatePost::class => $this->handlerContext->page(new VehicleUpdatePost($inventoryHandlerServicesPart2->vehicleSaves())),
+            VehiclePage::class => $this->handlerContext->page(new VehiclePage($inventoryHandlerServicesPart2->vehicleCards()), 'signed-in'),
         ];
     }
 }

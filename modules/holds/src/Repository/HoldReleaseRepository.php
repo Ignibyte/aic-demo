@@ -8,7 +8,7 @@ use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityStore;
 use App\Holds\Entity\Hold;
 use App\Holds\Service\HoldNotices;
-use App\Inventory\Entity\VehicleStatus;
+use App\Inventory\Enum\VehicleStatus;
 use App\Inventory\Repository\VehicleStatusRepository;
 use InvalidArgumentException;
 use JsonException;

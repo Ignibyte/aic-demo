@@ -14,7 +14,7 @@ use App\Holds\Form\HoldEntry;
 use App\Holds\Form\HoldForm;
 use App\Holds\Repository\HoldChoiceRepository;
 use App\Holds\Repository\HoldRepository;
-use App\Inventory\Entity\VehicleStatus;
+use App\Inventory\Enum\VehicleStatus;
 use App\Staff\Service\StaffNotices;
 use Psr\Http\Message\ServerRequestInterface;
 use Throwable;

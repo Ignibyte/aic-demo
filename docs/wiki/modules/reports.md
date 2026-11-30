@@ -104,11 +104,16 @@ none
 | `App\Reports\Entity\Recipient` | [modules/reports/src/Entity/Recipient.php](../../../modules/reports/src/Entity/Recipient.php) |
 | `App\Reports\Entity\ReportExport` | [modules/reports/src/Entity/ReportExport.php](../../../modules/reports/src/Entity/ReportExport.php) |
 | `App\Reports\Entity\ReportFigure` | [modules/reports/src/Entity/ReportFigure.php](../../../modules/reports/src/Entity/ReportFigure.php) |
-| `App\Reports\Entity\ReportKind` | [modules/reports/src/Entity/ReportKind.php](../../../modules/reports/src/Entity/ReportKind.php) |
 | `App\Reports\Entity\ReportKinds` | [modules/reports/src/Entity/ReportKinds.php](../../../modules/reports/src/Entity/ReportKinds.php) |
 | `App\Reports\Entity\ReportRange` | [modules/reports/src/Entity/ReportRange.php](../../../modules/reports/src/Entity/ReportRange.php) |
 | `App\Reports\Entity\ReportTables` | [modules/reports/src/Entity/ReportTables.php](../../../modules/reports/src/Entity/ReportTables.php) |
 | `App\Reports\Entity\SalesReportJson` | [modules/reports/src/Entity/SalesReportJson.php](../../../modules/reports/src/Entity/SalesReportJson.php) |
+
+### `src/Enum/`
+
+| Class | File |
+| --- | --- |
+| `App\Reports\Enum\ReportKind` | [modules/reports/src/Enum/ReportKind.php](../../../modules/reports/src/Enum/ReportKind.php) |
 
 ### `src/Form/`
 
@@ -185,7 +190,7 @@ none
 | Module | Classes it uses |
 | --- | --- |
 | [settings](settings.md) | `App\Settings\Service\DealershipProfiles` |
-| [staff](staff.md) | `App\Staff\Entity\Role`, `App\Staff\Entity\StaffMember`, `App\Staff\Entity\StaffTable`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffRequests`, `App\Staff\Service\StaffSession` |
+| [staff](staff.md) | `App\Staff\Entity\StaffMember`, `App\Staff\Entity\StaffTable`, `App\Staff\Enum\Role`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffRequests`, `App\Staff\Service\StaffSession` |
 
 ## Used by
 

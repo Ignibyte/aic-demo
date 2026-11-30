@@ -13,6 +13,9 @@ declare(strict_types=1);
  * conversation, reply, typing, close and stream under /app, the transcript
  * job, and the chats' and messages' tables. The build reads it; nothing
  * reads it at run time.
+ *
+ * Its routes under /app need `signed-in` (#48): AIC 0.1.2 builds no route
+ * under a protected prefix that does not say what it needs (AIC #304).
  */
 
 use AIC\Module\Contracts\ModuleManifest;
@@ -41,12 +44,12 @@ return (new ModuleManifest('chat'))
     ->route(RouteMethod::Get, '/chat/events', ChatEvents::class)
     ->route(RouteMethod::Post, '/chat/typing', ChatTypingPost::class)
     ->route(RouteMethod::Post, '/chat/read', ChatReadPost::class)
-    ->route(RouteMethod::Get, '/app/chats/{id:int}', ChatViewPage::class)
-    ->route(RouteMethod::Post, '/app/chats/{id:int}/messages', ChatReplyPost::class)
-    ->route(RouteMethod::Post, '/app/chats/{id:int}/typing', ChatStaffTypingPost::class)
-    ->route(RouteMethod::Post, '/app/chats/{id:int}/close', ChatClosePost::class)
-    ->route(RouteMethod::Get, '/app/chats/{id:int}/events', StaffChatEvents::class)
-    ->route(RouteMethod::Get, '/app/chats', ChatListPage::class)
+    ->route(RouteMethod::Get, '/app/chats/{id:int}', ChatViewPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/chats/{id:int}/messages', ChatReplyPost::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/chats/{id:int}/typing', ChatStaffTypingPost::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/chats/{id:int}/close', ChatClosePost::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/chats/{id:int}/events', StaffChatEvents::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/chats', ChatListPage::class, needs: 'signed-in')
     ->factory(ChatServices::class)
     ->job('chat-transcript', SendChatTranscript::class)
     ->migration(CreateChatsTable::class)

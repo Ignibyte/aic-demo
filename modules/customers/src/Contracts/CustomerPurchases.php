@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Customers\Service;
+namespace App\Customers\Contracts;
 
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityStore;

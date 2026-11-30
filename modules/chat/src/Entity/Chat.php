@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Chat\Entity;
 
+use App\Chat\Enum\ChatSide;
+
 /**
  * A chat as read (#32): the car it is about, the visitor, the member it went to, whether it is open, the seq of its
  * newest message and the last seq each side has seen.

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Reports\Entity;
+namespace App\Reports\Enum;
 
 /**
  * The reports the reports page shows and exports (#21), stored as its value in `report_exports.report` and posted as

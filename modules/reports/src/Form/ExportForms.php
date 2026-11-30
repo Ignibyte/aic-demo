@@ -8,8 +8,8 @@ use AIC\Component\Domain\Button;
 use AIC\Component\Domain\Form;
 use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\HiddenInput;
-use App\Reports\Entity\ReportKind;
 use App\Reports\Entity\ReportRange;
+use App\Reports\Enum\ReportKind;
 
 /**
  * A report's "Export CSV" button (#21): AIC's `Form`, with its token and honeypot, posting the report and its range

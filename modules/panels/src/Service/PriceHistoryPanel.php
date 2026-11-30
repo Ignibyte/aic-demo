@@ -6,8 +6,8 @@ namespace App\Panels\Service;
 
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Entity\Application\EntityStore;
+use App\Inventory\Contracts\VehiclePanel;
 use App\Inventory\Entity\Vehicle;
-use App\Inventory\Entity\VehiclePanel;
 use App\Inventory\Repository\TodayRepository;
 use App\Inventory\Repository\VehiclePriceRepository;
 use App\Staff\Form\StaffSeals;

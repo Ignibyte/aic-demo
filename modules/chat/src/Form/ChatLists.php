@@ -64,21 +64,35 @@ final readonly class ChatLists
         $rows = [];
 
         foreach ($summaries as $summary) {
-            $staff = $summary->staffName === ''
-                ? 'Unassigned'
-                : $summary->staffName;
-            $rows[] = new ChatRow(
-                $summary->id,
-                $summary->path(),
-                $summary->carTitle,
-                $summary->visitorName,
-                $staff,
-                $summary->open,
-                $summary->latest,
-                $summary->unread,
-            );
+            $rows[] = self::row($summary);
         }
 
         return $rows;
+    }
+
+    /**
+     * Takes the chat as a `ChatSummary` so elephc reads `path()` as that class's: from the PHPDoc-only list it unions
+     * every `path()` the program has, the nullable ones AIC 0.1.2 adds among them (#48).
+     *
+     * @param ChatSummary $chatSummary A chat the member sees.
+     *
+     * @return ChatRow Its row, "Unassigned" when it went to no one.
+     */
+    private static function row(ChatSummary $chatSummary): ChatRow
+    {
+        $staff = $chatSummary->staffName === ''
+            ? 'Unassigned'
+            : $chatSummary->staffName;
+
+        return new ChatRow(
+            $chatSummary->id,
+            $chatSummary->path(),
+            $chatSummary->carTitle,
+            $chatSummary->visitorName,
+            $staff,
+            $chatSummary->open,
+            $chatSummary->latest,
+            $chatSummary->unread,
+        );
     }
 }

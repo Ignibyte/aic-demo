@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Settings\Repository;
 
 use AIC\Entity\Application\EntityStore;
-use App\Finance\Service\FinanceRates;
+use App\Finance\Contracts\FinanceRates;
 use App\Settings\Entity\DealershipProfile;
-use App\Staff\Service\DealershipNames;
+use App\Staff\Contracts\DealershipNames;
 use Override;
 
 /**

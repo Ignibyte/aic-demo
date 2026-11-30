@@ -9,8 +9,8 @@ use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityQuery;
 use AIC\Entity\Application\EntityStore;
 use App\Leads\Entity\Seller;
-use App\Staff\Entity\Role;
 use App\Staff\Entity\StaffTable;
+use App\Staff\Enum\Role;
 use InvalidArgumentException;
 
 /**

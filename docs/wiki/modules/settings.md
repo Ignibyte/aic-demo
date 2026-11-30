@@ -49,8 +49,8 @@ none
 
 | Type | Class |
 | --- | --- |
-| `App\Staff\Service\DealershipNames` | `App\Settings\Repository\DealershipNameRepository` |
-| `App\Finance\Service\FinanceRates` | `App\Settings\Repository\DealershipNameRepository` |
+| `App\Staff\Contracts\DealershipNames` | `App\Settings\Repository\DealershipNameRepository` |
+| `App\Finance\Contracts\FinanceRates` | `App\Settings\Repository\DealershipNameRepository` |
 
 ## Bindings
 
@@ -168,8 +168,8 @@ none
 
 | Module | Classes it uses |
 | --- | --- |
-| [finance](finance.md) | `App\Finance\Service\FinanceRates`, `App\Finance\Service\Payments` |
-| [staff](staff.md) | `App\Staff\Entity\AccountWrite`, `App\Staff\Entity\Role`, `App\Staff\Entity\StaffAccount`, `App\Staff\Entity\StaffMember`, `App\Staff\Entity\StaffTable`, `App\Staff\Repository\AccountRepository`, `App\Staff\Repository\StaffRepository`, `App\Staff\Service\DealershipNames`, `App\Staff\Service\Roles`, `App\Staff\Service\StaffNotices`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffRequests`, `App\Staff\Service\StaffSession` |
+| [finance](finance.md) | `App\Finance\Contracts\FinanceRates`, `App\Finance\Service\Payments` |
+| [staff](staff.md) | `App\Staff\Contracts\DealershipNames`, `App\Staff\Entity\AccountWrite`, `App\Staff\Entity\StaffAccount`, `App\Staff\Entity\StaffMember`, `App\Staff\Entity\StaffTable`, `App\Staff\Enum\Role`, `App\Staff\Repository\AccountRepository`, `App\Staff\Repository\StaffRepository`, `App\Staff\Service\Roles`, `App\Staff\Service\StaffNotices`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffRequests`, `App\Staff\Service\StaffSession` |
 
 ## Used by
 

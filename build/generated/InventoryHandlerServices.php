@@ -11,9 +11,9 @@ use AIC\Queue\Application\PostgresQueue;
 use AIC\Storage\Application\PrivateFiles;
 use AIC\Storage\Application\PublicFiles;
 use App\Brochures\Service\Brochures;
-use App\Finance\Service\FinanceRates;
-use App\Inventory\Entity\VehiclePanel;
-use App\Inventory\Service\VehicleSales;
+use App\Finance\Contracts\FinanceRates;
+use App\Inventory\Contracts\VehiclePanel;
+use App\Inventory\Contracts\VehicleSales;
 use App\Inventory\Service\VehicleServices;
 use App\Photos\Service\PhotoBundles;
 use App\Photos\Service\PhotoGalleries;
@@ -39,7 +39,10 @@ final readonly class InventoryHandlerServices
      */
     public function vehiclePhotos(): VehiclePhotos
     {
-        return new VehiclePhotos(new EntityStore($this->handlerContext->database()), new PublicFiles($this->handlerContext->root()));
+        return new VehiclePhotos(
+            new EntityStore($this->handlerContext->database()),
+            new PublicFiles($this->handlerContext->roots()->root()),
+        );
     }
 
     /**
@@ -49,8 +52,8 @@ final readonly class InventoryHandlerServices
     {
         return new PhotoBundles(
             new EntityStore($this->handlerContext->database()),
-            new PublicFiles($this->handlerContext->root()),
-            new PrivateFiles($this->handlerContext->root()),
+            new PublicFiles($this->handlerContext->roots()->root()),
+            new PrivateFiles($this->handlerContext->roots()->root()),
             new PostgresQueue($this->handlerContext->database()),
         );
     }
@@ -68,7 +71,10 @@ final readonly class InventoryHandlerServices
      */
     public function brochures(): Brochures
     {
-        return new Brochures(new PostgresQueue($this->handlerContext->database()), new PrivateFiles($this->handlerContext->root()));
+        return new Brochures(
+            new PostgresQueue($this->handlerContext->database()),
+            new PrivateFiles($this->handlerContext->roots()->root()),
+        );
     }
 
     /**

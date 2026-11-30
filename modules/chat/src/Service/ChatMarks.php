@@ -6,7 +6,7 @@ namespace App\Chat\Service;
 
 use AIC\Database\Contracts\QueryException;
 use App\Chat\Entity\Chat;
-use App\Chat\Entity\ChatSide;
+use App\Chat\Enum\ChatSide;
 use App\Chat\Repository\ChatRepository;
 use LogicException;
 use Psr\Http\Message\ServerRequestInterface;

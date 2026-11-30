@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Reports\Entity;
 
+use App\Reports\Enum\ReportKind;
+
 /**
  * One CSV export (#21), as its member and its job read it: which report over which range, and whether its file is
  * written to AIC's private files.

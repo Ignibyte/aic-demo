@@ -9,7 +9,7 @@ use AIC\Component\Contracts\ComponentSource;
 use AIC\Component\Domain\GuardFields;
 use AIC\Database\Contracts\QueryException;
 use App\Leads\Entity\BoardViewer;
-use App\Leads\Entity\LeadStage;
+use App\Leads\Enum\LeadStage;
 use App\Leads\Form\BoardCards;
 use App\Leads\Repository\LeadRepository;
 use InvalidArgumentException;

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Leads\Form;
 
 use AIC\Component\Domain\KeyedComponent;
-use App\Leads\Entity\LeadKind;
+use App\Leads\Enum\LeadKind;
 use App\Theme\Components\FormField\FormField;
 use App\Theme\Components\FormGrid\FormGrid;
 use App\Theme\Components\SubmitButton\SubmitButton;

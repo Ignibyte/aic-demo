@@ -6,9 +6,9 @@ namespace App\Sales\Service;
 
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityStore;
+use App\Inventory\Contracts\VehicleSales;
 use App\Inventory\Entity\VehicleSale;
 use App\Inventory\Repository\VehicleStatusRepository;
-use App\Inventory\Service\VehicleSales;
 use App\Sales\Entity\Sale;
 use App\Sales\Repository\SaleRecordRepository;
 use InvalidArgumentException;

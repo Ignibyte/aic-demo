@@ -10,7 +10,7 @@ use AIC\Controller\Domain\PageDocument;
 use AIC\Controller\Domain\PageRedirect;
 use AIC\Tessera\Domain\TesseraRequest;
 use App\Chat\Entity\ChatReply;
-use App\Chat\Entity\ChatSide;
+use App\Chat\Enum\ChatSide;
 use App\Chat\Form\ChatConversations;
 use App\Staff\Service\StaffNotices;
 use Psr\Http\Message\ServerRequestInterface;

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Settings\Form;
 
 use AIC\Form\Application\PostedFields;
-use App\Staff\Entity\Role;
 use App\Staff\Entity\StaffAccount;
+use App\Staff\Enum\Role;
 use App\Staff\Repository\AccountRepository;
 use App\Staff\Service\Roles;
 use InvalidArgumentException;

@@ -7,6 +7,7 @@ namespace App\Finance\Service;
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Attribute\Tagged;
+use App\Finance\Contracts\FinanceRates;
 use App\Theme\Components\FinanceCalculator\FinanceCalculator;
 use InvalidArgumentException;
 

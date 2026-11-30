@@ -9,7 +9,7 @@ use AIC\Database\Contracts\QueryException;
 use App\Chat\Entity\Chat;
 use App\Chat\Entity\ChatMessage;
 use App\Chat\Entity\ChatReply;
-use App\Chat\Entity\ChatSide;
+use App\Chat\Enum\ChatSide;
 use App\Chat\Form\ChatForms;
 use App\Chat\Repository\ChatMessageRepository;
 use App\Theme\Components\ChatDock\ChatDock;

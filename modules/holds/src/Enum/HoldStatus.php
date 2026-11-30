@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Holds\Entity;
+namespace App\Holds\Enum;
 
 /**
  * Where a hold stands (#20), stored as its value in `holds.status`.

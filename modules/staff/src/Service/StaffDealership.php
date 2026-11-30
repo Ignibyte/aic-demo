@@ -7,6 +7,7 @@ namespace App\Staff\Service;
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Attribute\Tagged;
+use App\Staff\Contracts\DealershipNames;
 use InvalidArgumentException;
 
 /**
