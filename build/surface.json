@@ -5,6 +5,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "staff",
+            "needs": "",
             "path": "/sign-in"
         },
         {
@@ -12,6 +13,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "staff",
+            "needs": "",
             "path": "/sign-in"
         },
         {
@@ -19,6 +21,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "staff",
+            "needs": "",
             "path": "/sign-out"
         },
         {
@@ -26,6 +29,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "inventory",
+            "needs": "signed-in",
             "path": "/app/inventory/new"
         },
         {
@@ -33,6 +37,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "inventory",
+            "needs": "signed-in",
             "path": "/app/inventory"
         },
         {
@@ -40,6 +45,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "inventory",
+            "needs": "signed-in",
             "path": "/app/inventory/{vin}"
         },
         {
@@ -47,6 +53,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "inventory",
+            "needs": "signed-in",
             "path": "/app/inventory/{vin}/edit"
         },
         {
@@ -54,6 +61,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "inventory",
+            "needs": "signed-in",
             "path": "/app/inventory/{vin}"
         },
         {
@@ -61,6 +69,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "inventory",
+            "needs": "signed-in",
             "path": "/app/inventory/{vin}/photos"
         },
         {
@@ -68,6 +77,7 @@
             "kind": "Stream",
             "method": "GET",
             "module": "inventory",
+            "needs": "signed-in",
             "path": "/app/inventory/{vin}/photos/{position:int}"
         },
         {
@@ -75,6 +85,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "inventory",
+            "needs": "signed-in",
             "path": "/app/inventory/{vin}/photos/{position:int}/delete"
         },
         {
@@ -82,6 +93,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "inventory",
+            "needs": "signed-in",
             "path": "/app/inventory/{vin}/delete"
         },
         {
@@ -89,6 +101,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "inventory",
+            "needs": "signed-in",
             "path": "/app/inventory/{vin}/delete"
         },
         {
@@ -96,6 +109,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "inventory",
+            "needs": "signed-in",
             "path": "/app/inventory"
         },
         {
@@ -103,6 +117,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "inventory",
+            "needs": "signed-in",
             "path": "/app/inventory/{vin}/row"
         },
         {
@@ -110,6 +125,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "inventory",
+            "needs": "signed-in",
             "path": "/app/inventory/{vin}/row/edit"
         },
         {
@@ -117,6 +133,7 @@
             "kind": "Page",
             "method": "PUT",
             "module": "inventory",
+            "needs": "signed-in",
             "path": "/app/inventory/{vin}/row"
         },
         {
@@ -124,6 +141,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "inventory",
+            "needs": "signed-in",
             "path": "/app/inventory/bulk"
         },
         {
@@ -131,6 +149,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "customers",
+            "needs": "signed-in",
             "path": "/app/customers/new"
         },
         {
@@ -138,6 +157,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "customers",
+            "needs": "signed-in",
             "path": "/app/customers"
         },
         {
@@ -145,6 +165,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "customers",
+            "needs": "signed-in",
             "path": "/app/customers/{id:int}"
         },
         {
@@ -152,6 +173,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "customers",
+            "needs": "signed-in",
             "path": "/app/customers/{id:int}/edit"
         },
         {
@@ -159,6 +181,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "customers",
+            "needs": "signed-in",
             "path": "/app/customers/{id:int}"
         },
         {
@@ -166,6 +189,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "customers",
+            "needs": "signed-in",
             "path": "/app/customers/{id:int}/delete"
         },
         {
@@ -173,6 +197,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "customers",
+            "needs": "signed-in",
             "path": "/app/customers/{id:int}/delete"
         },
         {
@@ -180,6 +205,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "customers",
+            "needs": "signed-in",
             "path": "/app/customers"
         },
         {
@@ -187,6 +213,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "customers",
+            "needs": "signed-in",
             "path": "/app/customers/{id:int}/row"
         },
         {
@@ -194,6 +221,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "customers",
+            "needs": "signed-in",
             "path": "/app/customers/{id:int}/row/edit"
         },
         {
@@ -201,6 +229,7 @@
             "kind": "Page",
             "method": "PUT",
             "module": "customers",
+            "needs": "signed-in",
             "path": "/app/customers/{id:int}/row"
         },
         {
@@ -208,6 +237,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "settings",
+            "needs": "signed-in",
             "path": "/app/settings"
         },
         {
@@ -215,6 +245,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "settings",
+            "needs": "signed-in",
             "path": "/app/settings/profile"
         },
         {
@@ -222,6 +253,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "settings",
+            "needs": "signed-in",
             "path": "/app/settings/staff"
         },
         {
@@ -229,6 +261,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "settings",
+            "needs": "signed-in",
             "path": "/app/settings/staff/{id:int}"
         },
         {
@@ -236,6 +269,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "settings",
+            "needs": "signed-in",
             "path": "/app/settings/staff/{id:int}"
         },
         {
@@ -243,6 +277,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "settings",
+            "needs": "signed-in",
             "path": "/app/settings/staff/{id:int}/active"
         },
         {
@@ -250,6 +285,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "settings",
+            "needs": "signed-in",
             "path": "/app/settings/staff/{id:int}/link"
         },
         {
@@ -257,6 +293,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "settings",
+            "needs": "",
             "path": "/password/{link}"
         },
         {
@@ -264,6 +301,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "settings",
+            "needs": "",
             "path": "/password/{link}"
         },
         {
@@ -271,6 +309,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "leads",
+            "needs": "signed-in",
             "path": "/app/leads/{id:int}"
         },
         {
@@ -278,6 +317,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "leads",
+            "needs": "signed-in",
             "path": "/app/leads/{id:int}/assign"
         },
         {
@@ -285,6 +325,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "leads",
+            "needs": "signed-in",
             "path": "/app/leads/{id:int}/close"
         },
         {
@@ -292,6 +333,7 @@
             "kind": "Page",
             "method": "PATCH",
             "module": "leads",
+            "needs": "signed-in",
             "path": "/app/leads/{id:int}/stage"
         },
         {
@@ -299,6 +341,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "leads",
+            "needs": "signed-in",
             "path": "/app/leads/{id:int}/stage"
         },
         {
@@ -306,6 +349,7 @@
             "kind": "Stream",
             "method": "GET",
             "module": "leads",
+            "needs": "signed-in",
             "path": "/app/leads/events"
         },
         {
@@ -313,6 +357,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "leads",
+            "needs": "signed-in",
             "path": "/app/leads"
         },
         {
@@ -320,6 +365,7 @@
             "kind": "Stream",
             "method": "GET",
             "module": "chat",
+            "needs": "",
             "path": "/chat/events"
         },
         {
@@ -327,6 +373,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "chat",
+            "needs": "",
             "path": "/chat/typing"
         },
         {
@@ -334,6 +381,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "chat",
+            "needs": "",
             "path": "/chat/read"
         },
         {
@@ -341,6 +389,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "chat",
+            "needs": "signed-in",
             "path": "/app/chats/{id:int}"
         },
         {
@@ -348,6 +397,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "chat",
+            "needs": "signed-in",
             "path": "/app/chats/{id:int}/messages"
         },
         {
@@ -355,6 +405,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "chat",
+            "needs": "signed-in",
             "path": "/app/chats/{id:int}/typing"
         },
         {
@@ -362,6 +413,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "chat",
+            "needs": "signed-in",
             "path": "/app/chats/{id:int}/close"
         },
         {
@@ -369,6 +421,7 @@
             "kind": "Stream",
             "method": "GET",
             "module": "chat",
+            "needs": "signed-in",
             "path": "/app/chats/{id:int}/events"
         },
         {
@@ -376,6 +429,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "chat",
+            "needs": "signed-in",
             "path": "/app/chats"
         },
         {
@@ -383,6 +437,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "storefront",
+            "needs": "",
             "path": "/cars/{slug}"
         },
         {
@@ -390,6 +445,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "storefront",
+            "needs": "",
             "path": "/cars/{slug}/inquiry"
         },
         {
@@ -397,6 +453,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "storefront",
+            "needs": "",
             "path": "/cars/{slug}/test-drive"
         },
         {
@@ -404,6 +461,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "storefront",
+            "needs": "",
             "path": "/cars/{slug}/chat"
         },
         {
@@ -411,6 +469,7 @@
             "kind": "Stream",
             "method": "GET",
             "module": "storefront",
+            "needs": "",
             "path": "/cars/{slug}/brochure"
         },
         {
@@ -418,6 +477,7 @@
             "kind": "Stream",
             "method": "GET",
             "module": "storefront",
+            "needs": "",
             "path": "/cars/{slug}/brochure/download"
         },
         {
@@ -425,6 +485,7 @@
             "kind": "Stream",
             "method": "GET",
             "module": "storefront",
+            "needs": "",
             "path": "/cars/{slug}/photos/{position:int}"
         },
         {
@@ -432,6 +493,7 @@
             "kind": "Api",
             "method": "GET",
             "module": "storefront",
+            "needs": "",
             "path": "/api/vehicles/{slug}"
         },
         {
@@ -439,6 +501,7 @@
             "kind": "Api",
             "method": "GET",
             "module": "storefront",
+            "needs": "",
             "path": "/api/vehicles"
         },
         {
@@ -446,6 +509,7 @@
             "kind": "Api",
             "method": "GET",
             "module": "storefront",
+            "needs": "",
             "path": "/feeds/vehicles.xml"
         },
         {
@@ -453,6 +517,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "storefront",
+            "needs": "",
             "path": "/cars"
         },
         {
@@ -460,6 +525,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "storefront",
+            "needs": "",
             "path": "/chat"
         },
         {
@@ -467,6 +533,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "storefront",
+            "needs": "",
             "path": "/chat/messages"
         },
         {
@@ -474,6 +541,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "storefront",
+            "needs": "",
             "path": "/chat/end"
         },
         {
@@ -481,6 +549,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "compare",
+            "needs": "",
             "path": "/compare"
         },
         {
@@ -488,6 +557,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "holds",
+            "needs": "signed-in",
             "path": "/app/holds/new"
         },
         {
@@ -495,6 +565,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "holds",
+            "needs": "signed-in",
             "path": "/app/holds"
         },
         {
@@ -502,6 +573,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "holds",
+            "needs": "signed-in",
             "path": "/app/holds"
         },
         {
@@ -509,6 +581,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "sales",
+            "needs": "signed-in",
             "path": "/app/sales"
         },
         {
@@ -516,6 +589,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "sales",
+            "needs": "signed-in",
             "path": "/app/sales/new"
         },
         {
@@ -523,6 +597,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "sales",
+            "needs": "signed-in",
             "path": "/app/sales"
         },
         {
@@ -530,6 +605,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "sales",
+            "needs": "signed-in",
             "path": "/app/sales/{id:int}"
         },
         {
@@ -537,6 +613,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "sales",
+            "needs": "signed-in",
             "path": "/app/sales/{id:int}/void"
         },
         {
@@ -544,6 +621,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "sales",
+            "needs": "signed-in",
             "path": "/app/sales/{id:int}/void"
         },
         {
@@ -551,6 +629,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "dashboard",
+            "needs": "signed-in",
             "path": "/app"
         },
         {
@@ -558,6 +637,7 @@
             "kind": "Stream",
             "method": "GET",
             "module": "downloads",
+            "needs": "signed-in",
             "path": "/app/inventory/{vin}/photos.zip"
         },
         {
@@ -565,6 +645,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "inbox",
+            "needs": "signed-in",
             "path": "/app/inbox"
         },
         {
@@ -572,6 +653,7 @@
             "kind": "Stream",
             "method": "GET",
             "module": "inbox",
+            "needs": "signed-in",
             "path": "/app/inbox/events"
         },
         {
@@ -579,6 +661,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "inbox",
+            "needs": "signed-in",
             "path": "/app/inbox/{id:int}"
         },
         {
@@ -586,6 +669,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "inbox",
+            "needs": "signed-in",
             "path": "/app/inbox/read-all"
         },
         {
@@ -593,6 +677,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "jobs",
+            "needs": "signed-in",
             "path": "/app/jobs"
         },
         {
@@ -600,6 +685,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "jobs",
+            "needs": "signed-in",
             "path": "/app/jobs/failed/{id:int}/retry"
         },
         {
@@ -607,6 +693,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "jobs",
+            "needs": "signed-in",
             "path": "/app/jobs/failed/{id:int}/discard"
         },
         {
@@ -614,6 +701,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "panels",
+            "needs": "signed-in",
             "path": "/app/inventory/{vin}/price-history"
         },
         {
@@ -621,6 +709,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "panels",
+            "needs": "signed-in",
             "path": "/app/inventory/{vin}/similar"
         },
         {
@@ -628,6 +717,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "panels",
+            "needs": "signed-in",
             "path": "/app/inventory/{vin}/activity"
         },
         {
@@ -635,6 +725,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "reports",
+            "needs": "signed-in",
             "path": "/app/reports"
         },
         {
@@ -642,6 +733,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "reports",
+            "needs": "signed-in",
             "path": "/app/reports/exports"
         },
         {
@@ -649,6 +741,7 @@
             "kind": "Stream",
             "method": "GET",
             "module": "reports",
+            "needs": "signed-in",
             "path": "/app/reports/exports/{id:int}"
         },
         {
@@ -656,6 +749,7 @@
             "kind": "Api",
             "method": "GET",
             "module": "reports",
+            "needs": "",
             "path": "/api/reports/sales"
         },
         {
@@ -663,6 +757,7 @@
             "kind": "Api",
             "method": "GET",
             "module": "site",
+            "needs": "",
             "path": "/health"
         },
         {
@@ -670,6 +765,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "site",
+            "needs": "",
             "path": "/"
         },
         {
@@ -677,6 +773,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "site",
+            "needs": "",
             "path": "/theme"
         },
         {
@@ -684,6 +781,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "site",
+            "needs": "",
             "path": "/theme"
         },
         {
@@ -691,6 +789,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "site",
+            "needs": "",
             "path": "/theme/coverage"
         },
         {
@@ -698,6 +797,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "site",
+            "needs": "",
             "path": "/theme/resilience/expired"
         },
         {
@@ -705,6 +805,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "site",
+            "needs": "",
             "path": "/theme/resilience/expired"
         },
         {
@@ -712,6 +813,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "site",
+            "needs": "",
             "path": "/theme/resilience/gateway"
         },
         {
@@ -719,6 +821,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "site",
+            "needs": "",
             "path": "/theme/resilience/refused"
         },
         {
@@ -726,6 +829,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "site",
+            "needs": "",
             "path": "/theme/resilience/refused"
         },
         {
@@ -733,6 +837,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "site",
+            "needs": "",
             "path": "/theme/resilience/feed"
         },
         {
@@ -740,6 +845,7 @@
             "kind": "Page",
             "method": "POST",
             "module": "site",
+            "needs": "",
             "path": "/theme/resilience/feed"
         },
         {
@@ -747,6 +853,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "site",
+            "needs": "",
             "path": "/theme/resilience/protocol"
         },
         {
@@ -754,6 +861,7 @@
             "kind": "Page",
             "method": "GET",
             "module": "site",
+            "needs": "",
             "path": "/theme/resilience/full-visit"
         },
         {
@@ -761,10 +869,35 @@
             "kind": "Page",
             "method": "POST",
             "module": "site",
+            "needs": "",
             "path": "/theme/resilience/full-visit"
         }
     ],
     "commands": [
+        {
+            "class": "AIC\\Cache\\Application\\CachePruneCommand",
+            "kind": "Command",
+            "module": "framework",
+            "name": "cache:prune"
+        },
+        {
+            "class": "AIC\\OAuth\\Application\\ClientAddCommand",
+            "kind": "Command",
+            "module": "framework",
+            "name": "client:add"
+        },
+        {
+            "class": "AIC\\OAuth\\Application\\ClientListCommand",
+            "kind": "Command",
+            "module": "framework",
+            "name": "client:list"
+        },
+        {
+            "class": "AIC\\OAuth\\Application\\ClientRevokeCommand",
+            "kind": "Command",
+            "module": "framework",
+            "name": "client:revoke"
+        },
         {
             "class": "App\\Customers\\Command\\CustomersSeed",
             "kind": "Command",
@@ -788,6 +921,12 @@
             "kind": "Command",
             "module": "inventory",
             "name": "inventory:seed"
+        },
+        {
+            "class": "AIC\\Mcp\\Application\\McpCallsCommand",
+            "kind": "Command",
+            "module": "framework",
+            "name": "mcp:calls"
         },
         {
             "class": "AIC\\Schema\\Application\\MigrateCommand",
@@ -826,10 +965,40 @@
             "name": "queue:work"
         },
         {
+            "class": "AIC\\Cache\\Application\\RateResetCommand",
+            "kind": "Command",
+            "module": "framework",
+            "name": "rate:reset"
+        },
+        {
             "class": "App\\Reports\\Command\\ReportsMoveExports",
             "kind": "Command",
             "module": "reports",
             "name": "reports:move-exports"
+        },
+        {
+            "class": "AIC\\Access\\Application\\RoleCommand",
+            "kind": "Command",
+            "module": "framework",
+            "name": "role:assign"
+        },
+        {
+            "class": "AIC\\Access\\Application\\RoleCommand",
+            "kind": "Command",
+            "module": "framework",
+            "name": "role:grant"
+        },
+        {
+            "class": "AIC\\Access\\Application\\RoleCommand",
+            "kind": "Command",
+            "module": "framework",
+            "name": "role:revoke"
+        },
+        {
+            "class": "AIC\\Access\\Application\\RoleCommand",
+            "kind": "Command",
+            "module": "framework",
+            "name": "role:unassign"
         },
         {
             "class": "App\\Sales\\Command\\SalesSeed",
@@ -844,10 +1013,34 @@
             "name": "schedule:run"
         },
         {
+            "class": "AIC\\Socket\\Application\\SocketServeCommand",
+            "kind": "Command",
+            "module": "framework",
+            "name": "socket:serve"
+        },
+        {
             "class": "App\\Staff\\Command\\StaffSeed",
             "kind": "Command",
             "module": "staff",
             "name": "staff:seed"
+        },
+        {
+            "class": "AIC\\Access\\Application\\TokenAddCommand",
+            "kind": "Command",
+            "module": "framework",
+            "name": "token:add"
+        },
+        {
+            "class": "AIC\\Access\\Application\\TokenListCommand",
+            "kind": "Command",
+            "module": "framework",
+            "name": "token:list"
+        },
+        {
+            "class": "AIC\\Access\\Application\\TokenRevokeCommand",
+            "kind": "Command",
+            "module": "framework",
+            "name": "token:revoke"
         },
         {
             "class": "App\\Staff\\Command\\UserAdd",
@@ -868,6 +1061,12 @@
             "kind": "Job",
             "module": "reports",
             "name": "aged-stock"
+        },
+        {
+            "class": "AIC\\Cache\\Application\\CachePruneJob",
+            "kind": "Job",
+            "module": "framework",
+            "name": "aic-cache-prune"
         },
         {
             "class": "App\\Storefront\\Job\\WriteBrochure",
@@ -930,6 +1129,7 @@
             "name": "report-export"
         }
     ],
+    "sockets": [],
     "schedules": [
         {
             "cadence": "*/15 * * * *",
@@ -968,6 +1168,7 @@
             "migrations": [],
             "name": "brochures",
             "namespace": "App\\Brochures\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [],
             "requires": []
@@ -995,13 +1196,13 @@
                 "App\\Staff\\Service\\StaffRequests",
                 "App\\Staff\\Entity\\StaffTable",
                 "App\\Staff\\Entity\\StaffMember",
-                "App\\Staff\\Entity\\Role",
+                "App\\Staff\\Enum\\Role",
                 "App\\Staff\\Service\\Roles",
                 "App\\Staff\\Repository\\AccountRepository",
                 "App\\Staff\\Repository\\StaffRepository",
                 "App\\Staff\\Entity\\StaffAccount",
                 "App\\Staff\\Entity\\AccountWrite",
-                "App\\Staff\\Service\\DealershipNames",
+                "App\\Staff\\Contracts\\DealershipNames",
                 "App\\Staff\\Service\\StaffDealership"
             ],
             "factories": [
@@ -1024,6 +1225,7 @@
             ],
             "name": "staff",
             "namespace": "App\\Staff\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [
                 "/app"
@@ -1046,6 +1248,7 @@
             ],
             "name": "photos",
             "namespace": "App\\Photos\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [],
             "requires": [
@@ -1058,7 +1261,7 @@
             "exports": [
                 "App\\Finance\\Service\\FinanceCalculators",
                 "App\\Finance\\Service\\Payments",
-                "App\\Finance\\Service\\FinanceRates",
+                "App\\Finance\\Contracts\\FinanceRates",
                 "App\\Finance\\Service\\DealershipRates"
             ],
             "factories": [],
@@ -1066,6 +1269,7 @@
             "migrations": [],
             "name": "finance",
             "namespace": "App\\Finance\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [],
             "requires": []
@@ -1074,11 +1278,11 @@
             "bindings": [],
             "blocks": [],
             "exports": [
-                "App\\Inventory\\Service\\VehicleSales",
+                "App\\Inventory\\Contracts\\VehicleSales",
                 "App\\Inventory\\Entity\\VehicleSale",
                 "App\\Inventory\\Entity\\Vehicle",
                 "App\\Inventory\\Entity\\VehiclePrice",
-                "App\\Inventory\\Entity\\VehicleStatus",
+                "App\\Inventory\\Enum\\VehicleStatus",
                 "App\\Inventory\\Entity\\VehicleLot",
                 "App\\Inventory\\Service\\Vins",
                 "App\\Inventory\\Repository\\VehicleRepository",
@@ -1089,7 +1293,7 @@
                 "App\\Inventory\\Repository\\ListedVehicleRepository",
                 "App\\Inventory\\Entity\\ListedVehicle",
                 "App\\Inventory\\Entity\\ListingQuery",
-                "App\\Inventory\\Entity\\VehiclePanel",
+                "App\\Inventory\\Contracts\\VehiclePanel",
                 "App\\Inventory\\Entity\\PricePoint",
                 "App\\Inventory\\Repository\\VehiclePriceRepository",
                 "App\\Inventory\\Service\\VehicleRecords",
@@ -1108,6 +1312,7 @@
             ],
             "name": "inventory",
             "namespace": "App\\Inventory\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [],
             "requires": [
@@ -1121,7 +1326,7 @@
             "bindings": [],
             "blocks": [],
             "exports": [
-                "App\\Customers\\Service\\CustomerPurchases",
+                "App\\Customers\\Contracts\\CustomerPurchases",
                 "App\\Customers\\Entity\\Purchase",
                 "App\\Customers\\Service\\SeedCustomers",
                 "App\\Customers\\Entity\\CustomerDetails",
@@ -1136,6 +1341,7 @@
             ],
             "name": "customers",
             "namespace": "App\\Customers\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [],
             "requires": [
@@ -1164,14 +1370,15 @@
             ],
             "name": "settings",
             "namespace": "App\\Settings\\",
+            "permissions": [],
             "plugins": [
                 {
                     "class": "App\\Settings\\Repository\\DealershipNameRepository",
-                    "type": "App\\Staff\\Service\\DealershipNames"
+                    "type": "App\\Staff\\Contracts\\DealershipNames"
                 },
                 {
                     "class": "App\\Settings\\Repository\\DealershipNameRepository",
-                    "type": "App\\Finance\\Service\\FinanceRates"
+                    "type": "App\\Finance\\Contracts\\FinanceRates"
                 }
             ],
             "prefixes": [],
@@ -1185,7 +1392,7 @@
             "blocks": [],
             "exports": [
                 "App\\Leads\\Service\\LeadDesk",
-                "App\\Leads\\Entity\\LeadKind",
+                "App\\Leads\\Enum\\LeadKind",
                 "App\\Leads\\Entity\\LeadReply",
                 "App\\Leads\\Repository\\VehicleLeadRepository",
                 "App\\Leads\\Entity\\VehicleLead"
@@ -1201,6 +1408,7 @@
             ],
             "name": "leads",
             "namespace": "App\\Leads\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [],
             "requires": [
@@ -1227,6 +1435,7 @@
             ],
             "name": "chat",
             "namespace": "App\\Chat\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [],
             "requires": [
@@ -1251,6 +1460,7 @@
             "migrations": [],
             "name": "storefront",
             "namespace": "App\\Storefront\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [],
             "requires": [
@@ -1275,6 +1485,7 @@
             "migrations": [],
             "name": "compare",
             "namespace": "App\\Compare\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [],
             "requires": [
@@ -1303,6 +1514,7 @@
             ],
             "name": "holds",
             "namespace": "App\\Holds\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [],
             "requires": [
@@ -1328,14 +1540,15 @@
             ],
             "name": "sales",
             "namespace": "App\\Sales\\",
+            "permissions": [],
             "plugins": [
                 {
                     "class": "App\\Sales\\Service\\VehicleSaleLookup",
-                    "type": "App\\Inventory\\Service\\VehicleSales"
+                    "type": "App\\Inventory\\Contracts\\VehicleSales"
                 },
                 {
                     "class": "App\\Sales\\Service\\CustomerPurchaseLookup",
-                    "type": "App\\Customers\\Service\\CustomerPurchases"
+                    "type": "App\\Customers\\Contracts\\CustomerPurchases"
                 }
             ],
             "prefixes": [],
@@ -1357,6 +1570,7 @@
             ],
             "name": "dashboard",
             "namespace": "App\\Dashboard\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [],
             "requires": [
@@ -1375,6 +1589,7 @@
             "migrations": [],
             "name": "downloads",
             "namespace": "App\\Downloads\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [],
             "requires": [
@@ -1396,6 +1611,7 @@
             "migrations": [],
             "name": "inbox",
             "namespace": "App\\Inbox\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [],
             "requires": [
@@ -1411,6 +1627,7 @@
             "migrations": [],
             "name": "jobs",
             "namespace": "App\\Jobs\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [],
             "requires": [
@@ -1426,18 +1643,19 @@
             "migrations": [],
             "name": "panels",
             "namespace": "App\\Panels\\",
+            "permissions": [],
             "plugins": [
                 {
                     "class": "App\\Panels\\Service\\PriceHistoryPanel",
-                    "type": "App\\Inventory\\Entity\\VehiclePanel"
+                    "type": "App\\Inventory\\Contracts\\VehiclePanel"
                 },
                 {
                     "class": "App\\Panels\\Service\\SimilarVehiclesPanel",
-                    "type": "App\\Inventory\\Entity\\VehiclePanel"
+                    "type": "App\\Inventory\\Contracts\\VehiclePanel"
                 },
                 {
                     "class": "App\\Panels\\Service\\VehicleActivityPanel",
-                    "type": "App\\Inventory\\Entity\\VehiclePanel"
+                    "type": "App\\Inventory\\Contracts\\VehiclePanel"
                 }
             ],
             "prefixes": [],
@@ -1465,6 +1683,7 @@
             ],
             "name": "reports",
             "namespace": "App\\Reports\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [],
             "requires": [
@@ -1493,6 +1712,7 @@
             "migrations": [],
             "name": "site",
             "namespace": "App\\Site\\",
+            "permissions": [],
             "plugins": [],
             "prefixes": [],
             "requires": [
@@ -1934,6 +2154,14 @@
             "response": "AIC\\Controller\\Contracts\\StreamResponse"
         },
         {
+            "contract": "AIC\\Controller\\Contracts\\Socket",
+            "entry": true,
+            "folder": "Controller",
+            "kind": "Socket",
+            "method": "socket",
+            "response": "AIC\\Controller\\Contracts\\SocketResponse"
+        },
+        {
             "contract": "AIC\\Controller\\Contracts\\Command",
             "entry": true,
             "folder": "Command",
@@ -1966,6 +2194,30 @@
             "response": ""
         },
         {
+            "contract": "AIC\\Mcp\\Contracts\\McpPrompt",
+            "entry": false,
+            "folder": "Mcp",
+            "kind": "McpPrompt",
+            "method": "",
+            "response": ""
+        },
+        {
+            "contract": "AIC\\Mcp\\Contracts\\McpResource",
+            "entry": false,
+            "folder": "Mcp",
+            "kind": "McpResource",
+            "method": "",
+            "response": ""
+        },
+        {
+            "contract": "AIC\\Mcp\\Contracts\\McpTool",
+            "entry": false,
+            "folder": "Mcp",
+            "kind": "McpTool",
+            "method": "",
+            "response": ""
+        },
+        {
             "contract": "Psr\\Http\\Server\\MiddlewareInterface",
             "entry": false,
             "folder": "Middleware",
@@ -1990,6 +2242,30 @@
             "response": ""
         },
         {
+            "contract": "AIC\\Access\\Contracts\\Policy",
+            "entry": false,
+            "folder": "Policy",
+            "kind": "Policy",
+            "method": "",
+            "response": ""
+        },
+        {
+            "contract": "Throwable",
+            "entry": false,
+            "folder": "Exception",
+            "kind": "Exception",
+            "method": "",
+            "response": ""
+        },
+        {
+            "contract": "UnitEnum",
+            "entry": false,
+            "folder": "Enum",
+            "kind": "Enum",
+            "method": "",
+            "response": ""
+        },
+        {
             "contract": "",
             "entry": false,
             "folder": "Form",
@@ -2002,6 +2278,14 @@
             "entry": false,
             "folder": "Repository",
             "kind": "Repository",
+            "method": "",
+            "response": ""
+        },
+        {
+            "contract": "",
+            "entry": false,
+            "folder": "Contracts",
+            "kind": "Interface",
             "method": "",
             "response": ""
         }

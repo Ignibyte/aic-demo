@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Leads\Entity;
 
+use App\Leads\Enum\LeadStage;
+
 /**
  * One change of a lead's stage (#30), a `lead_moves` row as the board's stream reads it: its id, which the stream sends
  * as its events' id, and the two columns it touched.

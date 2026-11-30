@@ -6,7 +6,7 @@ namespace App\Reports\Service;
 
 use AIC\Controller\Domain\CsvDocument;
 use App\Reports\Entity\ReportFigure;
-use App\Reports\Entity\ReportKind;
+use App\Reports\Enum\ReportKind;
 
 /**
  * A report's lines as CSV (#21), through AIC's `CsvDocument` (AIC #209), which quotes, doubles quotes and guards a

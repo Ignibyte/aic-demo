@@ -8,10 +8,10 @@ use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityQuery;
 use AIC\Entity\Application\EntityStore;
-use App\Leads\Entity\LeadKind;
 use App\Leads\Entity\LeadMoveTable;
 use App\Leads\Entity\LeadTable;
 use App\Leads\Entity\VehicleLead;
+use App\Leads\Enum\LeadKind;
 use App\Leads\Service\LeadRows;
 use InvalidArgumentException;
 

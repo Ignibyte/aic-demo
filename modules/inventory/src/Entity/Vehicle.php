@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Inventory\Entity;
 
+use App\Inventory\Enum\VehicleStatus;
+
 use function trim;
 
 /**

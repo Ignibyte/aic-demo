@@ -5,17 +5,11 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
-use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
-use App\Inventory\Controller\InventoryListPage;
-use App\Inventory\Controller\VehicleDeletePage;
-use App\Inventory\Controller\VehicleDeletePost;
 use App\Inventory\Controller\VehiclePhotoDeletePost;
-use App\Inventory\Controller\VehicleRowPage;
-use App\Inventory\Form\VehicleRowForm;
-use App\Inventory\Repository\VehicleRepository;
-use App\Inventory\Service\InventoryList;
-use App\Staff\Service\StaffPages;
+use App\Inventory\Controller\VehiclePhotoPost;
+use App\Inventory\Controller\VehiclePhotoStream;
+use App\Inventory\Controller\VehicleUpdatePost;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -39,22 +33,25 @@ final readonly class InventoryHandlersPart2
      */
     public function byId(): array
     {
-        $inventoryHandlerServices = new InventoryHandlerServices($this->handlerContext);
         $inventoryHandlerServicesPart2 = new InventoryHandlerServicesPart2($this->handlerContext);
-        $entityStore = new EntityStore($this->handlerContext->database());
-        $vehicleRowForm = new VehicleRowForm($this->handlerContext->envelopeCodec());
-        $inventoryList = new InventoryList(new VehicleRepository($entityStore), $vehicleRowForm);
 
         return [
-            InventoryListPage::class => $this->handlerContext->page(
-                new InventoryListPage(new StaffPages($this->handlerContext->documents()), $inventoryList),
-            ),
-            VehicleDeletePage::class => $this->handlerContext->page(new VehicleDeletePage($inventoryHandlerServices->vehicleServices())),
-            VehicleDeletePost::class => $this->handlerContext->page(new VehicleDeletePost($inventoryHandlerServices->vehicleServices())),
             VehiclePhotoDeletePost::class => $this->handlerContext->page(
                 new VehiclePhotoDeletePost($inventoryHandlerServicesPart2->vehiclePhotoForms()),
+                'signed-in',
             ),
-            VehicleRowPage::class => $this->handlerContext->page(new VehicleRowPage($inventoryHandlerServicesPart2->vehicleRowEdits())),
+            VehiclePhotoPost::class => $this->handlerContext->page(
+                new VehiclePhotoPost($inventoryHandlerServicesPart2->vehiclePhotoForms()),
+                'signed-in',
+            ),
+            VehiclePhotoStream::class => $this->handlerContext->stream(
+                new VehiclePhotoStream($inventoryHandlerServicesPart2->vehiclePhotoForms()),
+                'signed-in',
+            ),
+            VehicleUpdatePost::class => $this->handlerContext->page(
+                new VehicleUpdatePost($inventoryHandlerServicesPart2->vehicleSaves()),
+                'signed-in',
+            ),
         ];
     }
 }

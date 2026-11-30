@@ -32,6 +32,10 @@ final readonly class ModuleHandlersPart3
     public function byId(): array
     {
         return array_merge(
+            (new DashboardHandlers($this->handlerContext))->byId(),
+            (new DownloadsHandlers($this->handlerContext))->byId(),
+            (new InboxHandlers($this->handlerContext))->byId(),
+            (new JobsHandlers($this->handlerContext))->byId(),
             (new PanelsHandlers($this->handlerContext))->byId(),
             (new ReportsHandlers($this->handlerContext))->byId(),
             (new SiteHandlers($this->handlerContext))->byId(),

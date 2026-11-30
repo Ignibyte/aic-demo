@@ -150,8 +150,8 @@ none
 | [chat](chat.md) | `App\Chat\Entity\ChatReply`, `App\Chat\Service\ChatDesk` |
 | [finance](finance.md) | `App\Finance\Service\FinanceCalculators` |
 | [inventory](inventory.md) | `App\Inventory\Entity\Feed\FeedListing`, `App\Inventory\Entity\ListedVehicle`, `App\Inventory\Entity\ListingQuery`, `App\Inventory\Repository\ListedVehicleRepository` |
-| [leads](leads.md) | `App\Leads\Entity\LeadKind`, `App\Leads\Service\LeadDesk` |
-| [photos](photos.md) | `App\Photos\Service\VehiclePhotos` |
+| [leads](leads.md) | `App\Leads\Enum\LeadKind`, `App\Leads\Service\LeadDesk` |
+| [photos](photos.md) | `App\Photos\Entity\VehiclePhoto`, `App\Photos\Service\VehiclePhotos` |
 | [settings](settings.md) | `App\Settings\Entity\DealershipProfile`, `App\Settings\Entity\SettingsConfig`, `App\Settings\Service\DealershipProfiles` |
 | [staff](staff.md) | `App\Staff\Service\StaffRequests` |
 

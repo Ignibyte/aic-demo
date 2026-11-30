@@ -7,8 +7,8 @@ namespace App\Holds\Service;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use App\Holds\Entity\Hold;
-use App\Holds\Entity\HoldStatus;
 use App\Holds\Entity\HoldTrace;
+use App\Holds\Enum\HoldStatus;
 
 /**
  * Reads a row of the `hold_states` view into a `Hold` (#20), or into a `HoldTrace` for a vehicle's page (#31).

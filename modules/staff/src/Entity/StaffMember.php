@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Staff\Entity;
 
+use App\Staff\Enum\Role;
+
 /**
  * One member of staff, as the header and `/app` show them, with the stamp of the password they signed in with (#23).
  */

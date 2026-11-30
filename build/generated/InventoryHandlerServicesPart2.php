@@ -7,12 +7,13 @@ namespace App\Generated;
 use AIC\Container\Exception\ContainerException;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
+use App\Inventory\Contracts\VehicleSales;
 use App\Inventory\Form\VehiclePhotoForms;
 use App\Inventory\Form\VehicleRowEdits;
 use App\Inventory\Form\VehicleRowForm;
 use App\Inventory\Form\VehicleRowPages;
 use App\Inventory\Form\VehicleSaves;
-use App\Inventory\Service\VehicleSales;
+use App\Inventory\Service\VehicleCards;
 use App\Staff\Form\StaffSeals;
 
 /**
@@ -70,5 +71,15 @@ final readonly class InventoryHandlerServicesPart2
             $this->handlerContext->tagged(VehicleSales::class),
             (new InventoryHandlerServices($this->handlerContext))->brochures(),
         );
+    }
+
+    /**
+     * @throws ContainerException When a called constructor or service fails.
+     *
+     * @return VehicleCards A new one, for the part that asked.
+     */
+    public function vehicleCards(): VehicleCards
+    {
+        return (new InventoryHandlerServices($this->handlerContext))->vehicleServices()->vehicleCards();
     }
 }

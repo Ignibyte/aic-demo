@@ -45,8 +45,8 @@ none
 
 | Type | Class |
 | --- | --- |
-| `App\Inventory\Service\VehicleSales` | `App\Sales\Service\VehicleSaleLookup` |
-| `App\Customers\Service\CustomerPurchases` | `App\Sales\Service\CustomerPurchaseLookup` |
+| `App\Inventory\Contracts\VehicleSales` | `App\Sales\Service\VehicleSaleLookup` |
+| `App\Customers\Contracts\CustomerPurchases` | `App\Sales\Service\CustomerPurchaseLookup` |
 
 ## Bindings
 
@@ -162,10 +162,10 @@ none
 
 | Module | Classes it uses |
 | --- | --- |
-| [customers](customers.md) | `App\Customers\Entity\CustomerTable`, `App\Customers\Entity\Purchase`, `App\Customers\Service\CustomerPurchases`, `App\Customers\Service\SeedCustomers` |
+| [customers](customers.md) | `App\Customers\Contracts\CustomerPurchases`, `App\Customers\Entity\CustomerTable`, `App\Customers\Entity\Purchase`, `App\Customers\Service\SeedCustomers` |
 | [holds](holds.md) | `App\Holds\Repository\HoldRepository` |
-| [inventory](inventory.md) | `App\Inventory\Entity\Vehicle`, `App\Inventory\Entity\VehicleLot`, `App\Inventory\Entity\VehiclePrice`, `App\Inventory\Entity\VehicleSale`, `App\Inventory\Entity\VehicleStatus`, `App\Inventory\Entity\VehicleTable`, `App\Inventory\Repository\TodayRepository`, `App\Inventory\Repository\VehicleRepository`, `App\Inventory\Repository\VehicleStatusRepository`, `App\Inventory\Service\SeedVehicles`, `App\Inventory\Service\VehicleSales`, `App\Inventory\Service\Vins` |
-| [staff](staff.md) | `App\Staff\Entity\StaffTable`, `App\Staff\Form\StaffSeals`, `App\Staff\Service\DealershipNames`, `App\Staff\Service\StaffDealership`, `App\Staff\Service\StaffNotices`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffRequests` |
+| [inventory](inventory.md) | `App\Inventory\Contracts\VehicleSales`, `App\Inventory\Entity\Vehicle`, `App\Inventory\Entity\VehicleLot`, `App\Inventory\Entity\VehiclePrice`, `App\Inventory\Entity\VehicleSale`, `App\Inventory\Entity\VehicleTable`, `App\Inventory\Enum\VehicleStatus`, `App\Inventory\Repository\TodayRepository`, `App\Inventory\Repository\VehicleRepository`, `App\Inventory\Repository\VehicleStatusRepository`, `App\Inventory\Service\SeedVehicles`, `App\Inventory\Service\Vins` |
+| [staff](staff.md) | `App\Staff\Contracts\DealershipNames`, `App\Staff\Entity\StaffTable`, `App\Staff\Form\StaffSeals`, `App\Staff\Service\StaffDealership`, `App\Staff\Service\StaffNotices`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffRequests` |
 
 ## Used by
 

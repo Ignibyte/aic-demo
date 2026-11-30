@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Chat\Entity;
 
+use App\Chat\Enum\ChatSide;
+
 /**
  * A chat's message as a thread shows it (#32): its seq within the chat, its side, who wrote it, its text and the time
  * it was sent, to the minute.

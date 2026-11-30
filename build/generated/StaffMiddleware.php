@@ -40,11 +40,11 @@ final readonly class StaffMiddleware
         $staffRepository = new StaffRepository($entityStore);
         $pgcryptoPasswordHasher = new PgcryptoPasswordHasher($this->handlerContext->database());
         $authenticator = new Authenticator($staffRepository, $pgcryptoPasswordHasher);
-        $routeAuthConfig = (new AccessRules($this->handlerContext->protectedPrefixes()))->routeAuthConfig();
+        $accessRules = new AccessRules($this->handlerContext->roots()->protectedPrefixes());
 
         return [
             new StaffStanding($authenticator, $staffRepository),
-            new RequireAuthenticationMiddleware($authenticator, $routeAuthConfig, $this->handlerContext->responseBuilder()),
+            new RequireAuthenticationMiddleware($authenticator, $accessRules->routeAuthConfig(), $this->handlerContext->responseBuilder()),
         ];
     }
 }

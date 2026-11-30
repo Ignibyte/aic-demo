@@ -10,8 +10,8 @@ use AIC\Entity\Application\EntityStore;
 use App\Chat\Entity\ChatSummary;
 use App\Chat\Entity\ChatTable;
 use App\Chat\Entity\ChatViewer;
-use App\Staff\Entity\Role;
 use App\Staff\Entity\StaffTable;
+use App\Staff\Enum\Role;
 use InvalidArgumentException;
 
 use function implode;

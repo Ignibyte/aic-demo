@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Staff\Entity;
+namespace App\Staff\Enum;
 
 /**
  * What a member of staff is at Ridgeway Motors, stored as its value in `users.role`.

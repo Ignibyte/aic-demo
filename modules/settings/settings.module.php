@@ -17,11 +17,14 @@ declare(strict_types=1);
  * exports `SettingsConfig`, the site's address, which its factory reads from
  * config/settings.php and storefront's XML feed (#37) writes absolute URLs
  * with. The build reads it; nothing reads it at run time.
+ *
+ * Its routes under /app need `signed-in` (#48): AIC 0.1.2 builds no route
+ * under a protected prefix that does not say what it needs (AIC #304).
  */
 
 use AIC\Module\Contracts\ModuleManifest;
 use AIC\Module\Contracts\RouteMethod;
-use App\Finance\Service\FinanceRates;
+use App\Finance\Contracts\FinanceRates;
 use App\Settings\Controller\MemberActivePost;
 use App\Settings\Controller\MemberAddPost;
 use App\Settings\Controller\MemberLinkPost;
@@ -42,18 +45,18 @@ use App\Settings\Repository\DealershipNameRepository;
 use App\Settings\Service\DealershipProfiles;
 use App\Settings\Service\MemberServices;
 use App\Settings\Service\SettingsServices;
-use App\Staff\Service\DealershipNames;
+use App\Staff\Contracts\DealershipNames;
 
 return (new ModuleManifest('settings'))
     ->requires('staff')
     ->requires('finance')
-    ->route(RouteMethod::Get, '/app/settings', SettingsPage::class)
-    ->route(RouteMethod::Post, '/app/settings/profile', ProfilePost::class)
-    ->route(RouteMethod::Post, '/app/settings/staff', MemberAddPost::class)
-    ->route(RouteMethod::Get, '/app/settings/staff/{id:int}', MemberPage::class)
-    ->route(RouteMethod::Post, '/app/settings/staff/{id:int}', MemberPost::class)
-    ->route(RouteMethod::Post, '/app/settings/staff/{id:int}/active', MemberActivePost::class)
-    ->route(RouteMethod::Post, '/app/settings/staff/{id:int}/link', MemberLinkPost::class)
+    ->route(RouteMethod::Get, '/app/settings', SettingsPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/settings/profile', ProfilePost::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/settings/staff', MemberAddPost::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/settings/staff/{id:int}', MemberPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/settings/staff/{id:int}', MemberPost::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/settings/staff/{id:int}/active', MemberActivePost::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/settings/staff/{id:int}/link', MemberLinkPost::class, needs: 'signed-in')
     ->route(RouteMethod::Get, '/password/{link}', PasswordPage::class)
     ->route(RouteMethod::Post, '/password/{link}', PasswordPost::class)
     ->plugin(DealershipNames::class, DealershipNameRepository::class)

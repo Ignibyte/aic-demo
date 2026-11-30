@@ -9,9 +9,9 @@ use AIC\Database\Contracts\Row;
 use App\Leads\Entity\Lead;
 use App\Leads\Entity\LeadCar;
 use App\Leads\Entity\LeadDetails;
-use App\Leads\Entity\LeadKind;
-use App\Leads\Entity\LeadStage;
 use App\Leads\Entity\Seller;
+use App\Leads\Enum\LeadKind;
+use App\Leads\Enum\LeadStage;
 
 use function substr;
 use function trim;

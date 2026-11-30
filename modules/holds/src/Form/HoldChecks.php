@@ -7,7 +7,7 @@ namespace App\Holds\Form;
 use AIC\Database\Contracts\QueryException;
 use App\Holds\Entity\HoldDetails;
 use App\Holds\Repository\HoldChoiceRepository;
-use App\Inventory\Entity\VehicleStatus;
+use App\Inventory\Enum\VehicleStatus;
 use InvalidArgumentException;
 
 use function strlen;

@@ -14,7 +14,7 @@ use App\Sales\Controller\SaleNewPage;
 use App\Sales\Repository\SaleChoiceRepository;
 use App\Sales\Repository\SaleRepository;
 use App\Sales\Service\SaleList;
-use App\Staff\Service\DealershipNames;
+use App\Staff\Contracts\DealershipNames;
 use App\Staff\Service\StaffDealership;
 use App\Staff\Service\StaffPages;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -47,11 +47,12 @@ final readonly class SalesHandlers
         $saleList = new SaleList(new SaleRepository($entityStore), $saleChoiceRepository, $staffDealership);
 
         return [
-            SaleCreatePost::class => $this->handlerContext->page(new SaleCreatePost($salesHandlerServices->saleSaves())),
+            SaleCreatePost::class => $this->handlerContext->page(new SaleCreatePost($salesHandlerServices->saleSaves()), 'signed-in'),
             SaleListPage::class => $this->handlerContext->page(
                 new SaleListPage(new StaffPages($this->handlerContext->documents()), $saleList),
+                'signed-in',
             ),
-            SaleNewPage::class => $this->handlerContext->page(new SaleNewPage($salesHandlerServices->saleSaves())),
+            SaleNewPage::class => $this->handlerContext->page(new SaleNewPage($salesHandlerServices->saleSaves()), 'signed-in'),
         ];
     }
 }

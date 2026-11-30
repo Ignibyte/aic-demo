@@ -48,9 +48,9 @@ final readonly class JobsHandlers
         $failedMoves = new FailedMoves($jobsAccess, $postgresQueue);
 
         return [
-            FailedDiscardPost::class => $this->handlerContext->page(new FailedDiscardPost($failedMoves)),
-            FailedRetryPost::class => $this->handlerContext->page(new FailedRetryPost($failedMoves)),
-            JobsPage::class => $this->handlerContext->page(new JobsPage($staffPages, $jobsAccess, $jobsLive, $jobsPoll)),
+            FailedDiscardPost::class => $this->handlerContext->page(new FailedDiscardPost($failedMoves), 'signed-in'),
+            FailedRetryPost::class => $this->handlerContext->page(new FailedRetryPost($failedMoves), 'signed-in'),
+            JobsPage::class => $this->handlerContext->page(new JobsPage($staffPages, $jobsAccess, $jobsLive, $jobsPoll), 'signed-in'),
         ];
     }
 }

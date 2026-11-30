@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Leads\Entity;
 
+use App\Leads\Enum\LeadKind;
+
 /**
  * What a visitor sent about a car (#18), every value checked: the kind, who they are and what they asked. A question
  * leaves the day and time empty; a test drive's phone is always given.

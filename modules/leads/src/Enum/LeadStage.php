@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Leads\Entity;
+namespace App\Leads\Enum;
 
 use function in_array;
 

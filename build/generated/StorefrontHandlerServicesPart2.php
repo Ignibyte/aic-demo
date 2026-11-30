@@ -38,7 +38,10 @@ final readonly class StorefrontHandlerServicesPart2
      */
     public function brochures(): Brochures
     {
-        return new Brochures(new PostgresQueue($this->handlerContext->database()), new PrivateFiles($this->handlerContext->root()));
+        return new Brochures(
+            new PostgresQueue($this->handlerContext->database()),
+            new PrivateFiles($this->handlerContext->roots()->root()),
+        );
     }
 
     /**
@@ -52,7 +55,7 @@ final readonly class StorefrontHandlerServicesPart2
             new EntityStore($this->handlerContext->database()),
             (new StorefrontHandlerServices($this->handlerContext))->storePages(),
             (new StorefrontHandlerServices($this->handlerContext))->leadDesk(),
-            new PublicFiles($this->handlerContext->root()),
+            new PublicFiles($this->handlerContext->roots()->root()),
             (new StorefrontHandlerServices($this->handlerContext))->chatDesk(),
             $this->brochures(),
         );
@@ -81,7 +84,10 @@ final readonly class StorefrontHandlerServicesPart2
      */
     public function vehiclePhotos(): VehiclePhotos
     {
-        return new VehiclePhotos(new EntityStore($this->handlerContext->database()), new PublicFiles($this->handlerContext->root()));
+        return new VehiclePhotos(
+            new EntityStore($this->handlerContext->database()),
+            new PublicFiles($this->handlerContext->roots()->root()),
+        );
     }
 
     /**

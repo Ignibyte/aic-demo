@@ -9,7 +9,7 @@ use AIC\Controller\Domain\PageDocument;
 use AIC\Controller\Domain\PageUnchanged;
 use AIC\Database\Contracts\QueryException;
 use App\Chat\Entity\Chat;
-use App\Chat\Entity\ChatSide;
+use App\Chat\Enum\ChatSide;
 use App\Chat\Form\ChatConversations;
 use App\Chat\Form\ChatLists;
 use App\Chat\Repository\ChatRepository;

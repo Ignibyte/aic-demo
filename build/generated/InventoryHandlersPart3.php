@@ -5,9 +5,15 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
-use App\Inventory\Controller\VehicleRowEditPage;
-use App\Inventory\Controller\VehicleRowPut;
+use App\Inventory\Controller\InventoryListPage;
+use App\Inventory\Controller\VehicleDeletePage;
+use App\Inventory\Controller\VehicleDeletePost;
+use App\Inventory\Form\VehicleRowForm;
+use App\Inventory\Repository\VehicleRepository;
+use App\Inventory\Service\InventoryList;
+use App\Staff\Service\StaffPages;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -31,13 +37,23 @@ final readonly class InventoryHandlersPart3
      */
     public function byId(): array
     {
-        $inventoryHandlerServicesPart2 = new InventoryHandlerServicesPart2($this->handlerContext);
+        $inventoryHandlerServices = new InventoryHandlerServices($this->handlerContext);
+        $entityStore = new EntityStore($this->handlerContext->database());
+        $inventoryList = new InventoryList(new VehicleRepository($entityStore), new VehicleRowForm($this->handlerContext->envelopeCodec()));
 
         return [
-            VehicleRowEditPage::class => $this->handlerContext->page(
-                new VehicleRowEditPage($inventoryHandlerServicesPart2->vehicleRowEdits()),
+            InventoryListPage::class => $this->handlerContext->page(
+                new InventoryListPage(new StaffPages($this->handlerContext->documents()), $inventoryList),
+                'signed-in',
             ),
-            VehicleRowPut::class => $this->handlerContext->page(new VehicleRowPut($inventoryHandlerServicesPart2->vehicleRowEdits())),
+            VehicleDeletePage::class => $this->handlerContext->page(
+                new VehicleDeletePage($inventoryHandlerServices->vehicleServices()),
+                'signed-in',
+            ),
+            VehicleDeletePost::class => $this->handlerContext->page(
+                new VehicleDeletePost($inventoryHandlerServices->vehicleServices()),
+                'signed-in',
+            ),
         ];
     }
 }

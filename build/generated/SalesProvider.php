@@ -6,8 +6,8 @@ namespace App\Generated;
 
 use AIC\Container\Contracts\ServiceProvider;
 use AIC\Container\Contracts\ServiceRegistry;
-use App\Customers\Service\CustomerPurchases;
-use App\Inventory\Service\VehicleSales;
+use App\Customers\Contracts\CustomerPurchases;
+use App\Inventory\Contracts\VehicleSales;
 use App\Sales\Service\CustomerPurchaseLookup;
 use App\Sales\Service\VehicleSaleLookup;
 use Override;

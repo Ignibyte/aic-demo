@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Inventory\Form;
 
 use AIC\Database\Contracts\QueryException;
-use App\Inventory\Entity\BulkAction;
 use App\Inventory\Entity\BulkEdit;
 use App\Inventory\Entity\Vehicle;
 use App\Inventory\Entity\VehicleLot;
 use App\Inventory\Entity\VehiclePrice;
-use App\Inventory\Entity\VehicleStatus;
+use App\Inventory\Enum\BulkAction;
+use App\Inventory\Enum\VehicleStatus;
 use App\Inventory\Repository\VehicleRecordRepository;
 use App\Inventory\Service\SoldVehicles;
 use App\Inventory\Service\VehicleStatuses;

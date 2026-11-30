@@ -7,7 +7,7 @@ namespace App\Inventory\Service;
 use App\Inventory\Entity\Vehicle;
 use App\Inventory\Entity\VehicleLot;
 use App\Inventory\Entity\VehiclePrice;
-use App\Inventory\Entity\VehicleStatus;
+use App\Inventory\Enum\VehicleStatus;
 
 use function explode;
 use function intdiv;

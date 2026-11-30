@@ -15,7 +15,7 @@ use App\Dashboard\Service\DashboardLive;
 use App\Dashboard\Service\DashboardPoll;
 use App\Inventory\Repository\TodayRepository;
 use App\Sales\Repository\SaleRepository;
-use App\Staff\Service\DealershipNames;
+use App\Staff\Contracts\DealershipNames;
 use App\Staff\Service\StaffDealership;
 use App\Staff\Service\StaffPages;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -58,6 +58,7 @@ final readonly class DashboardHandlers
         return [
             DashboardPage::class => $this->handlerContext->page(
                 new DashboardPage($staffPages, $dashboardLive, $dashboardPoll, new DashboardCharts($dashboardRepository), $staffDealership),
+                'signed-in',
             ),
         ];
     }

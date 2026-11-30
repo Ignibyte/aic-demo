@@ -7,7 +7,7 @@ namespace App\Leads\Form;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Component\Domain\SourcedComponent;
 use AIC\Form\Application\FormTokens;
-use App\Leads\Entity\LeadStage;
+use App\Leads\Enum\LeadStage;
 use App\Leads\Repository\LeadRepository;
 use App\Leads\Service\BoardColumnSource;
 use App\Leads\Service\LeadAccess;

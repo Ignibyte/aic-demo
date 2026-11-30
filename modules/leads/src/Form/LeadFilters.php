@@ -6,8 +6,8 @@ namespace App\Leads\Form;
 
 use AIC\Component\Domain\KeyedComponent;
 use App\Leads\Entity\Lead;
-use App\Leads\Entity\LeadKind;
 use App\Leads\Entity\Seller;
+use App\Leads\Enum\LeadKind;
 use App\Theme\Components\FilterBar\FilterBar;
 use App\Theme\Components\SelectField\SelectField;
 use App\Theme\Components\SelectField\SelectOption;

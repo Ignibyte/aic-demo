@@ -13,7 +13,7 @@ use AIC\Routing\Domain\RouteNotFoundException;
 use AIC\Storage\Application\PublicFiles;
 use App\Photos\Entity\VehiclePhoto;
 use App\Photos\Repository\VehiclePhotoRepository;
-use App\Staff\Entity\Role;
+use App\Staff\Enum\Role;
 use App\Staff\Service\StaffSession;
 use LogicException;
 use Psr\Http\Message\ServerRequestInterface;

@@ -32,6 +32,10 @@ final readonly class ModuleHandlersPart2
     public function byId(): array
     {
         return array_merge(
+            (new SettingsHandlersPart2($this->handlerContext))->byId(),
+            (new LeadsHandlers($this->handlerContext))->byId(),
+            (new LeadsHandlersPart2($this->handlerContext))->byId(),
+            (new ChatHandlers($this->handlerContext))->byId(),
             (new StorefrontHandlers($this->handlerContext))->byId(),
             (new StorefrontHandlersPart2($this->handlerContext))->byId(),
             (new StorefrontHandlersPart3($this->handlerContext))->byId(),
@@ -39,10 +43,6 @@ final readonly class ModuleHandlersPart2
             (new HoldsHandlers($this->handlerContext))->byId(),
             (new SalesHandlers($this->handlerContext))->byId(),
             (new SalesHandlersPart2($this->handlerContext))->byId(),
-            (new DashboardHandlers($this->handlerContext))->byId(),
-            (new DownloadsHandlers($this->handlerContext))->byId(),
-            (new InboxHandlers($this->handlerContext))->byId(),
-            (new JobsHandlers($this->handlerContext))->byId(),
             (new ModuleHandlersPart3($this->handlerContext))->byId(),
         );
     }

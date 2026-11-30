@@ -40,14 +40,14 @@ final readonly class DownloadsHandlers
         $entityStore = new EntityStore($this->handlerContext->database());
         $photoBundles = new PhotoBundles(
             $entityStore,
-            new PublicFiles($this->handlerContext->root()),
-            new PrivateFiles($this->handlerContext->root()),
+            new PublicFiles($this->handlerContext->roots()->root()),
+            new PrivateFiles($this->handlerContext->roots()->root()),
             new PostgresQueue($this->handlerContext->database()),
         );
         $photoBundleDownloads = new PhotoBundleDownloads($entityStore, new StaffPages($this->handlerContext->documents()), $photoBundles);
 
         return [
-            PhotoBundleStream::class => $this->handlerContext->stream(new PhotoBundleStream($photoBundleDownloads)),
+            PhotoBundleStream::class => $this->handlerContext->stream(new PhotoBundleStream($photoBundleDownloads), 'signed-in'),
         ];
     }
 }

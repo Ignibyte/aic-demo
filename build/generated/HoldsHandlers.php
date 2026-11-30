@@ -44,11 +44,12 @@ final readonly class HoldsHandlers
         $holdRepository = new HoldRepository($entityStore, new VehicleStatusRepository($entityStore));
 
         return [
-            HoldCreatePost::class => $this->handlerContext->page(new HoldCreatePost($holdSaves)),
+            HoldCreatePost::class => $this->handlerContext->page(new HoldCreatePost($holdSaves), 'signed-in'),
             HoldListPage::class => $this->handlerContext->page(
                 new HoldListPage(new StaffPages($this->handlerContext->documents()), new HoldList($holdRepository)),
+                'signed-in',
             ),
-            HoldNewPage::class => $this->handlerContext->page(new HoldNewPage($holdSaves)),
+            HoldNewPage::class => $this->handlerContext->page(new HoldNewPage($holdSaves), 'signed-in'),
         ];
     }
 }

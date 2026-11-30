@@ -15,7 +15,7 @@ use App\Site\Controller\HealthApi;
 use App\Site\Controller\ThemeGuidePage;
 use App\Site\Controller\ThemeGuidePost;
 use App\Site\Service\CoverageCatalog;
-use App\Staff\Service\DealershipNames;
+use App\Staff\Contracts\DealershipNames;
 use App\Staff\Service\StaffDealership;
 use Psr\Http\Server\RequestHandlerInterface;
 

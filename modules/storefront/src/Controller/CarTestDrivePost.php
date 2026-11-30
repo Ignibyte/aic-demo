@@ -6,7 +6,7 @@ namespace App\Storefront\Controller;
 
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
-use App\Leads\Entity\LeadKind;
+use App\Leads\Enum\LeadKind;
 use App\Storefront\Service\CarPages;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;

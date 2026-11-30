@@ -10,7 +10,7 @@ use AIC\Component\Domain\Form;
 use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Form\Application\FormTokens;
-use App\Leads\Entity\LeadKind;
+use App\Leads\Enum\LeadKind;
 use App\Settings\Entity\OpeningHours;
 use App\Theme\Components\Notice\Notice;
 use App\Theme\Components\Notice\NoticeTone;

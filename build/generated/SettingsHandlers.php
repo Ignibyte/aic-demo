@@ -5,13 +5,9 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Module\Application\HandlerContext;
-use App\Settings\Controller\MemberActivePost;
 use App\Settings\Controller\MemberAddPost;
-use App\Settings\Controller\MemberLinkPost;
 use App\Settings\Controller\MemberPage;
 use App\Settings\Controller\MemberPost;
-use App\Settings\Controller\PasswordPage;
-use App\Settings\Controller\PasswordPost;
 use App\Settings\Controller\ProfilePost;
 use App\Settings\Controller\SettingsPage;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -43,17 +39,17 @@ final readonly class SettingsHandlers
         $settingsPanels = $settingsHandlerServices->settingsServices()->settingsPanels();
 
         return [
-            MemberActivePost::class => $this->handlerContext->page(new MemberActivePost($settingsHandlerServices->memberMoves())),
-            MemberAddPost::class => $this->handlerContext->page(new MemberAddPost($settingsHandlerServices->memberSaves())),
-            MemberLinkPost::class => $this->handlerContext->page(new MemberLinkPost($settingsHandlerServices->memberMoves())),
-            MemberPage::class => $this->handlerContext->page(new MemberPage($settingsHandlerServices->memberSaves())),
-            MemberPost::class => $this->handlerContext->page(new MemberPost($settingsHandlerServices->memberServices()->memberEdits())),
-            PasswordPage::class => $this->handlerContext->page(new PasswordPage($settingsHandlerServices->passwordDesk())),
-            PasswordPost::class => $this->handlerContext->page(new PasswordPost($settingsHandlerServices->passwordDesk())),
+            MemberAddPost::class => $this->handlerContext->page(new MemberAddPost($settingsHandlerServices->memberSaves()), 'signed-in'),
+            MemberPage::class => $this->handlerContext->page(new MemberPage($settingsHandlerServices->memberSaves()), 'signed-in'),
+            MemberPost::class => $this->handlerContext->page(
+                new MemberPost($settingsHandlerServices->memberServices()->memberEdits()),
+                'signed-in',
+            ),
             ProfilePost::class => $this->handlerContext->page(
                 new ProfilePost($settingsHandlerServices->settingsServices()->profileSaves()),
+                'signed-in',
             ),
-            SettingsPage::class => $this->handlerContext->page(new SettingsPage($settingsAccess, $settingsPanels)),
+            SettingsPage::class => $this->handlerContext->page(new SettingsPage($settingsAccess, $settingsPanels), 'signed-in'),
         ];
     }
 }

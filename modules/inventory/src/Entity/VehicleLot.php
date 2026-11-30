@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Inventory\Entity;
 
+use App\Inventory\Enum\VehicleLocation;
+
 /**
  * A vehicle on the lot (#29): the day it came, and where on the lot it stands, which a vehicle stored before the
  * location's column came has none of until a bulk move gives it one. Exported, since the sales seed builds vehicles.

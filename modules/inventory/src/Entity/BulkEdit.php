@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Inventory\Entity;
 
 use AIC\Component\Domain\GuardFields;
+use App\Inventory\Enum\BulkAction;
+use App\Inventory\Enum\VehicleLocation;
+use App\Inventory\Enum\VehicleStatus;
 
 use function count;
 use function number_format;

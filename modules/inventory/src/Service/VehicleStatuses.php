@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Inventory\Service;
 
-use App\Inventory\Entity\VehicleLocation;
-use App\Inventory\Entity\VehicleStatus;
+use App\Inventory\Enum\VehicleLocation;
+use App\Inventory\Enum\VehicleStatus;
 use App\Theme\Components\SelectField\SelectOption;
 use App\Theme\Components\StatusBadge\BadgeTone;
 use App\Theme\Components\StatusBadge\StatusBadge;

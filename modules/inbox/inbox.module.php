@@ -11,6 +11,9 @@ declare(strict_types=1);
  * command empties a member's inbox (#21), which gate:23 runs for its own user
  * before each pass. It owns no table. The build reads it; nothing reads it at
  * run time.
+ *
+ * Its routes under /app need `signed-in` (#48): AIC 0.1.2 builds no route
+ * under a protected prefix that does not say what it needs (AIC #304).
  */
 
 use AIC\Module\Contracts\ModuleManifest;
@@ -25,10 +28,10 @@ use App\Inbox\Service\InboxServices;
 
 return (new ModuleManifest('inbox'))
     ->requires('staff')
-    ->route(RouteMethod::Get, '/app/inbox', InboxPage::class)
-    ->route(RouteMethod::Get, '/app/inbox/events', BellEvents::class)
-    ->route(RouteMethod::Get, '/app/inbox/{id:int}', NotificationPage::class)
-    ->route(RouteMethod::Post, '/app/inbox/read-all', InboxReadAllPost::class)
+    ->route(RouteMethod::Get, '/app/inbox', InboxPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/inbox/events', BellEvents::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/inbox/{id:int}', NotificationPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/inbox/read-all', InboxReadAllPost::class, needs: 'signed-in')
     ->factory(InboxServices::class)
     ->block(BellBlock::class)
     ->command('inbox:forget', InboxForget::class);

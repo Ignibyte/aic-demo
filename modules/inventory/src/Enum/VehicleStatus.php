@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Inventory\Entity;
+namespace App\Inventory\Enum;
 
 /**
  * Where a vehicle stands, stored as its value in `vehicles.status`.

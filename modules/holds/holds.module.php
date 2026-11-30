@@ -14,6 +14,9 @@ declare(strict_types=1);
  * staff for who is signed in and the users, inventory for the vehicles and
  * their status, and customers. The build reads it; nothing reads it at run
  * time.
+ *
+ * Its routes under /app need `signed-in` (#48): AIC 0.1.2 builds no route
+ * under a protected prefix that does not say what it needs (AIC #304).
  */
 
 use AIC\Module\Contracts\ModuleManifest;
@@ -32,9 +35,9 @@ return (new ModuleManifest('holds'))
     ->requires('staff')
     ->requires('inventory')
     ->requires('customers')
-    ->route(RouteMethod::Get, '/app/holds/new', HoldNewPage::class)
-    ->route(RouteMethod::Post, '/app/holds', HoldCreatePost::class)
-    ->route(RouteMethod::Get, '/app/holds', HoldListPage::class)
+    ->route(RouteMethod::Get, '/app/holds/new', HoldNewPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/holds', HoldCreatePost::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/holds', HoldListPage::class, needs: 'signed-in')
     ->factory(HoldServices::class)
     ->job('release-holds', ReleaseHolds::class)
     ->schedule('release-holds', 'release-holds', [], '*/15 * * * *')

@@ -12,7 +12,7 @@ use AIC\Database\Contracts\QueryException;
 use App\Reports\Repository\ReportRepository;
 use App\Reports\Service\ReportNotices;
 use App\Settings\Service\DealershipProfiles;
-use App\Staff\Entity\Role;
+use App\Staff\Enum\Role;
 use InvalidArgumentException;
 use JsonException;
 use Override;

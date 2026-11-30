@@ -17,6 +17,9 @@ declare(strict_types=1);
  * owns the views they read, which read the tables of inventory, sales, leads
  * and customers, and the exports' table; it requires staff for the users by
  * role. The build reads it; nothing reads it at run time.
+ *
+ * Its routes under /app need `signed-in` (#48): AIC 0.1.2 builds no route
+ * under a protected prefix that does not say what it needs (AIC #304).
  */
 
 use AIC\Module\Contracts\ModuleManifest;
@@ -44,9 +47,9 @@ return (new ModuleManifest('reports'))
     ->requires('leads')
     ->requires('customers')
     ->requires('settings')
-    ->route(RouteMethod::Get, '/app/reports', ReportsPage::class)
-    ->route(RouteMethod::Post, '/app/reports/exports', ReportExportPost::class)
-    ->route(RouteMethod::Get, '/app/reports/exports/{id:int}', ReportExportStream::class)
+    ->route(RouteMethod::Get, '/app/reports', ReportsPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/reports/exports', ReportExportPost::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/reports/exports/{id:int}', ReportExportStream::class, needs: 'signed-in')
     ->route(RouteMethod::Get, '/api/reports/sales', SalesReportApi::class)
     ->factory(ReportServices::class)
     ->factory(ExportServices::class)

@@ -15,11 +15,15 @@ declare(strict_types=1);
  * form, and its save, a PUT (AIC #242), after the list's route, so their
  * generated part builds the rows' services alone (gate:14). The build reads it;
  * nothing reads it at run time.
+ *
+ * Its routes under /app need `signed-in` (#48): AIC 0.1.2 builds no route
+ * under a protected prefix that does not say what it needs (AIC #304).
  */
 
 use AIC\Module\Contracts\ModuleManifest;
 use AIC\Module\Contracts\RouteMethod;
 use App\Customers\Command\CustomersSeed;
+use App\Customers\Contracts\CustomerPurchases;
 use App\Customers\Controller\CustomerCreatePost;
 use App\Customers\Controller\CustomerDeletePage;
 use App\Customers\Controller\CustomerDeletePost;
@@ -35,23 +39,22 @@ use App\Customers\Entity\CustomerDetails;
 use App\Customers\Entity\CustomerTable;
 use App\Customers\Entity\Purchase;
 use App\Customers\Migration\CreateCustomersTable;
-use App\Customers\Service\CustomerPurchases;
 use App\Customers\Service\CustomerServices;
 use App\Customers\Service\SeedCustomers;
 
 return (new ModuleManifest('customers'))
     ->requires('staff')
-    ->route(RouteMethod::Get, '/app/customers/new', CustomerNewPage::class)
-    ->route(RouteMethod::Post, '/app/customers', CustomerCreatePost::class)
-    ->route(RouteMethod::Get, '/app/customers/{id:int}', CustomerPage::class)
-    ->route(RouteMethod::Get, '/app/customers/{id:int}/edit', CustomerEditPage::class)
-    ->route(RouteMethod::Post, '/app/customers/{id:int}', CustomerUpdatePost::class)
-    ->route(RouteMethod::Get, '/app/customers/{id:int}/delete', CustomerDeletePage::class)
-    ->route(RouteMethod::Post, '/app/customers/{id:int}/delete', CustomerDeletePost::class)
-    ->route(RouteMethod::Get, '/app/customers', CustomerListPage::class)
-    ->route(RouteMethod::Get, '/app/customers/{id:int}/row', CustomerRowPage::class)
-    ->route(RouteMethod::Get, '/app/customers/{id:int}/row/edit', CustomerRowEditPage::class)
-    ->route(RouteMethod::Put, '/app/customers/{id:int}/row', CustomerRowPut::class)
+    ->route(RouteMethod::Get, '/app/customers/new', CustomerNewPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/customers', CustomerCreatePost::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/customers/{id:int}', CustomerPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/customers/{id:int}/edit', CustomerEditPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/customers/{id:int}', CustomerUpdatePost::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/customers/{id:int}/delete', CustomerDeletePage::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/customers/{id:int}/delete', CustomerDeletePost::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/customers', CustomerListPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/customers/{id:int}/row', CustomerRowPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/customers/{id:int}/row/edit', CustomerRowEditPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Put, '/app/customers/{id:int}/row', CustomerRowPut::class, needs: 'signed-in')
     ->factory(CustomerServices::class)
     ->command('customers:seed', CustomersSeed::class)
     ->migration(CreateCustomersTable::class)

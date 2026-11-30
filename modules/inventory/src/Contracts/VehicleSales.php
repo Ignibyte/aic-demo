@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Inventory\Service;
+namespace App\Inventory\Contracts;
 
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityStore;

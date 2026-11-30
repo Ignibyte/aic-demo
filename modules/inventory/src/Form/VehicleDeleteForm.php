@@ -9,7 +9,7 @@ use AIC\Component\Domain\Form;
 use AIC\Controller\Domain\PageDocument;
 use AIC\Form\Application\FormTokens;
 use App\Inventory\Entity\Vehicle;
-use App\Inventory\Entity\VehicleStatus;
+use App\Inventory\Enum\VehicleStatus;
 use App\Staff\Form\StaffSeals;
 use App\Staff\Service\StaffPanels;
 use App\Theme\Components\ConfirmCard\ConfirmCard;

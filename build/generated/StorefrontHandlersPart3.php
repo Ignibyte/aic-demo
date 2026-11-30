@@ -10,8 +10,6 @@ use App\Storefront\Controller\CarListPage;
 use App\Storefront\Controller\ChatEndPost;
 use App\Storefront\Controller\ChatMessagePost;
 use App\Storefront\Controller\ChatPage;
-use App\Storefront\Service\CarListing;
-use App\Storefront\Service\CarTiles;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -37,14 +35,15 @@ final readonly class StorefrontHandlersPart3
     {
         $storefrontHandlerServices = new StorefrontHandlerServices($this->handlerContext);
         $storefrontHandlerServicesPart2 = new StorefrontHandlerServicesPart2($this->handlerContext);
-        $carListing = new CarListing(
-            $storefrontHandlerServicesPart2->listedVehicleRepository(),
-            new CarTiles($storefrontHandlerServicesPart2->carFinder()),
-        );
+        $storefrontHandlerServicesPart3 = new StorefrontHandlerServicesPart3($this->handlerContext);
 
         return [
             CarListPage::class => $this->handlerContext->page(
-                new CarListPage($storefrontHandlerServices->storePages(), $carListing, $storefrontHandlerServices->chatDesk()),
+                new CarListPage(
+                    $storefrontHandlerServices->storePages(),
+                    $storefrontHandlerServicesPart3->carListing(),
+                    $storefrontHandlerServices->chatDesk(),
+                ),
             ),
             ChatEndPost::class => $this->handlerContext->page(new ChatEndPost($storefrontHandlerServicesPart2->chatAnswers())),
             ChatMessagePost::class => $this->handlerContext->page(new ChatMessagePost($storefrontHandlerServicesPart2->chatAnswers())),

@@ -13,6 +13,9 @@ declare(strict_types=1);
  * it requires with the customers', and it writes nothing; staff's protected
  * prefix keeps the route to signed-in staff. The build reads it; nothing reads
  * it at run time.
+ *
+ * Its routes under /app need `signed-in` (#48): AIC 0.1.2 builds no route
+ * under a protected prefix that does not say what it needs (AIC #304).
  */
 
 use AIC\Module\Contracts\ModuleManifest;
@@ -25,5 +28,5 @@ return (new ModuleManifest('dashboard'))
     ->requires('inventory')
     ->requires('sales')
     ->requires('staff')
-    ->route(RouteMethod::Get, '/app', DashboardPage::class)
+    ->route(RouteMethod::Get, '/app', DashboardPage::class, needs: 'signed-in')
     ->migration(CreateDashboardViews::class);

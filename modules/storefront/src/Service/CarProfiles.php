@@ -6,6 +6,7 @@ namespace App\Storefront\Service;
 
 use App\Finance\Service\FinanceCalculators;
 use App\Inventory\Entity\ListedVehicle;
+use App\Photos\Entity\VehiclePhoto;
 use App\Photos\Service\VehiclePhotos;
 use App\Settings\Entity\DealershipProfile;
 use App\Theme\Components\CarBrochure\CarBrochure;
@@ -129,11 +130,28 @@ final readonly class CarProfiles
         $galleryPhotos = [];
 
         foreach ($photos as $photo) {
-            $number = $photo->position;
-            $alt = $listedVehicle->title() . ', photo ' . $number . ' of ' . $total;
-            $galleryPhotos[] = new GalleryPhoto('car-photo-' . $number, $photo->source(), $alt, $number === 1, []);
+            $galleryPhotos[] = self::galleryPhoto($photo, $listedVehicle->title(), $total);
         }
 
         return $galleryPhotos;
+    }
+
+    /**
+     * Takes the photo as a `VehiclePhoto` so elephc reads `source()` as that class's: from the PHPDoc-only list it
+     * unions every `source()` the program has, `DerivedQuery::source()` (AIC 0.1.2) among them (#48).
+     *
+     * @param VehiclePhoto $vehiclePhoto One of the car's photos.
+     * @param string       $title        The car's title.
+     * @param int          $total        How many photos the car has.
+     *
+     * @return GalleryPhoto The photo in the gallery, the main one when it is the first, its `alt` naming the car and
+     *                      the photo's number.
+     */
+    private static function galleryPhoto(VehiclePhoto $vehiclePhoto, string $title, int $total): GalleryPhoto
+    {
+        $number = $vehiclePhoto->position;
+        $alt = $title . ', photo ' . $number . ' of ' . $total;
+
+        return new GalleryPhoto('car-photo-' . $number, $vehiclePhoto->source(), $alt, $number === 1, []);
     }
 }

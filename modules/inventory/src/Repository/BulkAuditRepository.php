@@ -9,7 +9,7 @@ use AIC\Notification\Application\Notifier;
 use App\Inventory\Entity\BulkAudit;
 use App\Inventory\Entity\BulkEdit;
 use App\Inventory\Entity\Vehicle;
-use App\Staff\Entity\Role;
+use App\Staff\Enum\Role;
 use App\Staff\Repository\AccountRepository;
 use InvalidArgumentException;
 use JsonException;

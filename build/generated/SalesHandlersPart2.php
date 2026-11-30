@@ -35,9 +35,12 @@ final readonly class SalesHandlersPart2
         $salesHandlerServices = new SalesHandlerServices($this->handlerContext);
 
         return [
-            SalePage::class => $this->handlerContext->page(new SalePage($salesHandlerServices->saleRecordServices()->saleCards())),
-            SaleVoidPage::class => $this->handlerContext->page(new SaleVoidPage($salesHandlerServices->saleVoids())),
-            SaleVoidPost::class => $this->handlerContext->page(new SaleVoidPost($salesHandlerServices->saleVoids())),
+            SalePage::class => $this->handlerContext->page(
+                new SalePage($salesHandlerServices->saleRecordServices()->saleCards()),
+                'signed-in',
+            ),
+            SaleVoidPage::class => $this->handlerContext->page(new SaleVoidPage($salesHandlerServices->saleVoids()), 'signed-in'),
+            SaleVoidPost::class => $this->handlerContext->page(new SaleVoidPost($salesHandlerServices->saleVoids()), 'signed-in'),
         ];
     }
 }

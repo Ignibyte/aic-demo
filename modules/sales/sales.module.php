@@ -13,12 +13,15 @@ declare(strict_types=1);
  * it asks whether a vehicle is held for another customer, and tells when a
  * held vehicle is sold to its customer (#20). The build reads it; nothing
  * reads it at run time.
+ *
+ * Its routes under /app need `signed-in` (#48): AIC 0.1.2 builds no route
+ * under a protected prefix that does not say what it needs (AIC #304).
  */
 
 use AIC\Module\Contracts\ModuleManifest;
 use AIC\Module\Contracts\RouteMethod;
-use App\Customers\Service\CustomerPurchases;
-use App\Inventory\Service\VehicleSales;
+use App\Customers\Contracts\CustomerPurchases;
+use App\Inventory\Contracts\VehicleSales;
 use App\Sales\Command\SalesSeed;
 use App\Sales\Controller\SaleCreatePost;
 use App\Sales\Controller\SaleListPage;
@@ -39,12 +42,12 @@ return (new ModuleManifest('sales'))
     ->requires('customers')
     ->requires('staff')
     ->requires('holds')
-    ->route(RouteMethod::Get, '/app/sales', SaleListPage::class)
-    ->route(RouteMethod::Get, '/app/sales/new', SaleNewPage::class)
-    ->route(RouteMethod::Post, '/app/sales', SaleCreatePost::class)
-    ->route(RouteMethod::Get, '/app/sales/{id:int}', SalePage::class)
-    ->route(RouteMethod::Get, '/app/sales/{id:int}/void', SaleVoidPage::class)
-    ->route(RouteMethod::Post, '/app/sales/{id:int}/void', SaleVoidPost::class)
+    ->route(RouteMethod::Get, '/app/sales', SaleListPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/sales/new', SaleNewPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/sales', SaleCreatePost::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/sales/{id:int}', SalePage::class, needs: 'signed-in')
+    ->route(RouteMethod::Get, '/app/sales/{id:int}/void', SaleVoidPage::class, needs: 'signed-in')
+    ->route(RouteMethod::Post, '/app/sales/{id:int}/void', SaleVoidPost::class, needs: 'signed-in')
     ->factory(SaleServices::class)
     ->factory(SaleRecordServices::class)
     ->plugin(VehicleSales::class, VehicleSaleLookup::class)

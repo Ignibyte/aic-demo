@@ -7,12 +7,9 @@ namespace App\Generated;
 use AIC\Container\Exception\ContainerException;
 use AIC\Module\Application\HandlerContext;
 use App\Customers\Controller\CustomerCreatePost;
-use App\Customers\Controller\CustomerDeletePage;
-use App\Customers\Controller\CustomerDeletePost;
 use App\Customers\Controller\CustomerEditPage;
 use App\Customers\Controller\CustomerNewPage;
 use App\Customers\Controller\CustomerPage;
-use App\Customers\Controller\CustomerUpdatePost;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -40,13 +37,19 @@ final readonly class CustomersHandlers
         $customerCards = $customersHandlerServices->customerServices()->customerCards();
 
         return [
-            CustomerCreatePost::class => $this->handlerContext->page(new CustomerCreatePost($customersHandlerServices->customerSaves())),
-            CustomerDeletePage::class => $this->handlerContext->page(new CustomerDeletePage($customersHandlerServices->customerDeletes())),
-            CustomerDeletePost::class => $this->handlerContext->page(new CustomerDeletePost($customersHandlerServices->customerDeletes())),
-            CustomerEditPage::class => $this->handlerContext->page(new CustomerEditPage($customersHandlerServices->customerSaves())),
-            CustomerNewPage::class => $this->handlerContext->page(new CustomerNewPage($customersHandlerServices->customerSaves())),
-            CustomerPage::class => $this->handlerContext->page(new CustomerPage($customerCards)),
-            CustomerUpdatePost::class => $this->handlerContext->page(new CustomerUpdatePost($customersHandlerServices->customerSaves())),
+            CustomerCreatePost::class => $this->handlerContext->page(
+                new CustomerCreatePost($customersHandlerServices->customerSaves()),
+                'signed-in',
+            ),
+            CustomerEditPage::class => $this->handlerContext->page(
+                new CustomerEditPage($customersHandlerServices->customerSaves()),
+                'signed-in',
+            ),
+            CustomerNewPage::class => $this->handlerContext->page(
+                new CustomerNewPage($customersHandlerServices->customerSaves()),
+                'signed-in',
+            ),
+            CustomerPage::class => $this->handlerContext->page(new CustomerPage($customerCards), 'signed-in'),
         ];
     }
 }

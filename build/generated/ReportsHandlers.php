@@ -39,14 +39,14 @@ final readonly class ReportsHandlers
     {
         $entityStore = new EntityStore($this->handlerContext->database());
         $postgresQueue = new PostgresQueue($this->handlerContext->database());
-        $privateFiles = new PrivateFiles($this->handlerContext->root());
+        $privateFiles = new PrivateFiles($this->handlerContext->roots()->root());
         $reportServices = new ReportServices($entityStore, $postgresQueue, $this->handlerContext->documents(), $privateFiles);
         $reportAccess = $reportServices->reportAccess();
 
         return [
-            ReportExportPost::class => $this->handlerContext->page(new ReportExportPost($reportServices->exportPosts())),
-            ReportExportStream::class => $this->handlerContext->stream(new ReportExportStream($reportServices->exportDesk())),
-            ReportsPage::class => $this->handlerContext->page(new ReportsPage($reportAccess, $reportServices->reportPanels())),
+            ReportExportPost::class => $this->handlerContext->page(new ReportExportPost($reportServices->exportPosts()), 'signed-in'),
+            ReportExportStream::class => $this->handlerContext->stream(new ReportExportStream($reportServices->exportDesk()), 'signed-in'),
+            ReportsPage::class => $this->handlerContext->page(new ReportsPage($reportAccess, $reportServices->reportPanels()), 'signed-in'),
             SalesReportApi::class => $this->handlerContext->api(
                 new SalesReportApi($reportAccess, $reportServices->rangeChecks(), $reportServices->figureRepository()),
             ),

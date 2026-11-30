@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Leads\Entity;
 
+use App\Leads\Enum\LeadStage;
+
 /**
  * A stored lead as staff read it (#18): what the visitor sent, the day it came in, its stage on the board (#30), which
  * says whether it is still open, its car, its salesperson (null while unassigned) and the customer its email matched (0

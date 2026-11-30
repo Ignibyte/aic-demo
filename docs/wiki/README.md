@@ -206,20 +206,34 @@ and 69 more: `bin/aic route:list`
 
 | Name | Module | Class |
 | --- | --- | --- |
+| `cache:prune` | framework | `AIC\Cache\Application\CachePruneCommand` |
+| `client:add` | framework | `AIC\OAuth\Application\ClientAddCommand` |
+| `client:list` | framework | `AIC\OAuth\Application\ClientListCommand` |
+| `client:revoke` | framework | `AIC\OAuth\Application\ClientRevokeCommand` |
 | `customers:seed` | customers | `App\Customers\Command\CustomersSeed` |
 | `db:ping` | site | `App\Site\Command\DatabasePing` |
 | `inbox:forget` | inbox | `App\Inbox\Command\InboxForget` |
 | `inventory:seed` | inventory | `App\Inventory\Command\InventorySeed` |
+| `mcp:calls` | framework | `AIC\Mcp\Application\McpCallsCommand` |
 | `migrate` | framework | `AIC\Schema\Application\MigrateCommand` |
 | `migrate:status` | framework | `AIC\Schema\Application\MigrationStatusCommand` |
 | `photos:move-files` | photos | `App\Photos\Command\PhotosMoveFiles` |
 | `queue:failed` | framework | `AIC\Queue\Application\QueueFailedCommand` |
 | `queue:retry` | framework | `AIC\Queue\Application\QueueRetryCommand` |
 | `queue:work` | framework | `AIC\Queue\Application\QueueWorkCommand` |
+| `rate:reset` | framework | `AIC\Cache\Application\RateResetCommand` |
 | `reports:move-exports` | reports | `App\Reports\Command\ReportsMoveExports` |
+| `role:assign` | framework | `AIC\Access\Application\RoleCommand` |
+| `role:grant` | framework | `AIC\Access\Application\RoleCommand` |
+| `role:revoke` | framework | `AIC\Access\Application\RoleCommand` |
+| `role:unassign` | framework | `AIC\Access\Application\RoleCommand` |
 | `sales:seed` | sales | `App\Sales\Command\SalesSeed` |
 | `schedule:run` | framework | `AIC\Schedule\Application\ScheduleRunCommand` |
+| `socket:serve` | framework | `AIC\Socket\Application\SocketServeCommand` |
 | `staff:seed` | staff | `App\Staff\Command\StaffSeed` |
+| `token:add` | framework | `AIC\Access\Application\TokenAddCommand` |
+| `token:list` | framework | `AIC\Access\Application\TokenListCommand` |
+| `token:revoke` | framework | `AIC\Access\Application\TokenRevokeCommand` |
 | `user:add` | staff | `App\Staff\Command\UserAdd` |
 | `user:remove` | staff | `App\Staff\Command\UserRemove` |
 
@@ -228,6 +242,7 @@ and 69 more: `bin/aic route:list`
 | Name | Module | Class |
 | --- | --- | --- |
 | `aged-stock` | reports | `App\Reports\Job\NotifyAgedStock` |
+| `aic-cache-prune` | framework | `AIC\Cache\Application\CachePruneJob` |
 | `car-brochure` | storefront | `App\Storefront\Job\WriteBrochure` |
 | `chat-transcript` | chat | `App\Chat\Job\SendChatTranscript` |
 | `daily-digest` | reports | `App\Reports\Job\SendDailyDigest` |

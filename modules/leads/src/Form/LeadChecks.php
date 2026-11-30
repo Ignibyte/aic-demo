@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Leads\Form;
 
 use App\Leads\Entity\LeadDetails;
-use App\Leads\Entity\LeadKind;
+use App\Leads\Enum\LeadKind;
 use App\Settings\Entity\OpeningHours;
 
 use function array_filter;

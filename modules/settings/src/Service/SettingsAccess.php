@@ -6,9 +6,9 @@ namespace App\Settings\Service;
 
 use AIC\Component\Contracts\Component;
 use AIC\Controller\Domain\PageDocument;
-use App\Staff\Entity\Role;
 use App\Staff\Entity\StaffAccount;
 use App\Staff\Entity\StaffMember;
+use App\Staff\Enum\Role;
 use App\Staff\Repository\AccountRepository;
 use App\Staff\Service\StaffPanels;
 use App\Staff\Service\StaffRequests;

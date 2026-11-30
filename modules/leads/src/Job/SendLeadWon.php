@@ -11,7 +11,7 @@ use AIC\Controller\Domain\JobDone;
 use AIC\Controller\Domain\JobFailed;
 use AIC\Database\Contracts\QueryException;
 use App\Leads\Entity\Lead;
-use App\Leads\Entity\LeadStage;
+use App\Leads\Enum\LeadStage;
 use App\Leads\Repository\LeadRepository;
 use App\Leads\Service\LeadNotices;
 use InvalidArgumentException;

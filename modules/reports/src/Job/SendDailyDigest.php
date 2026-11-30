@@ -11,7 +11,7 @@ use AIC\Controller\Domain\JobDone;
 use AIC\Database\Contracts\QueryException;
 use App\Reports\Repository\ReportRepository;
 use App\Reports\Service\ReportNotices;
-use App\Staff\Entity\Role;
+use App\Staff\Enum\Role;
 use InvalidArgumentException;
 use JsonException;
 use Override;

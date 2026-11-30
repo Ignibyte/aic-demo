@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Reports\Entity;
 
+use App\Reports\Enum\ReportKind;
+
 /**
  * The reports in the order the page shows them (#21), and the one a stored or posted value names, found by a loop over
  * the cases rather than `ReportKind::tryFrom()`, as staff's `Roles` reads a role: gate:10 (PHPMD's `StaticAccess`)
