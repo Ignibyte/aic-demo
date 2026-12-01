@@ -2,6 +2,7 @@ name: aic-demo
 type: php
 docroot: public
 php_version: "8.5"
+timezone: UTC
 database:
     type: postgres
     version: "17"
