@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
-import { expect, test } from '@playwright/test';
-import { collectFormErrors } from './support/forms';
+import { expect, type Page, test } from '@playwright/test';
+import { collectFormErrors, expectSavedVisit, recordRequests, type SentRequest } from './support/forms';
 import { sql } from './support/inventory';
-import { insertMember, mailedLinks, removeSettingsLooks, signInMember } from './support/settings';
+import { insertMember, mailedLinks, type Member, removeSettingsLooks, signInMember } from './support/settings';
 
 test.beforeEach(async () => removeSettingsLooks());
 test.afterEach(async () => removeSettingsLooks());
@@ -12,18 +12,30 @@ function unexpected(errors: string[]): string[] {
     return errors.filter((error) => !/status of (400|404)/.test(error));
 }
 
+// Sends the member a link from their page and waits for that click's own requests: the submit, answered with
+// `Tessera-Location` back to the member's page, and the visit of that page. The post issues the link and queues its mail
+// before it answers, so the worker run after this finds the job. Every click shows the same notice, so a wait on the
+// notice alone passes on the one an earlier click left.
+async function sendLink(page: Page, requests: SentRequest[], member: Member): Promise<void> {
+    const path = `/app/settings/staff/${member.id}`;
+    requests.length = 0;
+    await page.locator('#member-link').click();
+    expect(await expectSavedVisit(requests, `${path}/link`, new RegExp(`^${path}$`))).toBe(path);
+    await expect(page.locator('#member-notice')).toBeVisible();
+}
+
 test('a link sets a password once: refused a second time, when a newer one replaced it, altered or past 24 hours', async ({ page, browser }) => {
     const errors = collectFormErrors(page);
     const admin = insertMember('Ada Look', 'admin');
     const member = insertMember('Ben Look', 'salesperson');
     await signInMember(page, admin);
+    const requests = await recordRequests(page);
 
     // Two links sent from the member's page: the newer voids the older.
     await page.goto(`/app/settings/staff/${member.id}`);
-    await page.locator('#member-link').click();
+    await sendLink(page, requests, member);
     await expect(page.locator('#member-notice')).toHaveText('Sent Ben Look a link to set a new password. It works once, for 24 hours.');
-    await page.locator('#member-link').click();
-    await expect(page.locator('#member-notice')).toBeVisible();
+    await sendLink(page, requests, member);
     const [older, newer] = await mailedLinks(member.email);
     expect(older.subject).toMatch(/^Set a new password for your .+ account$/);
     expect(older.text).toContain('your old password works until you set a new one');
@@ -58,8 +70,7 @@ test('a link sets a password once: refused a second time, when a newer one repla
     await expect(theirs.locator('#password-link-altered')).toContainText('This link was altered');
 
     // A link past its 24 hours by the database's clock.
-    await page.locator('#member-link').click();
-    await expect(page.locator('#member-notice')).toBeVisible();
+    await sendLink(page, requests, member);
     const links = await mailedLinks(member.email);
     const expired = links[links.length - 1];
     sql(`UPDATE password_links SET created_at = now() - interval '25 hours' WHERE user_id = ${member.id} AND NOT used`);
