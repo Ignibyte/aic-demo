@@ -20,10 +20,12 @@ declare(strict_types=1);
  * (`AccountRepository`, `StaffAccount`, `AccountWrite`) and the roles in order
  * (`Roles`). It exports the plugin type through which settings names the
  * dealership on the staff pages, and the reader those pages use
- * (`DealershipNames`, `StaffDealership`, #23). The build reads it; nothing reads it at run time.
+ * (`DealershipNames`, `StaffDealership`, #23). Passwords hash through AIC's
+ * `DatabasePasswordHasher` (#52): pgcrypto's bcrypt on Postgres, PBKDF2 in PHP
+ * on SQLite. The build reads it; nothing reads it at run time.
  */
 
-use AIC\Auth\Application\PgcryptoPasswordHasher;
+use AIC\Auth\Application\DatabasePasswordHasher;
 use AIC\Auth\Application\RequireAuthenticationMiddleware;
 use AIC\Auth\Contracts\PasswordHasher;
 use AIC\Auth\Contracts\UserProvider;
@@ -65,7 +67,7 @@ return (new ModuleManifest('staff'))
     ->route(RouteMethod::Post, '/sign-in', SignInPost::class)
     ->route(RouteMethod::Post, '/sign-out', SignOutPost::class)
     ->binding(UserProvider::class, StaffRepository::class)
-    ->binding(PasswordHasher::class, PgcryptoPasswordHasher::class)
+    ->binding(PasswordHasher::class, DatabasePasswordHasher::class)
     ->middleware(StaffStanding::class, MiddlewarePosition::AfterSession)
     ->middleware(RequireAuthenticationMiddleware::class, MiddlewarePosition::AfterSession)
     ->protectedPrefix('/app')

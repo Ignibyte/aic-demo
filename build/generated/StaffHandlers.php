@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Auth\Application\Authenticator;
-use AIC\Auth\Application\PgcryptoPasswordHasher;
+use AIC\Auth\Application\DatabasePasswordHasher;
 use AIC\Container\Exception\ContainerException;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
@@ -45,8 +45,8 @@ final readonly class StaffHandlers
         $entityStore = new EntityStore($this->handlerContext->database());
         $staffDealership = new StaffDealership($entityStore, $this->handlerContext->tagged(DealershipNames::class));
         $staffRepository = new StaffRepository($entityStore);
-        $pgcryptoPasswordHasher = new PgcryptoPasswordHasher($this->handlerContext->database());
-        $authenticator = new Authenticator($staffRepository, $pgcryptoPasswordHasher);
+        $databasePasswordHasher = new DatabasePasswordHasher($this->handlerContext->database());
+        $authenticator = new Authenticator($staffRepository, $databasePasswordHasher);
 
         return [
             SignInPage::class => $this->handlerContext->page(new SignInPage($signInForm, $staffDealership)),

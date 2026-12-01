@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Auth\Application\Authenticator;
-use AIC\Auth\Application\PgcryptoPasswordHasher;
+use AIC\Auth\Application\DatabasePasswordHasher;
 use AIC\Auth\Application\RequireAuthenticationMiddleware;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
@@ -38,8 +38,8 @@ final readonly class StaffMiddleware
     {
         $entityStore = new EntityStore($this->handlerContext->database());
         $staffRepository = new StaffRepository($entityStore);
-        $pgcryptoPasswordHasher = new PgcryptoPasswordHasher($this->handlerContext->database());
-        $authenticator = new Authenticator($staffRepository, $pgcryptoPasswordHasher);
+        $databasePasswordHasher = new DatabasePasswordHasher($this->handlerContext->database());
+        $authenticator = new Authenticator($staffRepository, $databasePasswordHasher);
         $accessRules = new AccessRules($this->handlerContext->roots()->protectedPrefixes());
 
         return [

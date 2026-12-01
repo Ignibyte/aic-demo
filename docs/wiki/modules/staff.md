@@ -51,7 +51,7 @@ none
 | Interface | Class |
 | --- | --- |
 | `AIC\Auth\Contracts\UserProvider` | `App\Staff\Repository\StaffRepository` |
-| `AIC\Auth\Contracts\PasswordHasher` | `AIC\Auth\Application\PgcryptoPasswordHasher` |
+| `AIC\Auth\Contracts\PasswordHasher` | `AIC\Auth\Application\DatabasePasswordHasher` |
 
 ## Middleware
 

@@ -56,6 +56,34 @@ for seed in staff inventory customers sales; do ddev exec bin/aic "$seed:seed"; 
 
 Then open the URL `ddev start` printed and sign in at `/sign-in`.
 
+### On SQLite, without DDEV
+
+The quickest way to try Lotline needs no Docker and no Postgres, only PHP 8.5 with the
+`pdo_pgsql`, `pdo_sqlite`, `curl` and `openssl` extensions (AIC requires all four) and
+Composer:
+
+```bash
+git clone https://github.com/Ignibyte/aic-demo.git lotline
+cd lotline
+composer install
+export AIC_DB=sqlite
+export AIC_APP_SECRET=$(openssl rand -hex 32)
+export LOTLINE_ADMIN_EMAIL=admin@example.test
+export LOTLINE_ADMIN_NAME='Ada Admin'
+export LOTLINE_ADMIN_PASSWORD=choose-a-password
+export LOTLINE_STAFF_PASSWORD=choose-another
+bin/aic migrate
+for seed in staff inventory customers sales; do bin/aic "$seed:seed"; done
+php -S 127.0.0.1:8080 public/index.php
+```
+
+Open `http://127.0.0.1:8080/sign-in` and sign in as the admin. The database is the file
+`var/aic.sqlite` unless `AIC_DB_PATH` names another; delete it and rerun `bin/aic migrate` and
+the seeds to start again. With the same settings exported, `composer run native:serve` serves the
+compiled site on the same file (see below). The profiler needs Postgres, so leave `AIC_PROFILER`
+unset here. Postgres stays the database for production and for DDEV: with no `AIC_DB` set,
+everything reads the `PG*` settings as before.
+
 ### For a coding agent
 
 If you are an agent asked to install or run Lotline, follow this and nothing else:
