@@ -22,17 +22,24 @@ use function str_contains;
 
 /**
  * `bin/aic user:remove {login}`: deletes the member of staff who signs in with that login, with their password links (by
- * the links' cascade) and then their kept notifications (#22). A member a sale, a hold or a lead names stays: the
- * database refuses the delete (SQLSTATE 23503), and the command says to deactivate them in the settings instead.
+ * the links' cascade) and then their kept notifications (#22). A member a sale names stays: the sale's foreign key
+ * refuses the delete (SQLSTATE 23503 on Postgres, 23000 on SQLite, #52), and the command says to deactivate them in
+ * the settings instead.
  * gate:23 runs it at the end of each pass, so each pass adds its own newcomer afresh and leaves none behind. Exit 1 for
  * no such member or one kept, 2 with its usage for anything but one argument.
  */
 final readonly class UserRemove implements Command
 {
     /**
-     * The SQLSTATE of a delete a foreign key refuses.
+     * The SQLSTATE of a delete a foreign key refuses on Postgres.
      */
     private const string REFERENCED = 'SQLSTATE 23503';
+
+    /**
+     * The SQLSTATE of a delete a constraint refuses on SQLite. A delete from `users` meets no unique key, check or
+     * guard, so there it is a foreign key (#52).
+     */
+    private const string REFERENCED_SQLITE = 'SQLSTATE 23000';
 
     /**
      * @param AccountRepository $accountRepository Finds the member.
@@ -95,7 +102,9 @@ final readonly class UserRemove implements Command
         try {
             $this->staffRepository->remove($staffAccount->id);
         } catch (QueryException $queryException) {
-            if (!str_contains($queryException->getMessage(), self::REFERENCED)) {
+            $message = $queryException->getMessage();
+
+            if (!str_contains($message, self::REFERENCED) && !str_contains($message, self::REFERENCED_SQLITE)) {
                 throw $queryException;
             }
 

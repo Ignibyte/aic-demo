@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Auth\Application\PgcryptoPasswordHasher;
+use AIC\Auth\Application\DatabasePasswordHasher;
 use AIC\Clock\Application\ClockDates;
 use AIC\Clock\Application\SystemClock;
 use AIC\Container\Exception\ContainerException;
@@ -72,7 +72,7 @@ final readonly class SettingsHandlerServices
     public function memberServices(): MemberServices
     {
         return new MemberServices(
-            new PgcryptoPasswordHasher($this->handlerContext->database()),
+            new DatabasePasswordHasher($this->handlerContext->database()),
             $this->handlerContext->documents(),
             $this->handlerContext->envelopeCodec(),
             new EntityStore($this->handlerContext->database()),

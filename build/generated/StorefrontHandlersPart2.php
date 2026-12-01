@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Auth\Application\PgcryptoPasswordHasher;
+use AIC\Auth\Application\DatabasePasswordHasher;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
 use AIC\Queue\Application\PostgresQueue;
@@ -36,11 +36,11 @@ final readonly class StorefrontHandlersPart2
     public function byId(): array
     {
         $storefrontHandlerServicesPart2 = new StorefrontHandlerServicesPart2($this->handlerContext);
-        $pgcryptoPasswordHasher = new PgcryptoPasswordHasher($this->handlerContext->database());
+        $databasePasswordHasher = new DatabasePasswordHasher($this->handlerContext->database());
         $entityStore = new EntityStore($this->handlerContext->database());
         $postgresQueue = new PostgresQueue($this->handlerContext->database());
         $memberServices = new MemberServices(
-            $pgcryptoPasswordHasher,
+            $databasePasswordHasher,
             $this->handlerContext->documents(),
             $this->handlerContext->envelopeCodec(),
             $entityStore,

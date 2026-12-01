@@ -93,6 +93,9 @@ use AIC\Controller\Domain\SocketClose;
 use AIC\Controller\Domain\SocketReply;
 use AIC\Controller\Domain\XmlResponse;
 use AIC\Database\Contracts\Database;
+use AIC\Database\Contracts\DecimalSql;
+use AIC\Database\Contracts\SqlDialect;
+use AIC\Database\Contracts\TimeSql;
 use AIC\Entity\Application\EntityQuery;
 use AIC\Http\Contracts\PublicAssets;
 use AIC\HttpClient\Contracts\OutboundObserver;
@@ -117,6 +120,7 @@ use AIC\Schema\Contracts\Schema;
 use AIC\Schema\Contracts\TableAlteration;
 use AIC\Schema\Contracts\TableBuilder;
 use AIC\Schema\Contracts\TableConstraints;
+use AIC\Schema\Contracts\TypeNames;
 use AIC\Session\Contracts\Session;
 use AIC\Session\Contracts\SessionStore;
 use App\Site\Entity\CoverageRow;
@@ -135,6 +139,7 @@ $mcp = 'Lotline offers agents no MCP tools, resources or prompts.';
 $upstream = 'Lotline calls no upstream API.';
 $defaults = 'No Lotline column defaults to the time the transaction began or to a JSON document.';
 $expressions = 'No Lotline migration declares a check, a partial index or a generated column, so none builds an expression.';
+$dialect = $frameworkOnly . 'its Postgres and SQLite dialects, which the entity layer and the migrations ask (#52).';
 $related = "Lotline's lists count and sum with totals() and join with with(); none shows a related row's count, sum or presence.";
 return new CoverageRows([
     CoverageRow::reasoned('contracts', Policy::class, $roles),
@@ -215,6 +220,9 @@ return new CoverageRows([
         Database::class,
         'gate:9 keeps modules off it; Lotline reads and writes through entity queries.',
     ),
+    CoverageRow::reasoned('contracts', DecimalSql::class, $dialect),
+    CoverageRow::reasoned('contracts', SqlDialect::class, $dialect),
+    CoverageRow::reasoned('contracts', TimeSql::class, $dialect),
     CoverageRow::reasoned(
         'contracts',
         OutboundObserver::class,
@@ -253,6 +261,7 @@ return new CoverageRows([
     CoverageRow::shown('contracts', TableAlteration::class, '/app/leads', 'leads-board.spec.ts'),
     CoverageRow::shown('contracts', TableBuilder::class, '/app/inventory', 'inventory-filter.spec.ts'),
     CoverageRow::shown('contracts', TableConstraints::class, '/app/customers', 'customer-duplicate-email.spec.ts'),
+    CoverageRow::reasoned('contracts', TypeNames::class, $dialect),
     CoverageRow::shown('contracts', Session::class, '/chat', 'chat-start.spec.ts'),
     CoverageRow::reasoned('contracts', SessionStore::class, "AIC's Postgres session store keeps Lotline's sessions."),
 
@@ -444,6 +453,7 @@ return new CoverageRows([
         TableConstraints::class . '::uniqueWithNulls',
         'No Lotline unique key has a nullable column.',
     ),
+    CoverageRow::reasoned('schema', TypeNames::class . '::name', $dialect),
 
     CoverageRow::shown('query', EntityQuery::class . '::changes', '/app/chats', 'chat-live.spec.ts'),
     CoverageRow::shown('query', EntityQuery::class . '::first', '/app/customers', 'customer-edit.spec.ts'),
