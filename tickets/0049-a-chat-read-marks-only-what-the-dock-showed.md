@@ -2,10 +2,10 @@
 number: 49
 title: "A chat read marks only what the dock showed"
 type: bug
-status: open
+status: closed
 created: 2026-11-30T20:00:00Z
-updated: 2026-11-30T20:00:00Z
-phase: "plan"
+updated: 2026-12-01T01:32:27Z
+phase: "docs"
 ---
 
 `ChatMarks::read()` marks the visitor seen up to the chat's newest seq (`$chat->lastSeq`) at the

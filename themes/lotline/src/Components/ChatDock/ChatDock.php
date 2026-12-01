@@ -12,8 +12,10 @@ use AIC\Component\Domain\KeyedComponent;
  * The visitor's open chat (#32), from chat-dock.phtml: a `<details id="chat-dock" data-permanent>` at the bottom left
  * of every storefront page, keyed and anchored `chat`, so a Tessera visit keeps it as the same node, its stream
  * connection, its open state and its box with it. It opens the visitor's stream and holds the `chatUnread` and
- * `chatTyping` signals the stream patches; its summary names the car and shows the unread count; opening it, and a
- * message landing while it is open, post the read. Inside: the log, the typing line, the send form and "End chat".
+ * `chatTyping` signals the stream patches, and `chatShown`, the newest seq in its log, which each line raises as it
+ * mounts; its summary names the car and shows the unread count. Opening it, and `chatShown` rising while it is open,
+ * post the read, which carries the signals, so it marks only what the dock showed (#49). Inside: the log, the typing
+ * line, the send form and "End chat".
  */
 final readonly class ChatDock implements Component
 {
