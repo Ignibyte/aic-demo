@@ -1,4 +1,4 @@
-import { expect, test, type Request, type Route } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { collectFormErrors, pathOf } from './support/forms';
 import { literal, sql } from './support/inventory';
 import { EVENTS, carFor, chatsOf, dock, insertMember, lines, readStream, removeChatLooks, startChat } from './support/chat';
@@ -18,35 +18,16 @@ function reply(chatId: number, memberId: string, text: string): void {
 test('a fresh read sends the thread then the signals; a resumed one only later messages; a dropped connection loses none', async ({ page }) => {
     test.setTimeout(90_000);
     const errors = collectFormErrors(page);
-    // Each read the dock posts and has not had answered. A read marks the visitor seen up to the chat's newest seq when
-    // the server handles it, so one still in flight at the reply would mark "Two" seen.
-    const reads = new Set<Request>();
-    page.on('request', (request) => {
-        if (pathOf(request.url()) === '/chat/read') {
-            reads.add(request);
-        }
-    });
-    page.on('requestfinished', (request) => reads.delete(request));
-    page.on('requestfailed', (request) => reads.delete(request));
     const ann = insertMember('Resume Ann');
     const car = carFor(ann);
     await startChat(page, car, { name: 'Chat Look Resume', email: '', message: 'One' });
     const [chat] = chatsOf('Chat Look Resume');
 
     // The open dock posts the visitor's read when its own stream brings a message, so it would see "Two" whenever it
-    // got there before the reads below. Closed, it posts nothing new, but a read it posted while open can still wait in
-    // Tessera's queue and go out after the reply. Until the dock opens again, the look answers each later read as the
-    // app does (204, no body) and keeps it from the server, and it waits for any read already sent, so the seen mark
-    // stays at 1.
-    const isRead = (url: URL): boolean => url.pathname === '/chat/read';
-    const keepRead = async (route: Route): Promise<void> => {
-        await route.fulfill({ status: 204, contentType: 'text/plain; charset=utf-8', body: '' });
-    };
+    // got there before the reads below. Closed, it posts nothing, and the seen mark stays at 1.
     await expect(dock(page)).toHaveAttribute('open', '');
-    await page.route(isRead, keepRead);
     await page.locator('#chat-dock-summary').click();
     await expect(dock(page)).not.toHaveAttribute('open');
-    await expect.poll(() => reads.size).toBe(0);
     reply(chat.id, ann.id, 'Two');
 
     // Fresh: the whole thread as the log's inner markup, its id the newest seq, then the signals with no id.
@@ -74,9 +55,7 @@ test('a fresh read sends the thread then the signals; a resumed one only later m
     expect(newest.every((event) => event.event === 'tessera-patch-signals' && event.target === '@chat')).toBe(true);
 
     // The page's own connection drops while Ann sends two messages; Tessera reconnects with its last id, and each
-    // lands once, in order. The dock is open again for it, as a visitor reading the chat has it, and its reads go to
-    // the server again.
-    await page.unroute(isRead, keepRead);
+    // lands once, in order. The dock is open again for it, as a visitor reading the chat has it.
     await page.locator('#chat-dock-summary').click();
     await expect(dock(page)).toHaveAttribute('open', '');
     await expect(lines(page)).toHaveText(['One', 'Two'], { timeout: 10_000 });

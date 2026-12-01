@@ -10,7 +10,7 @@ The visitor's pages need the store's frame, which is storefront's, and every sto
 |---|---|---|
 | `GET /chat/events` | `ChatEvents` | The visitor's stream, below. |
 | `POST /chat/typing` | `ChatTypingPost` | 204; marks the visitor typing when a chat is open. |
-| `POST /chat/read` | `ChatReadPost` | 204; marks the visitor's chat read when one is open. |
+| `POST /chat/read` | `ChatReadPost` | 204; marks the visitor's open chat read up to the `chatShown` seq its signals carry. |
 | `GET /app/chats` | `ChatListPage` | The chats the member sees, open first, then by their newest message; 204 for its poll while nothing changed. |
 | `GET /app/chats/{id}` | `ChatViewPage` | The conversation, marked seen; 404 for no chat, 403 for one that went to another salesperson. |
 | `POST /app/chats/{id}/messages` | `ChatReplyPost` | 303 to the chat, or its fragments with the `chatSent` patch for Tessera; 422, 409, 404 or 403. |
@@ -30,7 +30,7 @@ Visitors have no account. `ChatVisitors` keeps `chat.visitor` in the session, an
 
 ## The dock
 
-`ChatDesk::dock()` gives `StorePages` what goes after the footer in `colophon`, keyed and anchored `chat`: the open chat's `ChatDock`, a details element with the id `chat-dock` and `data-permanent`, carrying the stream and the `chatUnread` and `chatTyping` signals, on every store page; else, on a car's page, `ChatStart`, a details element with the id `chat-start` and the start form, not permanent, so the start's answer brings the open dock in its place; else nothing. Opening the dock, and a message landing while it is open (`tessera:patched`), post the read. Inside: the log (`ChatLog`, keyed `messages` and anchored `chat-messages`, a `role="log"` box holding the `ChatThread`), the typing line, the send form and "End chat".
+`ChatDesk::dock()` gives `StorePages` what goes after the footer in `colophon`, keyed and anchored `chat`: the open chat's `ChatDock`, a details element with the id `chat-dock` and `data-permanent`, carrying the stream and the `chatUnread`, `chatTyping` and `chatShown` signals, on every store page; else, on a car's page, `ChatStart`, a details element with the id `chat-start` and the start form, not permanent, so the start's answer brings the open dock in its place; else nothing. Each of the visitor's lines raises `chatShown` to its seq when it mounts (`data-init`), so the signal is the newest seq the dock shows. Opening the dock (`toggle`), and `chatShown` rising while it is open (`data-effect`), post the read, and Tessera sends the dock's signals with it in `Tessera-Signals`. `ChatMarks::read()` marks the visitor seen up to that `chatShown`, held to the chat's `last_seq`, and never lowers a higher mark; a read with no `chatShown` writes nothing (#49). Tessera can hold a read in its queue behind another write, so a read that marked up to the chat's newest seq when it landed could mark a reply the dock never showed. Inside: the log (`ChatLog`, keyed `messages` and anchored `chat-messages`, a `role="log"` box holding the `ChatThread`), the typing line, the send form and "End chat".
 
 ## Sending
 

@@ -14,9 +14,10 @@ use Override;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * POST /chat/read (#32): the visitor has read the chat, so its unread count goes to 0 at the stream's next look. The
- * dock posts it when it opens, and when a message lands while it is open. With no open chat it writes nothing; it
- * always answers 204.
+ * POST /chat/read (#32): the visitor has read the chat up to the newest message the dock showed, the seq its
+ * `chatShown` signal carries (#49), so the stream's next look counts only later messages unread. The dock posts it when
+ * it opens, and when a message lands while it is open. With no open chat, or no seq, it writes nothing; it always
+ * answers 204.
  */
 final readonly class ChatReadPost implements Page
 {

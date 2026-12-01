@@ -12,10 +12,16 @@ use LogicException;
 use Psr\Http\Message\ServerRequestInterface;
 use UnexpectedValueException;
 
+use function array_key_exists;
+use function is_array;
+use function is_int;
+use function json_decode;
+use function min;
+
 /**
  * The chat's marks (#32): the member's typing, for a chat they may see that is open; and the visitor's typing, which
- * the member's stream shows for five seconds, and read, which takes the dock's unread count to 0, each for the open
- * chat the session's envelope names. A mark with no chat to go on writes nothing.
+ * the member's stream shows for five seconds, and read, which marks the visitor seen up to the newest message the dock
+ * showed (#49), each for the open chat the session's envelope names. A mark with no chat to go on writes nothing.
  */
 final readonly class ChatMarks
 {
@@ -67,20 +73,49 @@ final readonly class ChatMarks
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The visitor's read post, with its session.
+     * Marks the visitor seen up to the seq the dock's `chatShown` signal names, held to the chat's newest; a mark
+     * already higher stays as it is. Tessera can hold a read in its queue behind another write, so the read says what
+     * the dock showed when it was sent, never what the chat holds when it lands (#49). A read that names no seq writes
+     * nothing.
+     *
+     * @param ServerRequestInterface $serverRequest The visitor's read post, with its session and the dock's signals.
      *
      * @throws QueryException When the chat cannot be read or written.
      * @throws LogicException When the request carries no session, or a type is malformed.
      */
     public function read(ServerRequestInterface $serverRequest): void
     {
+        $shown = $this->shown($serverRequest);
+
+        if ($shown < 1) {
+            return;
+        }
+
         $chat = $this->openChat($serverRequest);
 
         if (!$chat instanceof Chat) {
             return;
         }
 
-        $this->chatRepository->see($chat->id, ChatSide::Visitor, $chat->lastSeq);
+        $this->chatRepository->see($chat->id, ChatSide::Visitor, min($shown, $chat->lastSeq));
+    }
+
+    /**
+     * @param ServerRequestInterface $serverRequest A Tessera action, whose `Tessera-Signals` header carries the
+     *                                              signals of its element's scopes as one JSON object.
+     *
+     * @return int The `chatShown` signal: the seq of the newest message the dock showed; 0 when there is none, or it
+     *             is not an integer.
+     */
+    private function shown(ServerRequestInterface $serverRequest): int
+    {
+        $signals = json_decode($serverRequest->getHeaderLine('Tessera-Signals'), true);
+
+        if (!is_array($signals) || !array_key_exists('chatShown', $signals) || !is_int($signals['chatShown'])) {
+            return 0;
+        }
+
+        return $signals['chatShown'];
     }
 
     /**

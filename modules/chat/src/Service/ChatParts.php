@@ -55,7 +55,11 @@ final readonly class ChatParts
             ? 'You'
             : $chatMessage->author;
 
-        return new ChatLine($author, $chatMessage->body, $chatMessage->time, $mine);
+        $shown = $chatSide === ChatSide::Visitor
+            ? $chatMessage->seq
+            : 0;
+
+        return new ChatLine($author, $chatMessage->body, $chatMessage->time, $mine, $shown);
     }
 
     /**
