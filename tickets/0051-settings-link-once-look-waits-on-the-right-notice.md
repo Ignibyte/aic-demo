@@ -2,10 +2,10 @@
 number: 51
 title: "The settings-link-once look waits for the second link's own notice"
 type: bug
-status: open
+status: closed
 created: 2026-11-30T23:30:00Z
-updated: 2026-11-30T23:30:00Z
-phase: "plan"
+updated: 2026-12-01T00:14:06Z
+phase: "docs"
 ---
 
 Ticket 50's run saw gate:23's kept `settings-link-once.spec.ts` fail once at complete and pass on the
