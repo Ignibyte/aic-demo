@@ -11,7 +11,6 @@ use AIC\Entity\Domain\Comparison;
 use App\Customers\Entity\Customer;
 use App\Customers\Entity\CustomerDetails;
 use App\Customers\Entity\CustomerTable;
-use App\Customers\Service\CustomerRows;
 use InvalidArgumentException;
 
 /**
@@ -21,14 +20,14 @@ use InvalidArgumentException;
 final readonly class CustomerRecordRepository
 {
     /**
-     * @param EntityStore   $entityStore   The entity store.
-     * @param CustomerTable $customerTable The `customers` entity type.
-     * @param CustomerRows  $customerRows  Reads a row into a customer, and details into their values.
+     * @param EntityStore           $entityStore           The entity store.
+     * @param CustomerRowRepository $customerRowRepository Reads a row into a customer, and details into their values.
+     * @param CustomerTable         $customerTable         The `customers` entity type.
      */
     public function __construct(
         private EntityStore $entityStore,
+        private CustomerRowRepository $customerRowRepository,
         private CustomerTable $customerTable = new CustomerTable(),
-        private CustomerRows $customerRows = new CustomerRows(),
     ) {
     }
 
@@ -45,7 +44,7 @@ final readonly class CustomerRecordRepository
         $row = $this->entityStore->query($this->customerTable->type())->where('id', $id)->first();
 
         return $row instanceof Row
-            ? $this->customerRows->customer($row)
+            ? $this->customerRowRepository->customer($row)
             : null;
     }
 
@@ -77,7 +76,9 @@ final readonly class CustomerRecordRepository
      */
     public function create(CustomerDetails $customerDetails): ?int
     {
-        return $this->entityStore->insertIfAbsent($this->customerTable->type(), $this->customerRows->values($customerDetails), 'email');
+        $values = $this->customerRowRepository->values($customerDetails);
+
+        return $this->entityStore->insertIfAbsent($this->customerTable->type(), $values, 'email');
     }
 
     /**
@@ -95,7 +96,7 @@ final readonly class CustomerRecordRepository
         return $this->entityStore->query($this->customerTable->type())
             ->where('id', $id)
             ->changes()
-            ->update($this->customerRows->values($customerDetails)) === 1;
+            ->update($this->customerRowRepository->values($customerDetails)) === 1;
     }
 
     /**

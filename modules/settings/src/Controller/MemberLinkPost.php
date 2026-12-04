@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Settings\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Controller\Domain\PageRedirect;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Settings\Service\MemberMoves;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,9 +22,15 @@ use Throwable;
 final readonly class MemberLinkPost implements Page
 {
     /**
-     * @param MemberMoves $memberMoves Changes a member's access.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page.
+     * @param MemberMoves    $memberMoves    Changes a member's access.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
         private MemberMoves $memberMoves,
     ) {
     }
@@ -35,6 +45,12 @@ final readonly class MemberLinkPost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->memberMoves->link($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $session = $this->requestSession->read($serverRequest);
+        $pageOutcome = $this->memberMoves->link($inputValues, $session);
+
+        return $pageOutcome->path === ''
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            : new PageRedirect($pageOutcome->path);
     }
 }

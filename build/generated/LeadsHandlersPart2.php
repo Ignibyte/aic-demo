@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Leads\Controller\LeadListPage;
-use App\Leads\Service\LeadList;
-use App\Staff\Service\StaffPages;
+use AIC\Session\Application\RequestSession;
+use App\Leads\Controller\LeadAssignPost;
+use App\Leads\Controller\LeadClosePost;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -33,11 +35,22 @@ final readonly class LeadsHandlersPart2
     public function byId(): array
     {
         $leadsHandlerServices = new LeadsHandlerServices($this->handlerContext);
-        $leadList = new LeadList($leadsHandlerServices->leadRepository(), $leadsHandlerServices->sellerRepository());
+        $requestInputs = new RequestInputs();
+        $requestSession = new RequestSession();
 
         return [
-            LeadListPage::class => $this->handlerContext->page(
-                new LeadListPage(new StaffPages($this->handlerContext->documents()), $leadList, $leadsHandlerServices->leadBoard()),
+            LeadAssignPost::class => $this->handlerContext->page(
+                new LeadAssignPost(
+                    $requestInputs,
+                    new FormTokens(),
+                    $requestSession,
+                    $this->handlerContext->documents(),
+                    $leadsHandlerServices->leadMoves(),
+                ),
+                'signed-in',
+            ),
+            LeadClosePost::class => $this->handlerContext->page(
+                new LeadClosePost($requestInputs, $requestSession, $this->handlerContext->documents(), $leadsHandlerServices->stageMoves()),
                 'signed-in',
             ),
         ];

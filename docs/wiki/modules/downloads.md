@@ -74,15 +74,17 @@ none
 ### Framework systems
 
 - [AIC\Controller](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
-- [AIC\Entity](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
+- [AIC\Http](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Module](../../../vendor/ignibyte/aic-framework/docs/systems.md#2-wiring-and-modules)
 - [AIC\Routing](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
+- [AIC\Session](../../../vendor/ignibyte/aic-framework/docs/systems.md#8-form-security)
+- [AIC\Storage](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 
 ### Other modules
 
 | Module | Classes it uses |
 | --- | --- |
-| [inventory](inventory.md) | `App\Inventory\Entity\Vehicle`, `App\Inventory\Service\VehicleRecords` |
+| [inventory](inventory.md) | `App\Inventory\Entity\Vehicle`, `App\Inventory\Repository\VehicleRecordRepository`, `App\Inventory\Service\VehicleRecords` |
 | [photos](photos.md) | `App\Photos\Service\PhotoBundles` |
 | [staff](staff.md) | `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffSession` |
 

@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Settings\Form;
 
-use AIC\Form\Application\PostedFields;
+use AIC\Http\Domain\InputValues;
 use App\Finance\Service\Payments;
 use App\Settings\Entity\DealershipProfile;
 use App\Settings\Entity\OpeningHours;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function array_filter;
 use function mb_strlen;
@@ -49,31 +48,23 @@ final readonly class ProfileChecks
     private const int MAX_APR = 3_000;
 
     /**
-     * @param PostedFields $postedFields Reads the posted fields.
-     */
-    public function __construct(
-        private PostedFields $postedFields = new PostedFields(),
-    ) {
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest A posted profile form.
+     * @param InputValues $inputValues A posted profile form, as values.
      *
      * @return ProfileEntry What it sent: each field as sent (missing or a list reads empty), the open days gathered
      *                      from the boxes `day_1` (Monday) to `day_7` (Sunday) that were ticked.
      */
-    public function posted(ServerRequestInterface $serverRequest): ProfileEntry
+    public function posted(InputValues $inputValues): ProfileEntry
     {
         $values = [];
 
         foreach (DealershipProfile::FIELDS as $field) {
-            $values[$field] = $this->postedFields->value($serverRequest, $field);
+            $values[$field] = $inputValues->posted($field);
         }
 
         $openDays = '';
 
         for ($isoDay = 1; $isoDay <= 7; $isoDay += 1) {
-            if ($this->postedFields->value($serverRequest, 'day_' . $isoDay) !== '1') {
+            if ($inputValues->posted('day_' . $isoDay) !== '1') {
                 continue;
             }
 

@@ -6,6 +6,11 @@ namespace App\Reports\Controller;
 
 use AIC\Controller\Contracts\Stream;
 use AIC\Controller\Contracts\StreamResponse;
+use AIC\Http\Application\RequestInputs;
+use AIC\Routing\Domain\RouteNotFoundException;
+use AIC\Session\Application\RequestSession;
+use AIC\Storage\Application\PrivateFiles;
+use App\Reports\Entity\ReportExport;
 use App\Reports\Service\ExportDesk;
 use LogicException;
 use Override;
@@ -20,9 +25,15 @@ use RuntimeException;
 final readonly class ReportExportStream implements Stream
 {
     /**
-     * @param ExportDesk $exportDesk The exports' flows.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PrivateFiles   $privateFiles   AIC's private files, where the exports are kept.
+     * @param ExportDesk     $exportDesk     Finds the member's export.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private RequestSession $requestSession,
+        private PrivateFiles $privateFiles,
         private ExportDesk $exportDesk,
     ) {
     }
@@ -30,7 +41,7 @@ final readonly class ReportExportStream implements Stream
     /**
      * @param ServerRequestInterface $serverRequest The request, from a signed-in member of staff, routed with the id.
      *
-     * @throws LogicException   When the request carries no session, or an entity type is malformed.
+     * @throws LogicException   When the request carries no session, or an entity type or the key is malformed.
      * @throws RuntimeException When the export cannot be read, or is not the member's to download
      *                          (`RouteNotFoundException`, which AIC answers 404).
      *
@@ -39,6 +50,13 @@ final readonly class ReportExportStream implements Stream
     #[Override]
     public function stream(ServerRequestInterface $serverRequest): StreamResponse
     {
-        return $this->exportDesk->download($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $reportExport = $this->exportDesk->download($inputValues->route('id'), $this->requestSession->read($serverRequest));
+
+        if (!$reportExport instanceof ReportExport) {
+            throw new RouteNotFoundException($inputValues->path);
+        }
+
+        return $this->privateFiles->download($reportExport->key(), ExportDesk::CSV, $reportExport->fileName(), $serverRequest);
     }
 }

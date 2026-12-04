@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Settings\Form;
 
-use AIC\Form\Application\PostedFields;
+use AIC\Http\Domain\InputValues;
 use App\Staff\Entity\StaffAccount;
 use App\Staff\Enum\Role;
 use App\Staff\Repository\AccountRepository;
 use App\Staff\Service\Roles;
 use InvalidArgumentException;
-use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 
 use function mb_strlen;
@@ -38,27 +37,25 @@ final readonly class MemberChecks
 
     /**
      * @param AccountRepository $accountRepository Knows which emails are taken.
-     * @param PostedFields      $postedFields      Reads the posted fields.
      * @param Roles             $roles             The roles.
      */
     public function __construct(
         private AccountRepository $accountRepository,
-        private PostedFields $postedFields = new PostedFields(),
         private Roles $roles = new Roles(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted member form.
+     * @param InputValues $inputValues A posted member form, as values.
      *
      * @return MemberEntry What it sent, the email trimmed and in small letters; a missing field or a list reads empty.
      */
-    public function posted(ServerRequestInterface $serverRequest): MemberEntry
+    public function posted(InputValues $inputValues): MemberEntry
     {
         return new MemberEntry(
-            $this->postedFields->value($serverRequest, 'name'),
-            strtolower(trim($this->postedFields->value($serverRequest, 'email'))),
-            $this->postedFields->value($serverRequest, 'role'),
+            $inputValues->posted('name'),
+            strtolower(trim($inputValues->posted('email'))),
+            $inputValues->posted('role'),
         );
     }
 

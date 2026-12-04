@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Panels\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Controller\Domain\PageUnchanged;
+use AIC\Http\Application\RequestInputs;
+use AIC\Tessera\Application\TesseraRequests;
 use App\Panels\Service\PanelPages;
 use App\Panels\Service\VehicleActivityPanel;
+use App\Staff\Entity\PageOutcome;
 use LogicException;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -21,10 +26,16 @@ use RuntimeException;
 final readonly class VehicleActivityPage implements Page
 {
     /**
+     * @param RequestInputs        $requestInputs        Reads the request's values.
+     * @param TesseraRequests      $tesseraRequests      Reads what Tessera sent.
+     * @param PageDocuments        $pageDocuments        The theme's document around the page.
      * @param PanelPages           $panelPages           The panels' routes' flow.
      * @param VehicleActivityPanel $vehicleActivityPanel The panel.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private TesseraRequests $tesseraRequests,
+        private PageDocuments $pageDocuments,
         private PanelPages $panelPages,
         private VehicleActivityPanel $vehicleActivityPanel,
     ) {
@@ -41,6 +52,14 @@ final readonly class VehicleActivityPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->panelPages->answer($serverRequest, $this->vehicleActivityPanel);
+        $pageOutcome = $this->panelPages->answer(
+            $this->requestInputs->read($serverRequest),
+            $this->tesseraRequests->read($serverRequest),
+            $this->vehicleActivityPanel,
+        );
+
+        return $pageOutcome instanceof PageOutcome
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            : new PageUnchanged();
     }
 }

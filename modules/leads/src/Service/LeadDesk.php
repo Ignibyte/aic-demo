@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Leads\Service;
 
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
 use AIC\Queue\Application\PostgresQueue;
 use App\Inventory\Entity\ListedVehicle;
 use App\Inventory\Repository\TodayRepository;
@@ -17,7 +19,6 @@ use App\Leads\Form\LeadForms;
 use App\Leads\Repository\LeadRepository;
 use App\Settings\Service\DealershipProfiles;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
@@ -53,42 +54,44 @@ final readonly class LeadDesk
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request for the car's page, with its session.
-     * @param string                 $path          The car's public page.
+     * @param GuardFields $guardFields The visitor's CSRF token and the honeypot, which the forms carry.
+     * @param string      $path        The car's public page.
      *
-     * @throws LogicException When the request carries no session, or a key or an anchor is malformed.
+     * @throws LogicException When a key or an anchor is malformed.
      * @throws QueryException When the dealership's profile cannot be read.
      *
      * @return list<KeyedComponent> Both lead panels, blank.
      */
-    public function panels(ServerRequestInterface $serverRequest, string $path): array
+    public function panels(GuardFields $guardFields, string $path): array
     {
-        return $this->leadForms->blank($serverRequest, $path, $this->dealershipProfiles->profile()->openingHours);
+        return $this->leadForms->blank($guardFields, $path, $this->dealershipProfiles->profile()->openingHours);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted form, with its session.
-     * @param LeadKind               $leadKind      Which form was sent.
-     * @param ListedVehicle          $listedVehicle The car, in stock.
-     * @param string                 $path          Its public page.
+     * @param InputValues   $inputValues   The posted form, as values.
+     * @param GuardFields   $guardFields   The visitor's CSRF token and the honeypot, which the forms carry.
+     * @param LeadKind      $leadKind      Which form was sent.
+     * @param ListedVehicle $listedVehicle The car, in stock.
+     * @param string        $path          Its public page.
      *
-     * @throws Throwable When the leads cannot be read or written, the job cannot be queued, the request carries no
-     *                   session, or a value or a key does not fit.
+     * @throws Throwable When the leads cannot be read or written, the job cannot be queued, or a value or a key does
+     *                   not fit.
      *
      * @return LeadReply The panels and 200 when the lead was recorded; 422 with the errors when a field was refused.
      */
     public function send(
-        ServerRequestInterface $serverRequest,
+        InputValues $inputValues,
+        GuardFields $guardFields,
         LeadKind $leadKind,
         ListedVehicle $listedVehicle,
         string $path,
     ): LeadReply {
         $openingHours = $this->dealershipProfiles->profile()->openingHours;
-        $leadEntry = $this->leadEntries->posted($serverRequest);
+        $leadEntry = $this->leadEntries->posted($inputValues);
         $errors = $this->leadChecks->errors($leadKind, $leadEntry, $this->todayRepository->today(), $openingHours);
 
         if ($errors !== []) {
-            return new LeadReply($this->leadForms->answered($serverRequest, $path, $leadKind, $leadEntry, $errors, $openingHours), 422);
+            return new LeadReply($this->leadForms->answered($guardFields, $path, $leadKind, $leadEntry, $errors, $openingHours), 422);
         }
 
         $leadDetails = $this->leadChecks->details($leadKind, $leadEntry);
@@ -97,6 +100,6 @@ final readonly class LeadDesk
         $this->postgresQueue->dispatch(self::JOB, ['lead' => (string) $id], 0);
         $sent = $this->leadEntries->sent($leadDetails);
 
-        return new LeadReply($this->leadForms->answered($serverRequest, $path, $leadKind, $sent, [], $openingHours), 200);
+        return new LeadReply($this->leadForms->answered($guardFields, $path, $leadKind, $sent, [], $openingHours), 200);
     }
 }

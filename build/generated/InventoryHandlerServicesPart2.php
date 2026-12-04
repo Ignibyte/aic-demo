@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
-use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
-use App\Inventory\Contracts\VehicleSales;
+use App\Inventory\Form\VehicleChecks;
+use App\Inventory\Form\VehicleDeletes;
 use App\Inventory\Form\VehiclePhotoForms;
-use App\Inventory\Form\VehicleRowEdits;
-use App\Inventory\Form\VehicleRowForm;
-use App\Inventory\Form\VehicleRowPages;
-use App\Inventory\Form\VehicleSaves;
-use App\Inventory\Service\VehicleCards;
+use App\Inventory\Repository\VehicleRepository;
+use App\Inventory\Service\SoldVehicles;
+use App\Inventory\Service\VehicleRecords;
+use App\Photos\Service\PhotoBundles;
+use App\Photos\Service\VehiclePhotos;
 use App\Staff\Form\StaffSeals;
 
 /**
@@ -33,11 +33,27 @@ final readonly class InventoryHandlerServicesPart2
     /**
      * @throws ContainerException When a called constructor or service fails.
      *
-     * @return VehicleSaves A new one, for the part that asked.
+     * @return VehicleRecords A new one, for the part that asked.
      */
-    public function vehicleSaves(): VehicleSaves
+    public function vehicleRecords(): VehicleRecords
     {
-        return (new InventoryHandlerServices($this->handlerContext))->vehicleServices()->vehicleSaves();
+        return (new InventoryHandlerServices($this->handlerContext))->vehicleServices()->vehicleRecords();
+    }
+
+    /**
+     * @return VehiclePhotos A new one, for the part that asked.
+     */
+    public function vehiclePhotos(): VehiclePhotos
+    {
+        return (new PhotosExports())->vehiclePhotos($this->handlerContext->database(), $this->handlerContext->roots()->root());
+    }
+
+    /**
+     * @return PhotoBundles A new one, for the part that asked.
+     */
+    public function photoBundles(): PhotoBundles
+    {
+        return (new PhotosExports())->photoBundles($this->handlerContext->database(), $this->handlerContext->roots()->root());
     }
 
     /**
@@ -49,9 +65,9 @@ final readonly class InventoryHandlerServicesPart2
     {
         return new VehiclePhotoForms(
             new StaffSeals($this->handlerContext->envelopeCodec()),
-            (new InventoryHandlerServices($this->handlerContext))->vehiclePhotos(),
+            $this->vehiclePhotos(),
             (new InventoryHandlerServices($this->handlerContext))->vehicleServices(),
-            (new InventoryHandlerServices($this->handlerContext))->photoBundles(),
+            $this->photoBundles(),
             (new InventoryHandlerServices($this->handlerContext))->brochures(),
         );
     }
@@ -59,27 +75,43 @@ final readonly class InventoryHandlerServicesPart2
     /**
      * @throws ContainerException When a called constructor or service fails.
      *
-     * @return VehicleRowEdits A new one, for the part that asked.
+     * @return SoldVehicles A new one, for the part that asked.
      */
-    public function vehicleRowEdits(): VehicleRowEdits
+    public function soldVehicles(): SoldVehicles
     {
-        return new VehicleRowEdits(
-            new VehicleRowPages($this->handlerContext->documents()),
-            new EntityStore($this->handlerContext->database()),
-            new VehicleRowForm($this->handlerContext->envelopeCodec()),
+        return (new InventoryHandlerServices($this->handlerContext))->vehicleServices()->soldVehicles();
+    }
+
+    /**
+     * @throws ContainerException When a called constructor or service fails.
+     *
+     * @return VehicleDeletes A new one, for the part that asked.
+     */
+    public function vehicleDeletes(): VehicleDeletes
+    {
+        return new VehicleDeletes(
+            $this->vehicleRecords(),
             new StaffSeals($this->handlerContext->envelopeCodec()),
-            $this->handlerContext->tagged(VehicleSales::class),
-            (new InventoryHandlerServices($this->handlerContext))->brochures(),
+            $this->soldVehicles(),
+            $this->vehiclePhotos(),
         );
+    }
+
+    /**
+     * @return VehicleRepository A new one, for the part that asked.
+     */
+    public function vehicleRepository(): VehicleRepository
+    {
+        return (new InventoryExports())->vehicleRepository($this->handlerContext->database());
     }
 
     /**
      * @throws ContainerException When a called constructor or service fails.
      *
-     * @return VehicleCards A new one, for the part that asked.
+     * @return VehicleChecks A new one, for the part that asked.
      */
-    public function vehicleCards(): VehicleCards
+    public function vehicleChecks(): VehicleChecks
     {
-        return (new InventoryHandlerServices($this->handlerContext))->vehicleServices()->vehicleCards();
+        return new VehicleChecks((new InventoryHandlerServices($this->handlerContext))->vehicleRecordRepository(), $this->soldVehicles());
     }
 }

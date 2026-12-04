@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Chat\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Chat\Service\ChatInbox;
 use LogicException;
 use Override;
@@ -20,9 +24,17 @@ use UnexpectedValueException;
 final readonly class ChatViewPage implements Page
 {
     /**
-     * @param ChatInbox $chatInbox The conversation.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param FormTokens     $formTokens     Issues the form's guard fields.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page.
+     * @param ChatInbox      $chatInbox      The conversation.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
         private ChatInbox $chatInbox,
     ) {
     }
@@ -39,6 +51,12 @@ final readonly class ChatViewPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->chatInbox->view($serverRequest);
+        $pageOutcome = $this->chatInbox->view(
+            $this->requestInputs->read($serverRequest),
+            $this->requestSession->read($serverRequest),
+            $this->formTokens->guard($serverRequest),
+        );
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

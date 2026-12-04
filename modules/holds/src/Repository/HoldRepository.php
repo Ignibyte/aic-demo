@@ -6,47 +6,47 @@ namespace App\Holds\Repository;
 
 use AIC\Clock\Application\ClockDates;
 use AIC\Database\Contracts\QueryException;
-use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityQuery;
 use AIC\Entity\Application\EntityStore;
+use AIC\Entity\Application\Transactions;
 use App\Holds\Entity\Hold;
 use App\Holds\Entity\HoldDetails;
 use App\Holds\Entity\HoldTable;
-use App\Holds\Entity\HoldTrace;
 use App\Holds\Entity\HoldWrite;
 use App\Holds\Enum\HoldStatus;
-use App\Holds\Service\HoldRows;
 use App\Inventory\Enum\VehicleStatus;
 use App\Inventory\Repository\VehicleStatusRepository;
 use InvalidArgumentException;
 use Throwable;
 
 /**
- * The holds (#20), through the entity store. Placing one is one `EntityStore::transaction()` that locks the vehicle's
- * row first, as a sale does, so a hold and a sale of one vehicle cannot pass together; the vehicle's status changes
- * through inventory's `VehicleStatusRepository`. `HoldReleaseRepository` releases one on the same locks, through
- * `markReleased()`. Exported: `sales` asks whether a vehicle is held for another customer and ends
- * a hold when its vehicle is sold, both on its own transaction. The placement's closure is static and calls one public
- * method of this repository, `placeLocked()`, the shape the native compiler takes for a closure; nothing else calls it.
- * A vehicle's page lists its holds, newest first, with their version, which its leads and holds panel polls (#31).
- * Each read joins a hold to its car, its customer and who placed it, and a hold's 48 hours are held against the clock:
- * it has expired when it was made at or before `ClockDates::daysAgo(2)` (#50).
+ * The holds (#20), through the entity store. Placing one is one transaction that locks the vehicle's row first, as a
+ * sale does, so a hold and a sale of one vehicle cannot pass together; the vehicle's status changes through inventory's
+ * `VehicleStatusRepository`, and `Transactions::value()` answers the new hold's id as a `HoldWrite`.
+ * `HoldReleaseRepository` releases one on the same locks, through `markReleased()`. Exported: `sales` asks whether a
+ * vehicle is held for another customer and ends a hold when its vehicle is sold, both on its own transaction. The
+ * placement's closure is static and calls one public method of this repository, `placeLocked()`, the shape the native
+ * compiler takes for a closure; nothing else calls it. Each read joins a hold to its car, its customer and who placed
+ * it, and a hold's 48 hours are held against the clock: it has expired when it was made at or before
+ * `ClockDates::daysAgo(2)` (#50).
  */
 final readonly class HoldRepository
 {
     /**
      * @param EntityStore             $entityStore             The entity store.
+     * @param Transactions            $transactions            Runs the placement and answers what it wrote.
      * @param VehicleStatusRepository $vehicleStatusRepository Changes a vehicle's status, inventory's.
      * @param ClockDates              $clockDates              The clock a hold's 48 hours are held against.
+     * @param HoldRowRepository       $holdRowRepository       Reads a joined row into a hold.
      * @param HoldTable               $holdTable               The holds' entity type.
-     * @param HoldRows                $holdRows                Reads a joined row into a hold.
      */
     public function __construct(
         private EntityStore $entityStore,
+        private Transactions $transactions,
         private VehicleStatusRepository $vehicleStatusRepository,
         private ClockDates $clockDates,
+        private HoldRowRepository $holdRowRepository,
         private HoldTable $holdTable = new HoldTable(),
-        private HoldRows $holdRows = new HoldRows(),
     ) {
     }
 
@@ -60,14 +60,13 @@ final readonly class HoldRepository
     public function place(HoldDetails $holdDetails): ?int
     {
         $holdRepository = $this;
-        $holdWrite = new HoldWrite();
-        $this->entityStore->transaction(static function () use ($holdRepository, $holdDetails, $holdWrite): void {
-            $holdWrite->hold($holdRepository->placeLocked($holdDetails));
-        });
+        $holdWrite = $this->transactions->value(
+            static fn (): HoldWrite => new HoldWrite($holdRepository->placeLocked($holdDetails)),
+        );
 
-        return $holdWrite->written() === 0
-            ? null
-            : $holdWrite->written();
+        return $holdWrite instanceof HoldWrite && $holdWrite->id !== 0
+            ? $holdWrite->id
+            : null;
     }
 
     /**
@@ -111,8 +110,8 @@ final readonly class HoldRepository
     {
         $row = $this->joined()->where('id', $id)->first();
 
-        return $row instanceof Row
-            ? $this->holdRows->hold($row)
+        return $row !== null
+            ? $this->holdRowRepository->hold($row)
             : null;
     }
 
@@ -172,7 +171,7 @@ final readonly class HoldRepository
     {
         $row = $this->activeFor($vehicleId)->first();
 
-        return $row instanceof Row && $row->intOrNull('customer_id') !== $customerId;
+        return $row !== null && $row->intOrNull('customer_id') !== $customerId;
     }
 
     /**
@@ -189,57 +188,6 @@ final readonly class HoldRepository
     }
 
     /**
-     * @param string $vin   A vehicle's VIN.
-     * @param int    $limit How many to read, at least 1.
-     *
-     * @throws QueryException           When the query fails.
-     * @throws InvalidArgumentException When the entity type is malformed or the limit is below 1.
-     *
-     * @return list<HoldTrace> Its newest holds, whatever their status, at most `$limit`, newest first.
-     */
-    public function forVehicle(string $vin, int $limit): array
-    {
-        $traces = [];
-        $rows = $this->joined()
-            ->where('v.vin', $vin)
-            ->orderByDescending('id')
-            ->limit($limit)
-            ->rows();
-        $cutOff = $this->cutOff();
-
-        foreach ($rows as $row) {
-            $traces[] = $this->holdRows->trace($row, $cutOff);
-        }
-
-        return $traces;
-    }
-
-    /**
-     * @param string $vin A vehicle's VIN.
-     *
-     * @throws QueryException           When a query fails.
-     * @throws InvalidArgumentException When an entity type is malformed.
-     *
-     * @return string What its holds are now: their count, the newest `updated_at` among them and how many active ones
-     *                have passed their time, so a hold placed, released, sold or expired changes it.
-     */
-    public function version(string $vin): string
-    {
-        $entityQuery = $this->entityStore->query($this->holdTable->type())
-            ->with('vehicle_id', 'v')
-            ->where('v.vin', $vin);
-        $expired = $this->entityStore->query($this->holdTable->type())
-            ->with('vehicle_id', 'v')
-            ->where('v.vin', $vin)
-            ->where('status', HoldStatus::Active->value);
-        $expired = $this->holdRows->expired($expired, $this->cutOff());
-
-        $updated = $entityQuery->totals()->max('updated_at') ?? '';
-
-        return $entityQuery->totals()->count() . '.' . $updated . '.' . $expired->totals()->count();
-    }
-
-    /**
      * @param bool $expired Whether to keep only those whose time has passed.
      *
      * @throws QueryException           When the query fails.
@@ -250,13 +198,18 @@ final readonly class HoldRepository
     private function holds(bool $expired): array
     {
         $entityQuery = $this->joined()->where('status', HoldStatus::Active->value);
+
+        if ($expired) {
+            $this->holdRowRepository->pastTime($entityQuery, $this->clockDates->daysAgo(2));
+        }
+
         $entityQuery = $expired
-            ? $this->holdRows->expired($entityQuery, $this->cutOff())->orderBy('id')
+            ? $entityQuery->orderBy('id')
             : $entityQuery->orderByDescending('id');
         $holds = [];
 
         foreach ($entityQuery->rows() as $row) {
-            $holds[] = $this->holdRows->hold($row);
+            $holds[] = $this->holdRowRepository->hold($row);
         }
 
         return $holds;
@@ -274,16 +227,6 @@ final readonly class HoldRepository
             ->with('vehicle_id', 'v')
             ->with('customer_id', 'c', true)
             ->with('placed_by', 'u', true);
-    }
-
-    /**
-     * @throws InvalidArgumentException Never: the cut-off is two days back.
-     *
-     * @return string The instant 48 hours before now: a hold made then or before has expired.
-     */
-    private function cutOff(): string
-    {
-        return $this->clockDates->daysAgo(2);
     }
 
     /**

@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Sales\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Sales\Service\SaleCards;
+use App\Sales\Service\SaleRecords;
 use LogicException;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -19,9 +23,17 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class SalePage implements Page
 {
     /**
-     * @param SaleCards $saleCards The sale's page.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page.
+     * @param SaleRecords    $saleRecords    The route's sale.
+     * @param SaleCards      $saleCards      The sale's page.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
+        private SaleRecords $saleRecords,
         private SaleCards $saleCards,
     ) {
     }
@@ -37,6 +49,10 @@ final readonly class SalePage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->saleCards->page($serverRequest);
+        $session = $this->requestSession->read($serverRequest);
+        $sale = $this->saleRecords->find($this->requestInputs->read($serverRequest));
+        $pageOutcome = $this->saleCards->page($sale, $session);
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

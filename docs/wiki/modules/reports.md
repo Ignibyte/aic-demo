@@ -72,6 +72,7 @@ none
 
 - `App\Reports\Service\ReportServices`
 - `App\Reports\Service\ExportServices`
+- `App\Reports\Service\ScheduledReports`
 
 ## Classes
 
@@ -154,6 +155,7 @@ none
 | `App\Reports\Repository\FigureRepository` | [modules/reports/src/Repository/FigureRepository.php](../../../modules/reports/src/Repository/FigureRepository.php) |
 | `App\Reports\Repository\LeadFigureRepository` | [modules/reports/src/Repository/LeadFigureRepository.php](../../../modules/reports/src/Repository/LeadFigureRepository.php) |
 | `App\Reports\Repository\MakeFigureRepository` | [modules/reports/src/Repository/MakeFigureRepository.php](../../../modules/reports/src/Repository/MakeFigureRepository.php) |
+| `App\Reports\Repository\RangeDayRepository` | [modules/reports/src/Repository/RangeDayRepository.php](../../../modules/reports/src/Repository/RangeDayRepository.php) |
 | `App\Reports\Repository\RangeRepository` | [modules/reports/src/Repository/RangeRepository.php](../../../modules/reports/src/Repository/RangeRepository.php) |
 | `App\Reports\Repository\ReportRepository` | [modules/reports/src/Repository/ReportRepository.php](../../../modules/reports/src/Repository/ReportRepository.php) |
 | `App\Reports\Repository\SaleFigureRepository` | [modules/reports/src/Repository/SaleFigureRepository.php](../../../modules/reports/src/Repository/SaleFigureRepository.php) |
@@ -168,7 +170,6 @@ none
 | `App\Reports\Service\ExportServices` | [modules/reports/src/Service/ExportServices.php](../../../modules/reports/src/Service/ExportServices.php) |
 | `App\Reports\Service\ExportWork` | [modules/reports/src/Service/ExportWork.php](../../../modules/reports/src/Service/ExportWork.php) |
 | `App\Reports\Service\FigureTables` | [modules/reports/src/Service/FigureTables.php](../../../modules/reports/src/Service/FigureTables.php) |
-| `App\Reports\Service\RangeDays` | [modules/reports/src/Service/RangeDays.php](../../../modules/reports/src/Service/RangeDays.php) |
 | `App\Reports\Service\ReportAccess` | [modules/reports/src/Service/ReportAccess.php](../../../modules/reports/src/Service/ReportAccess.php) |
 | `App\Reports\Service\ReportCards` | [modules/reports/src/Service/ReportCards.php](../../../modules/reports/src/Service/ReportCards.php) |
 | `App\Reports\Service\ReportCharts` | [modules/reports/src/Service/ReportCharts.php](../../../modules/reports/src/Service/ReportCharts.php) |
@@ -176,6 +177,7 @@ none
 | `App\Reports\Service\ReportNotices` | [modules/reports/src/Service/ReportNotices.php](../../../modules/reports/src/Service/ReportNotices.php) |
 | `App\Reports\Service\ReportPanels` | [modules/reports/src/Service/ReportPanels.php](../../../modules/reports/src/Service/ReportPanels.php) |
 | `App\Reports\Service\ReportServices` | [modules/reports/src/Service/ReportServices.php](../../../modules/reports/src/Service/ReportServices.php) |
+| `App\Reports\Service\ScheduledReports` | [modules/reports/src/Service/ScheduledReports.php](../../../modules/reports/src/Service/ScheduledReports.php) |
 
 ## Uses
 
@@ -187,11 +189,13 @@ none
 - [AIC\Database](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Entity](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Form](../../../vendor/ignibyte/aic-framework/docs/systems.md#8-form-security)
+- [AIC\Http](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Module](../../../vendor/ignibyte/aic-framework/docs/systems.md#2-wiring-and-modules)
 - [AIC\Notification](../../../vendor/ignibyte/aic-framework/docs/systems.md#10-background-work)
 - [AIC\Queue](../../../vendor/ignibyte/aic-framework/docs/systems.md#10-background-work)
 - [AIC\Routing](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Schema](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
+- [AIC\Session](../../../vendor/ignibyte/aic-framework/docs/systems.md#8-form-security)
 - [AIC\Storage](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 
 ### Other modules
@@ -202,7 +206,7 @@ none
 | [leads](leads.md) | `App\Leads\Entity\LeadTable` |
 | [sales](sales.md) | `App\Sales\Entity\SaleTable` |
 | [settings](settings.md) | `App\Settings\Service\DealershipProfiles` |
-| [staff](staff.md) | `App\Staff\Entity\StaffMember`, `App\Staff\Entity\StaffTable`, `App\Staff\Enum\Role`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffRequests`, `App\Staff\Service\StaffSession` |
+| [staff](staff.md) | `App\Staff\Entity\PageOutcome`, `App\Staff\Entity\StaffMember`, `App\Staff\Entity\StaffTable`, `App\Staff\Enum\Role`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffSession` |
 
 ## Used by
 

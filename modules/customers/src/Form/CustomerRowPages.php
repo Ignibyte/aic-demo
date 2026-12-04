@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Customers\Form;
 
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Controller\Application\PageDocuments;
-use AIC\Controller\Domain\PageDocument;
 use App\Customers\Repository\CustomerRecordRepository;
 use App\Customers\Service\CustomerList;
 use App\Customers\Service\CustomerRecords;
 use App\Customers\Service\CustomerTable;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffPages;
 use App\Staff\Service\StaffPanels;
 use App\Theme\Components\Panel\Panel;
@@ -26,19 +25,13 @@ use LogicException;
 final readonly class CustomerRowPages
 {
     /**
-     * The staff pages' document.
-     */
-    private StaffPages $staffPages;
-
-    /**
-     * @param PageDocuments $pageDocuments The theme's documents, which the staff pages' document is built on.
+     * @param StaffPages    $staffPages    The staff pages' regions.
      * @param CustomerTable $customerTable The list's results, of one row.
      */
     public function __construct(
-        PageDocuments $pageDocuments,
+        private StaffPages $staffPages = new StaffPages(),
         private CustomerTable $customerTable = new CustomerTable(),
     ) {
-        $this->staffPages = new StaffPages($pageDocuments);
     }
 
     /**
@@ -47,9 +40,9 @@ final readonly class CustomerRowPages
      *
      * @throws LogicException When a key does not fit; or a region does not fit the theme.
      *
-     * @return PageDocument The customers page, its list's panel holding that row alone where the list puts it.
+     * @return PageOutcome The customers page, its list's panel holding that row alone where the list puts it.
      */
-    public function page(KeyedComponent $keyedComponent, int $status): PageDocument
+    public function page(KeyedComponent $keyedComponent, int $status): PageOutcome
     {
         $results = new KeyedComponent(CustomerList::RESULTS, $this->customerTable->alone($keyedComponent), '', CustomerTable::ANCHOR);
         $panel = new Panel(CustomerList::KEY, CustomerList::TITLE, CustomerList::ROW_LINE, true, [$results]);

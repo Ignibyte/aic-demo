@@ -4,23 +4,23 @@ declare(strict_types=1);
 
 namespace App\Downloads\Service;
 
-use AIC\Controller\Domain\FileDownload;
-use AIC\Entity\Application\EntityStore;
-use AIC\Routing\Domain\RouteNotFoundException;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Inventory\Entity\Vehicle;
+use App\Inventory\Repository\VehicleRecordRepository;
 use App\Inventory\Service\VehicleRecords;
 use App\Photos\Service\PhotoBundles;
 use App\Staff\Service\StaffPages;
 use App\Staff\Service\StaffPanels;
 use App\Staff\Service\StaffSession;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 
 /**
  * The photo bundle's download (#36): the route's VIN read through inventory's `VehicleRecords`, which checks it as a
- * VIN before any query, the signed-in member checked, and photos' `PhotoBundles` asked for the vehicle's ZIP. Any
- * member of staff may have it, whatever their role: it holds the photos the vehicle's page shows them.
+ * VIN before any query, the signed-in member checked, and photos' `PhotoBundles` asked for the vehicle's ZIP, whose key
+ * the controller sends from AIC's private files. Any member of staff may have it, whatever their role: it holds the
+ * photos the vehicle's page shows them.
  */
 final readonly class PhotoBundleDownloads
 {
@@ -30,39 +30,43 @@ final readonly class PhotoBundleDownloads
     private VehicleRecords $vehicleRecords;
 
     /**
-     * @param EntityStore  $entityStore  The entity store.
-     * @param StaffPages   $staffPages   The staff pages' document, which inventory's records take.
-     * @param PhotoBundles $photoBundles The vehicles' photo bundles.
-     * @param StaffSession $staffSession Who is signed in.
+     * @param VehicleRecordRepository $vehicleRecordRepository Reads a vehicle by its VIN, for inventory's records.
+     * @param PhotoBundles            $photoBundles            The vehicles' photo bundles.
+     * @param StaffSession            $staffSession            Who is signed in.
      */
     public function __construct(
-        EntityStore $entityStore,
-        StaffPages $staffPages,
+        VehicleRecordRepository $vehicleRecordRepository,
         private PhotoBundles $photoBundles,
         private StaffSession $staffSession = new StaffSession(),
     ) {
-        $this->vehicleRecords = new VehicleRecords($entityStore, new StaffPanels($staffPages, 'vehicle'));
+        $this->vehicleRecords = new VehicleRecords($vehicleRecordRepository, new StaffPanels(new StaffPages(), 'vehicle'));
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request for a vehicle's ZIP, with its session and the route's VIN.
+     * @param Session     $session     The request's session, which says who is signed in.
+     * @param InputValues $inputValues A request for a vehicle's ZIP, routed with its VIN, as values.
      *
-     * @throws LogicException   When the request carries no session, or an entity type is malformed.
-     * @throws RuntimeException When the vehicle cannot be read or its stored status is no status, or there is no member,
-     *                          no such vehicle or no bundle (`RouteNotFoundException`, which AIC answers 404).
+     * @throws LogicException   When an entity type or the bundle's key is malformed.
+     * @throws RuntimeException When the vehicle cannot be read, or the stored status or the member's kept role is not
+     *                          one.
      *
-     * @return FileDownload The ZIP, as AIC's validated, ranged download.
+     * @return string The key of the vehicle's bundle in AIC's private files; empty when no member is signed in, the
+     *                route names no vehicle, or its bundle is not written, which the controller answers 404.
      */
-    public function download(ServerRequestInterface $serverRequest): FileDownload
+    public function key(Session $session, InputValues $inputValues): string
     {
-        $vehicle = $this->staffSession->member($serverRequest) === null
+        $vehicle = $this->staffSession->member($session) === null
             ? null
-            : $this->vehicleRecords->find($serverRequest);
+            : $this->vehicleRecords->find($inputValues);
 
         if (!$vehicle instanceof Vehicle) {
-            throw new RouteNotFoundException($serverRequest->getUri()->getPath());
+            return '';
         }
 
-        return $this->photoBundles->download($serverRequest, $this->vehicleRecords->vehicleId($serverRequest), $vehicle->vin);
+        $vehicleId = $this->vehicleRecords->vehicleId($inputValues);
+
+        return $this->photoBundles->exists($vehicleId)
+            ? $this->photoBundles->key($vehicleId)
+            : '';
     }
 }

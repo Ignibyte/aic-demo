@@ -32,17 +32,17 @@ final readonly class ModuleHandlersPart2
     public function byId(): array
     {
         return array_merge(
-            (new SettingsHandlersPart2($this->handlerContext))->byId(),
-            (new LeadsHandlers($this->handlerContext))->byId(),
-            (new LeadsHandlersPart2($this->handlerContext))->byId(),
-            (new ChatHandlers($this->handlerContext))->byId(),
-            (new StorefrontHandlers($this->handlerContext))->byId(),
-            (new StorefrontHandlersPart2($this->handlerContext))->byId(),
-            (new StorefrontHandlersPart3($this->handlerContext))->byId(),
-            (new CompareHandlers($this->handlerContext))->byId(),
-            (new HoldsHandlers($this->handlerContext))->byId(),
-            (new SalesHandlers($this->handlerContext))->byId(),
-            (new SalesHandlersPart2($this->handlerContext))->byId(),
+            (new InventoryHandlersPart10($this->handlerContext))->byId(),
+            (new InventoryHandlersPart11($this->handlerContext))->byId(),
+            (new InventoryHandlersPart12($this->handlerContext))->byId(),
+            (new InventoryHandlersPart13($this->handlerContext))->byId(),
+            (new InventoryHandlersPart14($this->handlerContext))->byId(),
+            (new CustomersHandlers($this->handlerContext))->byId(),
+            (new CustomersHandlersPart2($this->handlerContext))->byId(),
+            (new CustomersHandlersPart3($this->handlerContext))->byId(),
+            (new CustomersHandlersPart4($this->handlerContext))->byId(),
+            (new CustomersHandlersPart5($this->handlerContext))->byId(),
+            (new CustomersHandlersPart6($this->handlerContext))->byId(),
             (new ModuleHandlersPart3($this->handlerContext))->byId(),
         );
     }

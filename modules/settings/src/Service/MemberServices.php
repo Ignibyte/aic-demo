@@ -5,75 +5,75 @@ declare(strict_types=1);
 namespace App\Settings\Service;
 
 use AIC\Auth\Contracts\PasswordHasher;
-use AIC\Controller\Application\PageDocuments;
-use AIC\Entity\Application\EntityStore;
 use AIC\Form\Application\EnvelopeCodec;
 use AIC\Queue\Application\PostgresQueue;
 use App\Settings\Entity\SettingsConfig;
 use App\Settings\Form\MemberChecks;
+use App\Settings\Repository\LinkRepository;
+use App\Staff\Repository\AccountRepository;
 use RuntimeException;
 
 /**
  * The settings module's member and link factory (#22): the desks a member's routes and a password link's use, built
- * from the pages `SettingsServices` makes and the links `LinkServices` makes. It takes the framework's services alone,
- * so each generated handler builds it in a few lines and makes one call per controller, inside PHPCS's 20-line method
- * and PHPMD's coupling limit. It is the one reader of config/settings.php, the site's address, which the password
+ * from the pages `SettingsServices` makes and the links `LinkServices` makes. It takes the framework's services and the
+ * repositories the desks share, which the generated wiring passes, and makes one call per controller, inside PHPCS's
+ * 20-line method and PHPMD's coupling limit. It is the one reader of config/settings.php, the site's address, which the password
  * mails' links start with and which storefront's XML feed (#37) asks for by type to write absolute URLs.
  */
 final readonly class MemberServices
 {
     /**
-     * @param PasswordHasher $passwordHasher Hashes a chosen password.
-     * @param PageDocuments  $pageDocuments  The theme's documents.
-     * @param EnvelopeCodec  $envelopeCodec  Seals and opens the envelopes and the links.
-     * @param EntityStore    $entityStore    The entity store.
-     * @param PostgresQueue  $postgresQueue  Queues a link's notification.
+     * @param PasswordHasher     $passwordHasher     Hashes a chosen password.
+     * @param EnvelopeCodec      $envelopeCodec      Seals and opens the envelopes and the links.
+     * @param PostgresQueue      $postgresQueue      Queues a link's notification.
+     * @param AccountRepository  $accountRepository  The members, staff's, their deactivation day the clock's (#50).
+     * @param LinkRepository     $linkRepository     The links, which set a member's password.
+     * @param SettingsServices   $settingsServices   The settings pages' pieces the member pages share, the
+     *                                               settings' other factory.
+     * @param DealershipProfiles $dealershipProfiles The dealership's profile, whose name signs the link mails.
      */
     public function __construct(
         private PasswordHasher $passwordHasher,
-        private PageDocuments $pageDocuments,
         private EnvelopeCodec $envelopeCodec,
-        private EntityStore $entityStore,
         private PostgresQueue $postgresQueue,
+        private AccountRepository $accountRepository,
+        private LinkRepository $linkRepository,
+        private SettingsServices $settingsServices,
+        private DealershipProfiles $dealershipProfiles,
     ) {
     }
 
     /**
      * @throws RuntimeException When config/settings.php does not return a SettingsConfig.
      *
-     * @return MemberSaves A member added and shown.
+     * @return MemberSaves A member added.
      */
     public function memberSaves(): MemberSaves
     {
-        $settingsServices = $this->settingsServices();
-        $accountRepository = $this->linkServices()->accountRepository();
+        $settingsServices = $this->settingsServices;
 
         return new MemberSaves(
-            $settingsServices->settingsAccess(),
             $settingsServices->settingsPanels(),
             $settingsServices->memberPanels(),
-            $accountRepository,
-            new MemberChecks($accountRepository),
+            $this->accountRepository,
+            new MemberChecks($this->accountRepository),
             $settingsServices->memberFields(),
             $this->linkServices()->linkMails(),
         );
     }
 
     /**
-     * @throws RuntimeException When config/settings.php does not return a SettingsConfig.
-     *
      * @return MemberEdits A member's edit form saved.
      */
     public function memberEdits(): MemberEdits
     {
-        $settingsServices = $this->settingsServices();
-        $accountRepository = $this->linkServices()->accountRepository();
+        $settingsServices = $this->settingsServices;
 
         return new MemberEdits(
             $settingsServices->settingsAccess(),
             $settingsServices->memberPanels(),
-            $accountRepository,
-            new MemberChecks($accountRepository),
+            $this->accountRepository,
+            new MemberChecks($this->accountRepository),
             $settingsServices->memberFields(),
             $settingsServices->settingsSeals(),
         );
@@ -86,28 +86,28 @@ final readonly class MemberServices
      */
     public function memberMoves(): MemberMoves
     {
-        $settingsServices = $this->settingsServices();
-        $accountRepository = $this->linkServices()->accountRepository();
-
+        $settingsServices = $this->settingsServices;
         $linkMails = $this->linkServices()->linkMails();
 
-        return new MemberMoves($settingsServices->settingsAccess(), $settingsServices->memberPanels(), $accountRepository, $linkMails);
+        $memberPanels = $settingsServices->memberPanels();
+
+        return new MemberMoves($settingsServices->settingsAccess(), $memberPanels, $this->accountRepository, $linkMails);
     }
 
     /**
-     * @throws RuntimeException When config/settings.php does not return a SettingsConfig.
-     *
      * @return PasswordDesk The page a password link lands on, and its post.
      */
     public function passwordDesk(): PasswordDesk
     {
-        $settingsServices = $this->settingsServices();
-        $settingsAccess = $settingsServices->settingsAccess();
-        $linkRepository = $this->linkServices()->linkRepository();
+        $settingsServices = $this->settingsServices;
 
-        $accountRepository = $this->linkServices()->accountRepository();
-
-        return new PasswordDesk($settingsAccess, $linkRepository, $accountRepository, $settingsServices->settingsSeals());
+        return new PasswordDesk(
+            $settingsServices->settingsAccess(),
+            $this->linkRepository,
+            $this->accountRepository,
+            $settingsServices->settingsSeals(),
+            $this->passwordHasher,
+        );
     }
 
     /**
@@ -129,28 +129,16 @@ final readonly class MemberServices
     /**
      * @throws RuntimeException When config/settings.php does not return a SettingsConfig.
      *
-     * @return SettingsServices The pages.
-     */
-    private function settingsServices(): SettingsServices
-    {
-        $accountRepository = $this->linkServices()->accountRepository();
-
-        return new SettingsServices($this->entityStore, $this->envelopeCodec, $this->pageDocuments, $accountRepository);
-    }
-
-    /**
-     * @throws RuntimeException When config/settings.php does not return a SettingsConfig.
-     *
-     * @return LinkServices The links and their mails, which start with the site's address.
+     * @return LinkServices The link mails, which start with the site's address.
      */
     private function linkServices(): LinkServices
     {
         return new LinkServices(
-            $this->entityStore,
             $this->envelopeCodec,
             $this->postgresQueue,
-            $this->passwordHasher,
             $this->settingsConfig(),
+            $this->linkRepository,
+            $this->dealershipProfiles,
         );
     }
 }

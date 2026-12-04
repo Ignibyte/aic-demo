@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Sales\Controller\SalePage;
-use App\Sales\Controller\SaleVoidPage;
-use App\Sales\Controller\SaleVoidPost;
+use AIC\Session\Application\RequestSession;
+use App\Sales\Controller\SaleCreatePost;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -35,12 +36,16 @@ final readonly class SalesHandlersPart2
         $salesHandlerServices = new SalesHandlerServices($this->handlerContext);
 
         return [
-            SalePage::class => $this->handlerContext->page(
-                new SalePage($salesHandlerServices->saleRecordServices()->saleCards()),
+            SaleCreatePost::class => $this->handlerContext->page(
+                new SaleCreatePost(
+                    new RequestInputs(),
+                    new FormTokens(),
+                    new RequestSession(),
+                    $this->handlerContext->documents(),
+                    $salesHandlerServices->saleSaves(),
+                ),
                 'signed-in',
             ),
-            SaleVoidPage::class => $this->handlerContext->page(new SaleVoidPage($salesHandlerServices->saleVoids()), 'signed-in'),
-            SaleVoidPost::class => $this->handlerContext->page(new SaleVoidPost($salesHandlerServices->saleVoids()), 'signed-in'),
         ];
     }
 }

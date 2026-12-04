@@ -8,16 +8,16 @@ use AIC\Component\Domain\Alert;
 use AIC\Component\Domain\AlertSeverity;
 use AIC\Component\Domain\Button;
 use AIC\Component\Domain\Form;
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\HiddenInput;
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Controller\Domain\PageDocument;
-use AIC\Form\Application\FormTokens;
+use AIC\Session\Contracts\Session;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffNotices;
 use App\Staff\Service\StaffPages;
 use App\Theme\Components\FormField\FormField;
 use App\Theme\Components\Panel\Panel;
-use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
+use InvalidArgumentException;
 
 /**
  * The sign-in page: the email and password, where to go after, and the error when the last attempt failed. The email
@@ -28,60 +28,58 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class SignInForm
 {
     /**
-     * @param StaffPages   $staffPages   The staff pages' document.
-     * @param FormTokens   $formTokens   Issues the visitor's guard fields.
+     * @param StaffPages   $staffPages   The staff pages' regions.
      * @param StaffNotices $staffNotices The line kept for the page.
      */
     public function __construct(
         private StaffPages $staffPages,
-        private FormTokens $formTokens = new FormTokens(),
         private StaffNotices $staffNotices = new StaffNotices(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
-     * @param string                 $email         The email to show again.
-     * @param string                 $next          Where to go after; SignInPost keeps it on the site.
-     * @param string                 $error         Why the last attempt failed; empty for none.
-     * @param int                    $status        200, or 422 after a refusal.
-     * @param string                 $dealership    The dealership's name, from its profile, for the panel's line.
+     * @param Session     $session     The visitor's session, for the line kept for the page.
+     * @param GuardFields $guardFields The form's CSRF token and honeypot.
+     * @param string      $email       The email to show again.
+     * @param string      $next        Where to go after; SignInPost keeps it on the site.
+     * @param string      $error       Why the last attempt failed; empty for none.
+     * @param int         $status      200, or 422 after a refusal.
+     * @param string      $dealership  The dealership's name, from its profile, for the panel's line.
      *
-     * @throws LogicException When a key or the status is malformed, or the request carries no session.
+     * @throws InvalidArgumentException When a key or the status is malformed.
      *
-     * @return PageDocument The page.
+     * @return PageOutcome The page.
      */
     public function page(
-        ServerRequestInterface $serverRequest,
+        Session $session,
+        GuardFields $guardFields,
         string $email,
         string $next,
         string $error,
         int $status,
         string $dealership,
-    ): PageDocument {
+    ): PageOutcome {
         $body = [];
 
-        foreach ($this->staffNotices->take($serverRequest, 'sign-in-notice') as $key => $notice) {
+        foreach ($this->staffNotices->take($session, 'sign-in-notice') as $key => $notice) {
             $body[] = new KeyedComponent($key, $notice);
         }
 
-        $body[] = new KeyedComponent('form', $this->form($serverRequest, $email, $next, $error));
+        $body[] = new KeyedComponent('form', $this->form($guardFields, $email, $next, $error));
         $panel = new Panel('sign-in', 'Staff sign in', $dealership . ' staff only.', false, $body);
 
         return $this->staffPages->page('Sign in', [new KeyedComponent('sign-in', $panel)], $status);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
-     * @param string                 $email         The email to show again.
-     * @param string                 $next          Where to go after.
-     * @param string                 $error         Why the last attempt failed; empty for none.
-     *
-     * @throws LogicException When the request carries no session.
+     * @param GuardFields $guardFields The form's CSRF token and honeypot.
+     * @param string      $email       The email to show again.
+     * @param string      $next        Where to go after.
+     * @param string      $error       Why the last attempt failed; empty for none.
      *
      * @return Form The form, the error above its fields when there is one.
      */
-    private function form(ServerRequestInterface $serverRequest, string $email, string $next, string $error): Form
+    private function form(GuardFields $guardFields, string $email, string $next, string $error): Form
     {
         $alerts = $error === ''
             ? []
@@ -94,6 +92,6 @@ final readonly class SignInForm
             new Button('Sign in', 'submit', 'sign-in-submit'),
         ];
 
-        return new Form('sign-in-form', '/sign-in', $fields, $this->formTokens->guard($serverRequest));
+        return new Form('sign-in-form', '/sign-in', $fields, $guardFields);
     }
 }

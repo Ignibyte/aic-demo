@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Holds\Service;
+namespace App\Holds\Repository;
 
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
@@ -25,7 +25,7 @@ use function trim;
  * car's title, the day it was placed and when it expires, 48 hours after, both in UTC as the view wrote them, and a
  * missing customer or member read as 0 and empty text.
  */
-final readonly class HoldRows
+final readonly class HoldRowRepository
 {
     /**
      * A hold's time from when it was placed, in seconds: 48 hours.
@@ -86,17 +86,17 @@ final readonly class HoldRows
     }
 
     /**
+     * Keeps, in the query it is handed, the holds past their time: made at or before the cut-off, the comparison the
+     * old `hold_states` view made against the database's `now()`.
+     *
      * @param EntityQuery $entityQuery Holds.
      * @param string      $cutOff      The instant 48 hours before now, as `ClockDates::daysAgo(2)` gives it.
      *
      * @throws InvalidArgumentException When the query is not over the holds.
-     *
-     * @return EntityQuery Those past their time: made at or before the cut-off, the comparison the old `hold_states`
-     *                     view made against the database's `now()`.
      */
-    public function expired(EntityQuery $entityQuery, string $cutOff): EntityQuery
+    public function pastTime(EntityQuery $entityQuery, string $cutOff): void
     {
-        return $entityQuery->where('created_at', $cutOff, Comparison::LessOrEqual);
+        $entityQuery->where('created_at', $cutOff, Comparison::LessOrEqual);
     }
 
     /**

@@ -4,19 +4,12 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Auth\Application\Authenticator;
-use AIC\Auth\Application\DatabasePasswordHasher;
 use AIC\Container\Exception\ContainerException;
-use AIC\Entity\Application\EntityStore;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Staff\Contracts\DealershipNames;
+use AIC\Session\Application\RequestSession;
 use App\Staff\Controller\SignInPage;
-use App\Staff\Controller\SignInPost;
-use App\Staff\Controller\SignOutPost;
-use App\Staff\Form\SignInForm;
-use App\Staff\Repository\StaffRepository;
-use App\Staff\Service\StaffDealership;
-use App\Staff\Service\StaffPages;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -40,20 +33,19 @@ final readonly class StaffHandlers
      */
     public function byId(): array
     {
-        $staffPages = new StaffPages($this->handlerContext->documents());
-        $signInForm = new SignInForm($staffPages);
-        $entityStore = new EntityStore($this->handlerContext->database());
-        $staffDealership = new StaffDealership($entityStore, $this->handlerContext->tagged(DealershipNames::class));
-        $staffRepository = new StaffRepository($entityStore);
-        $databasePasswordHasher = new DatabasePasswordHasher($this->handlerContext->database());
-        $authenticator = new Authenticator($staffRepository, $databasePasswordHasher);
+        $staffHandlerServices = new StaffHandlerServices($this->handlerContext);
 
         return [
-            SignInPage::class => $this->handlerContext->page(new SignInPage($signInForm, $staffDealership)),
-            SignInPost::class => $this->handlerContext->page(
-                new SignInPost($signInForm, $authenticator, $staffRepository, $staffDealership),
+            SignInPage::class => $this->handlerContext->page(
+                new SignInPage(
+                    $this->handlerContext->documents(),
+                    $staffHandlerServices->staffDealership(),
+                    new FormTokens(),
+                    new RequestSession(),
+                    new RequestInputs(),
+                    $staffHandlerServices->signInForm(),
+                ),
             ),
-            SignOutPost::class => $this->handlerContext->page(new SignOutPost($authenticator)),
         ];
     }
 }

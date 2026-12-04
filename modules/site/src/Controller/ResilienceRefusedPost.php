@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Site\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageRedirect;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use App\Site\Service\ResilienceCases;
 use App\Site\Service\ResilienceSamples;
 use App\Site\Service\ThemeSampleForms;
@@ -22,10 +25,16 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class ResilienceRefusedPost implements Page
 {
     /**
+     * @param RequestInputs     $requestInputs     Reads the request's values.
+     * @param FormTokens        $formTokens        Issues the form's guard fields.
+     * @param PageDocuments     $pageDocuments     The theme's document around the page.
      * @param ResilienceSamples $resilienceSamples The unwatched cases.
      * @param ThemeSampleForms  $themeSampleForms  Reads the posted vehicle form.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
         private ResilienceSamples $resilienceSamples,
         private ThemeSampleForms $themeSampleForms = new ThemeSampleForms(),
     ) {
@@ -42,13 +51,15 @@ final readonly class ResilienceRefusedPost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $themeEntry = $this->themeSampleForms->posted($serverRequest);
+        $themeEntry = $this->themeSampleForms->posted($this->requestInputs->read($serverRequest));
         $problems = $themeEntry->problems();
 
         if ($problems === []) {
             return new PageRedirect(ResilienceCases::REFUSED);
         }
 
-        return $this->resilienceSamples->refused($serverRequest, $themeEntry, $problems);
+        $pageOutcome = $this->resilienceSamples->refused($this->formTokens->guard($serverRequest), $themeEntry, $problems);
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

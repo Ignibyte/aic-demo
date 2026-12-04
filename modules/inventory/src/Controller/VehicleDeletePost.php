@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace App\Inventory\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Controller\Domain\PageRedirect;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
+use App\Inventory\Entity\Vehicle;
 use App\Inventory\Form\VehicleDeletes;
-use App\Inventory\Service\VehicleServices;
+use App\Inventory\Service\VehicleRecords;
 use LogicException;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -20,18 +26,21 @@ use RuntimeException;
 final readonly class VehicleDeletePost implements Page
 {
     /**
-     * The delete's pages.
-     */
-    private VehicleDeletes $vehicleDeletes;
-
-    /**
-     * @param VehicleServices $vehicleServices The vehicle's services, the delete's pages among them: taken whole, so
-     *                                         the seven vehicle routes' generated wiring fits one method (#23).
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param FormTokens     $formTokens     Issues the form's guard fields.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page.
+     * @param VehicleRecords $vehicleRecords The route's vehicle, once its envelope holds, and the 404 and 400 pages.
+     * @param VehicleDeletes $vehicleDeletes The delete's flows.
      */
     public function __construct(
-        VehicleServices $vehicleServices,
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
+        private VehicleRecords $vehicleRecords,
+        private VehicleDeletes $vehicleDeletes,
     ) {
-        $this->vehicleDeletes = $vehicleServices->vehicleDeletes();
     }
 
     /**
@@ -46,6 +55,15 @@ final readonly class VehicleDeletePost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->vehicleDeletes->delete($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $found = $this->vehicleRecords->posted($inputValues);
+        $session = $this->requestSession->read($serverRequest);
+        $pageOutcome = $found instanceof Vehicle
+            ? $this->vehicleDeletes->delete($found, $this->formTokens->guard($serverRequest), $session)
+            : $found;
+
+        return $pageOutcome->path === ''
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            : new PageRedirect($pageOutcome->path);
     }
 }

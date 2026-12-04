@@ -6,6 +6,9 @@ namespace App\Storefront\Controller;
 
 use AIC\Controller\Contracts\Stream;
 use AIC\Controller\Contracts\StreamResponse;
+use AIC\Controller\Domain\FileDownload;
+use AIC\Http\Application\RequestInputs;
+use AIC\Routing\Domain\RouteNotFoundException;
 use App\Storefront\Service\CarFinder;
 use LogicException;
 use Override;
@@ -19,9 +22,11 @@ use RuntimeException;
 final readonly class CarPhotoStream implements Stream
 {
     /**
-     * @param CarFinder $carFinder Finds the car and its photo.
+     * @param RequestInputs $requestInputs Reads the request's values.
+     * @param CarFinder     $carFinder     Finds the car and its photo.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
         private CarFinder $carFinder,
     ) {
     }
@@ -38,6 +43,14 @@ final readonly class CarPhotoStream implements Stream
     #[Override]
     public function stream(ServerRequestInterface $serverRequest): StreamResponse
     {
-        return $this->carFinder->photo($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $vehiclePhoto = $this->carFinder->photo($inputValues);
+        $path = $this->carFinder->photoPath($vehiclePhoto);
+
+        if ($path === '') {
+            throw new RouteNotFoundException($inputValues->path);
+        }
+
+        return new FileDownload($path, $vehiclePhoto->mediaType, '', $serverRequest);
     }
 }

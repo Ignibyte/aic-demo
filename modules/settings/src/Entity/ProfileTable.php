@@ -21,6 +21,11 @@ final readonly class ProfileTable
     public const string SLOT = 'main';
 
     /**
+     * The dealership's name until an admin saves a profile.
+     */
+    public const string NAME = 'Ridgeway Motors';
+
+    /**
      * @throws InvalidArgumentException When a field is malformed.
      *
      * @return EntityType The profile's one row.

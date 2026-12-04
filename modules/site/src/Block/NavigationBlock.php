@@ -8,6 +8,7 @@ use AIC\Block\Contracts\Block;
 use AIC\Block\Contracts\Placement;
 use AIC\Component\Contracts\Component;
 use AIC\Component\Domain\KeyedComponent;
+use AIC\Session\Application\RequestSession;
 use App\Staff\Entity\StaffMember;
 use App\Staff\Enum\Role;
 use App\Staff\Service\StaffSession;
@@ -38,10 +39,12 @@ final readonly class NavigationBlock implements Block
     private const string NAME = 'Lotline';
 
     /**
-     * @param StaffSession $staffSession Who is signed in.
+     * @param StaffSession   $staffSession   Who is signed in.
+     * @param RequestSession $requestSession Reads the visitor's session.
      */
     public function __construct(
         private StaffSession $staffSession = new StaffSession(),
+        private RequestSession $requestSession = new RequestSession(),
     ) {
     }
 
@@ -68,7 +71,7 @@ final readonly class NavigationBlock implements Block
     {
         $path = $serverRequest->getUri()->getPath();
         $heroicons = new Heroicons();
-        $staffMember = $this->staffSession->member($serverRequest);
+        $staffMember = $this->staffSession->member($this->requestSession->read($serverRequest));
         $home = $staffMember instanceof StaffMember
             ? '/app'
             : '/';

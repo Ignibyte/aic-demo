@@ -2,7 +2,7 @@
 
 Up to three cars for sale side by side (#33). A visitor ticks Compare on a car's tile in the list at `/cars` or on its page. A bar at the foot of every store page counts the ticks, and its Compare opens a drawer with the cars side by side, without changing the URL. With JavaScript off the same ticks are a plain GET form, and Compare loads a page of its own.
 
-The module requires `storefront` for the store's frame (`StorePages`), the slugs (`CarSlugs`) and the figures as written (`CarFigures`), which storefront exports for it. It also requires `inventory` for the cars, `photos` for their main photos, `finance` for the payment, `chat` for the dock every store page carries and `settings`, whose profile service the store frame is built from.
+The module requires `storefront` for the store's frame (`StorePages`), the slugs (`CarSlugs`) and the figures as written (`CarFigures`), which storefront exports for it. It also requires `inventory` for the cars, `photos` for their main photos, `finance` for the payment, `chat` for the dock every store page carries, `settings`, whose profile service the store frame is built from, and `staff` for `PageOutcome`, the regions, status and title `CarComparisons` answers, which `ComparePage` places in the store layout.
 
 ## The route
 
@@ -14,7 +14,7 @@ The module requires `storefront` for the store's frame (`StorePages`), the slugs
 
 Each car's column, the theme's `CompareTable` with one `ComparedCar` per car, holds its main photo (or "No photo yet") and its title, linked to its page. Under those come its year, make, model, trim, mileage and price, then its monthly payment: `FinanceCalculators::monthly()`, the figure the calculator on the car's page starts at (10% down rounded down to $100, 60 months, the dealership's APR). The caption says so.
 
-`CarComparisons` is the flow. A Tessera request (the bar's Compare link) gets the store frame with the drawer filled and only the heading in `content`. AIC answers it with the drawer's fragment alone, since the link targets `@compare-drawer`. A plain request (the bar's form with JavaScript off) gets the table in `content` and the drawer empty, so no answer holds the table twice. The 422 follows the same split: the message in the drawer, or as the page's heading. `CompareServices` is the module's factory. It builds the comparison from the tables, the photos and the frame, and the controller takes the chat's dock, so the generated handler stays one short method.
+`CarComparisons` is the flow. `ComparePage` reads the request once (`RequestInputs::read()`), asks `TesseraRequests` whether Tessera sent it, and hands both to the flow, which takes the query from the values' target. A Tessera request (the bar's Compare link) gets the store frame with the drawer filled and only the heading in `content`. AIC answers it with the drawer's fragment alone, since the link targets `@compare-drawer`. A plain request (the bar's form with JavaScript off) gets the table in `content` and the drawer empty, so no answer holds the table twice. The 422 follows the same split: the message in the drawer, or as the page's heading. `CompareServices` is the module's factory. It builds the comparison from inventory's `ListedVehicleRepository`, the photos and the frame. The controller takes the chat's dock, built only when `ChatDesk::chatting()` finds an open chat, and places the answer in the store layout.
 
 ## In the browser
 

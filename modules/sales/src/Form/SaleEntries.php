@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Sales\Form;
 
-use AIC\Form\Application\PostedFields;
-use Psr\Http\Message\ServerRequestInterface;
+use AIC\Http\Domain\InputValues;
 
 /**
  * Fills the sale form: from a post, each field as sent (a missing one or an array is empty); or at its start, with
@@ -14,24 +13,16 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class SaleEntries
 {
     /**
-     * @param PostedFields $postedFields Reads the posted fields.
-     */
-    public function __construct(
-        private PostedFields $postedFields = new PostedFields(),
-    ) {
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest A posted sale form.
+     * @param InputValues $inputValues A posted sale form, as the controller read it.
      *
      * @return SaleEntry What it sent.
      */
-    public function posted(ServerRequestInterface $serverRequest): SaleEntry
+    public function posted(InputValues $inputValues): SaleEntry
     {
         $values = [];
 
         foreach (SaleEntry::FIELDS as $field) {
-            $values[$field] = $this->postedFields->value($serverRequest, $field);
+            $values[$field] = $inputValues->posted($field);
         }
 
         return new SaleEntry($values);

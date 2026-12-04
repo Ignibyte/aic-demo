@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Reports\Repository;
 
-use AIC\Clock\Application\ClockDates;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityStore;
@@ -23,27 +22,17 @@ use InvalidArgumentException;
 final readonly class ReportRepository
 {
     /**
-     * The aged vehicles.
-     */
-    private AgedStockRepository $agedStockRepository;
-
-    /**
-     * The day's figures.
-     */
-    private DayFigureRepository $dayFigureRepository;
-
-    /**
-     * @param EntityStore $entityStore The entity store.
-     * @param ClockDates  $clockDates  The clock's today, which both reports count against.
-     * @param StaffTable  $staffTable  The users' entity type, staff's.
+     * @param EntityStore         $entityStore         The entity store.
+     * @param AgedStockRepository $agedStockRepository The aged vehicles, against the clock's today.
+     * @param DayFigureRepository $dayFigureRepository The day's figures, against the clock's today.
+     * @param StaffTable          $staffTable          The users' entity type, staff's.
      */
     public function __construct(
         private EntityStore $entityStore,
-        ClockDates $clockDates,
+        private AgedStockRepository $agedStockRepository,
+        private DayFigureRepository $dayFigureRepository,
         private StaffTable $staffTable = new StaffTable(),
     ) {
-        $this->agedStockRepository = new AgedStockRepository($entityStore, $clockDates);
-        $this->dayFigureRepository = new DayFigureRepository($entityStore, $clockDates);
     }
 
     /**

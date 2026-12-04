@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace App\Leads\Form;
 
-use AIC\Controller\Contracts\PageResponse;
-use AIC\Controller\Domain\PageRedirect;
-use AIC\Form\Application\PostedFields;
+use AIC\Component\Domain\GuardFields;
+use AIC\Http\Domain\InputValues;
 use AIC\Queue\Application\PostgresQueue;
+use AIC\Session\Contracts\Session;
 use App\Leads\Entity\Lead;
 use App\Leads\Enum\LeadStage;
 use App\Leads\Repository\LeadMoveRepository;
 use App\Leads\Service\LeadAccess;
 use App\Leads\Service\LeadBoard;
 use App\Leads\Service\LeadCards;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffNotices;
 use Closure;
-use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
@@ -26,7 +26,7 @@ use Throwable;
  * `lead-won` job, all in one transaction. With script the board's `PATCH` is answered with the board page, which AIC
  * answers with the two columns the action names, the moved card taking focus; without script the `POST` is answered 303
  * to the board with a notice. A lead that is not there answers 404, one the viewer may not move 403, and a stage that is
- * none of the five 422.
+ * none of the five 422. Each flow answers a `PageOutcome`, which the controller turns into its response.
  */
 final readonly class StageMoves
 {
@@ -50,7 +50,6 @@ final readonly class StageMoves
      * @param LeadCards          $leadCards          Finds the route's lead, and the 404 and 403 pages.
      * @param LeadAccess         $leadAccess         Who moves it, and whether they may.
      * @param StaffNotices       $staffNotices       Leaves a move's notice.
-     * @param PostedFields       $postedFields       Reads the posted stage.
      */
     public function __construct(
         private LeadBoard $leadBoard,
@@ -59,72 +58,64 @@ final readonly class StageMoves
         private LeadCards $leadCards,
         private LeadAccess $leadAccess = new LeadAccess(),
         private StaffNotices $staffNotices = new StaffNotices(),
-        private PostedFields $postedFields = new PostedFields(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The board's move, with its `stage`, its session and, from Tessera,
-     *                                              the two columns it names.
+     * @param InputValues $inputValues The board's move, with its route's `id` and its `stage`, as values.
+     * @param Session     $session     The mover's session.
+     * @param GuardFields $guardFields Their form token and honeypot, which the board's cards carry.
      *
-     * @throws Throwable When the lead cannot be read or written, the job cannot be queued, the request carries no
-     *                   session, or a key or a type does not fit; the move's transaction is rolled back first.
+     * @throws Throwable When the lead cannot be read or written, the job cannot be queued, or a key or a type does not
+     *                   fit; the move's transaction is rolled back first.
      *
-     * @return PageResponse The board, 200, built with the moved lead; 422, 403 or 404.
+     * @return PageOutcome The board, 200, built with the moved lead; 422, 403 or 404.
      */
-    public function patch(ServerRequestInterface $serverRequest): PageResponse
+    public function patch(InputValues $inputValues, Session $session, GuardFields $guardFields): PageOutcome
     {
-        $lead = $this->held($serverRequest);
+        $moved = $this->moved($inputValues, $session, $guardFields);
 
-        if (!$lead instanceof Lead) {
-            return $lead;
-        }
-
-        $moved = $this->moveTo($serverRequest, $lead);
-
-        return $moved instanceof LeadStage
-            ? $this->leadBoard->page($serverRequest, $lead->id, '', 200)
-            : $moved;
+        return $moved instanceof PageOutcome
+            ? $moved
+            : $this->leadBoard->page($session, $guardFields, $moved[0]->id, '', 200);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A card's form posted without script, with its `stage` and session.
+     * @param InputValues $inputValues A card's form posted without script, with its route's `id` and its `stage`.
+     * @param Session     $session     The mover's session.
+     * @param GuardFields $guardFields Their form token and honeypot, for the board shown again.
      *
-     * @throws Throwable When the lead cannot be read or written, the job cannot be queued, the request carries no
-     *                   session, or a key or a type does not fit; the move's transaction is rolled back first.
+     * @throws Throwable When the lead cannot be read or written, the job cannot be queued, or a key or a type does not
+     *                   fit; the move's transaction is rolled back first.
      *
-     * @return PageResponse 303 to the board with a notice; 422, 403 or 404.
+     * @return PageOutcome 303 to the board with a notice; 422, 403 or 404.
      */
-    public function post(ServerRequestInterface $serverRequest): PageResponse
+    public function post(InputValues $inputValues, Session $session, GuardFields $guardFields): PageOutcome
     {
-        $lead = $this->held($serverRequest);
+        $moved = $this->moved($inputValues, $session, $guardFields);
 
-        if (!$lead instanceof Lead) {
-            return $lead;
-        }
-
-        $moved = $this->moveTo($serverRequest, $lead);
-
-        if (!$moved instanceof LeadStage) {
+        if ($moved instanceof PageOutcome) {
             return $moved;
         }
 
-        $this->staffNotices->keep($serverRequest, 'Moved the lead from ' . $lead->leadDetails->name . ' to ' . $moved->label() . '.');
+        [$lead, $leadStage] = $moved;
+        $this->staffNotices->keep($session, 'Moved the lead from ' . $lead->leadDetails->name . ' to ' . $leadStage->label() . '.');
 
-        return new PageRedirect(Lead::BOARD);
+        return new PageOutcome(303, 'Moved', Lead::BOARD);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The lead page's close form, with its session.
+     * @param InputValues $inputValues The lead page's close form, with its route's `id`, as values.
+     * @param Session     $session     The closer's session.
      *
-     * @throws Throwable When the lead cannot be read or written, the request carries no session, or a key, a type or a
-     *                   status does not fit; the move's transaction is rolled back first.
+     * @throws Throwable When the lead cannot be read or written, or a key, a type or a status does not fit; the move's
+     *                   transaction is rolled back first.
      *
-     * @return PageResponse 303 to the list with a notice; 409, 403 or 404.
+     * @return PageOutcome 303 to the list with a notice; 409, 403 or 404.
      */
-    public function close(ServerRequestInterface $serverRequest): PageResponse
+    public function close(InputValues $inputValues, Session $session): PageOutcome
     {
-        $lead = $this->held($serverRequest);
+        $lead = $this->held($inputValues, $session);
 
         if (!$lead instanceof Lead) {
             return $lead;
@@ -134,10 +125,10 @@ final readonly class StageMoves
             return $this->leadCards->closed($lead);
         }
 
-        $this->write($serverRequest, $lead, LeadStage::Lost);
-        $this->staffNotices->keep($serverRequest, 'Closed the lead from ' . $lead->leadDetails->name . '.');
+        $this->write($session, $lead, LeadStage::Lost);
+        $this->staffNotices->keep($session, 'Closed the lead from ' . $lead->leadDetails->name . '.');
 
-        return new PageRedirect(Lead::PAGES);
+        return new PageOutcome(303, 'Closed', Lead::PAGES);
     }
 
     /**
@@ -145,16 +136,16 @@ final readonly class StageMoves
      * Won with a salesperson, the `lead-won` job queued through the same connection, so all of it commits or none. A lead
      * gone meanwhile, or at that stage already, is left as it is and nothing is written.
      *
-     * @param ServerRequestInterface $serverRequest The request, with its session: who moves it.
-     * @param Lead                   $lead          The lead, as read before the lock.
-     * @param LeadStage              $leadStage     Where it goes.
+     * @param Session   $session   The mover's session: who moves it.
+     * @param Lead      $lead      The lead, as read before the lock.
+     * @param LeadStage $leadStage Where it goes.
      *
      * @throws Throwable When the lead cannot be read or written, or the job cannot be queued; the transaction is rolled
      *                   back first.
      */
-    public function write(ServerRequestInterface $serverRequest, Lead $lead, LeadStage $leadStage): void
+    public function write(Session $session, Lead $lead, LeadStage $leadStage): void
     {
-        $boardViewer = $this->leadAccess->viewer($serverRequest);
+        $boardViewer = $this->leadAccess->viewer($session);
         $payload = $leadStage === LeadStage::Won && $lead->seller !== null
             ? ['by' => $boardViewer->name, 'lead' => (string) $lead->id]
             : [];
@@ -162,25 +153,34 @@ final readonly class StageMoves
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The board's move, with its `stage`.
-     * @param Lead                   $lead          The route's lead, which the viewer may move.
+     * @param InputValues $inputValues The board's move, with its route's `id` and its `stage`.
+     * @param Session     $session     The mover's session.
+     * @param GuardFields $guardFields Their form token and honeypot, for the board shown again.
      *
      * @throws Throwable When the lead cannot be read or written, the job cannot be queued, or a key or a type does not
      *                   fit; the move's transaction is rolled back first.
      *
-     * @return LeadStage|PageResponse The stage it moved to; the board, 422, for a stage that is none of the board's.
+     * @return array{Lead, LeadStage}|PageOutcome The route's lead, as read before the move, and the stage it moved to;
+     *                                            else why not: 404, 403, or the board, 422, for a stage that is none of
+     *                                            the board's.
      */
-    private function moveTo(ServerRequestInterface $serverRequest, Lead $lead): LeadStage|PageResponse
+    private function moved(InputValues $inputValues, Session $session, GuardFields $guardFields): array|PageOutcome
     {
-        $leadStage = LeadStage::New->stored($this->postedFields->value($serverRequest, 'stage'));
+        $lead = $this->held($inputValues, $session);
 
-        if (!$leadStage instanceof LeadStage) {
-            return $this->leadBoard->page($serverRequest, 0, self::NO_STAGE, 422);
+        if (!$lead instanceof Lead) {
+            return $lead;
         }
 
-        $this->write($serverRequest, $lead, $leadStage);
+        $leadStage = LeadStage::New->stored($inputValues->posted('stage'));
 
-        return $leadStage;
+        if (!$leadStage instanceof LeadStage) {
+            return $this->leadBoard->page($session, $guardFields, 0, self::NO_STAGE, 422);
+        }
+
+        $this->write($session, $lead, $leadStage);
+
+        return [$lead, $leadStage];
     }
 
     /**
@@ -211,21 +211,22 @@ final readonly class StageMoves
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request naming a lead by its route's `id`, with its session.
+     * @param InputValues $inputValues A request naming a lead by its route's `id`, as values.
+     * @param Session     $session     Its session.
      *
-     * @throws Throwable When the lead cannot be read, the request carries no session, or a key or a type does not fit.
+     * @throws Throwable When the lead cannot be read, or a key or a type does not fit.
      *
-     * @return Lead|PageResponse The route's lead when whoever is signed in may move it; else why not: 404 or 403.
+     * @return Lead|PageOutcome The route's lead when whoever is signed in may move it; else why not: 404 or 403.
      */
-    private function held(ServerRequestInterface $serverRequest): Lead|PageResponse
+    private function held(InputValues $inputValues, Session $session): Lead|PageOutcome
     {
-        $lead = $this->leadCards->find($serverRequest);
+        $lead = $this->leadCards->find($inputValues);
 
         if (!$lead instanceof Lead) {
             return $this->leadCards->missing();
         }
 
-        return $this->leadAccess->mayMove($serverRequest, $lead)
+        return $this->leadAccess->mayMove($session, $lead)
             ? $lead
             : $this->leadCards->refused($lead);
     }

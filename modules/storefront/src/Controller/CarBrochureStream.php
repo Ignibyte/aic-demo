@@ -6,6 +6,9 @@ namespace App\Storefront\Controller;
 
 use AIC\Controller\Contracts\Stream;
 use AIC\Controller\Contracts\StreamResponse;
+use AIC\Http\Application\RequestInputs;
+use AIC\Storage\Application\PrivateFiles;
+use App\Brochures\Service\Brochures;
 use App\Storefront\Service\CarFinder;
 use LogicException;
 use Override;
@@ -20,9 +23,13 @@ use RuntimeException;
 final readonly class CarBrochureStream implements Stream
 {
     /**
-     * @param CarFinder $carFinder Finds the car and its brochure.
+     * @param RequestInputs $requestInputs Reads the request's values.
+     * @param PrivateFiles  $privateFiles  AIC's private files, where the brochures are kept.
+     * @param CarFinder     $carFinder     Finds the car and its brochure.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private PrivateFiles $privateFiles,
         private CarFinder $carFinder,
     ) {
     }
@@ -39,6 +46,8 @@ final readonly class CarBrochureStream implements Stream
     #[Override]
     public function stream(ServerRequestInterface $serverRequest): StreamResponse
     {
-        return $this->carFinder->brochure($serverRequest, false);
+        $inputValues = $this->requestInputs->read($serverRequest);
+
+        return $this->privateFiles->download($this->carFinder->brochure($inputValues), Brochures::HTML, '', $serverRequest);
     }
 }

@@ -8,10 +8,11 @@ use AIC\Clock\Application\ClockDates;
 use AIC\Clock\Application\SystemClock;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Entity\Application\EntityStore;
-use App\Holds\Repository\HoldRepository;
+use App\Holds\Repository\HoldRowRepository;
+use App\Holds\Repository\HoldTraceRepository;
 use App\Inventory\Contracts\VehiclePanel;
 use App\Inventory\Entity\Vehicle;
-use App\Inventory\Repository\VehicleStatusRepository;
+use App\Leads\Repository\LeadRowRepository;
 use App\Leads\Repository\VehicleLeadRepository;
 use App\Staff\Form\StaffSeals;
 use LogicException;
@@ -20,15 +21,18 @@ use RuntimeException;
 
 /**
  * Inventory's `VehiclePanel` plugin for a vehicle's leads and holds (#31), each read through its own module's exported
- * repository. Its version joins the leads' (with their moves) and the holds'. The generated provider builds it with no
- * arguments.
+ * repository. Its version joins the leads' (with their moves) and the holds'. The generated provider builds it with
+ * no arguments, as it builds every plugin; it defaults the leads' row reader and builds holds' `HoldTraceRepository`
+ * over the entity store each call hands it.
  */
 final readonly class VehicleActivityPanel implements VehiclePanel
 {
     /**
-     * @param PanelParts $panelParts Builds its part.
+     * @param LeadRowRepository $leadRowRepository Reads a lead's row, leads'.
+     * @param PanelParts        $panelParts        Builds its part.
      */
     public function __construct(
+        private LeadRowRepository $leadRowRepository = new LeadRowRepository(),
         private PanelParts $panelParts = new PanelParts(),
     ) {
     }
@@ -72,7 +76,7 @@ final readonly class VehicleActivityPanel implements VehiclePanel
     #[Override]
     public function version(EntityStore $entityStore, Vehicle $vehicle): string
     {
-        $leads = (new VehicleLeadRepository($entityStore))->version($vehicle->vin, VehicleActivitySource::SHOWN);
+        $leads = $this->leads($entityStore)->version($vehicle->vin, VehicleActivitySource::SHOWN);
 
         return $leads . '/' . $this->holds($entityStore)->version($vehicle->vin);
     }
@@ -89,7 +93,7 @@ final readonly class VehicleActivityPanel implements VehiclePanel
     {
         // The leads' table first, then the holds': the panel shows its sources in this order.
         $sources = [];
-        $sources['leads'] = new VehicleActivitySource(new VehicleLeadRepository($entityStore), $vehicle);
+        $sources['leads'] = new VehicleActivitySource($this->leads($entityStore), $vehicle);
         $sources['holds'] = new VehicleHoldsSource($this->holds($entityStore), $vehicle);
 
         return $sources;
@@ -119,10 +123,20 @@ final readonly class VehicleActivityPanel implements VehiclePanel
     /**
      * @param EntityStore $entityStore The entity store.
      *
-     * @return HoldRepository The holds, holds' repository.
+     * @return VehicleLeadRepository The vehicle's leads, leads'.
      */
-    private function holds(EntityStore $entityStore): HoldRepository
+    private function leads(EntityStore $entityStore): VehicleLeadRepository
     {
-        return new HoldRepository($entityStore, new VehicleStatusRepository($entityStore), new ClockDates(new SystemClock()));
+        return new VehicleLeadRepository($entityStore, $this->leadRowRepository);
+    }
+
+    /**
+     * @param EntityStore $entityStore The entity store.
+     *
+     * @return HoldTraceRepository The vehicle's holds, holds', held against the system clock.
+     */
+    private function holds(EntityStore $entityStore): HoldTraceRepository
+    {
+        return new HoldTraceRepository($entityStore, new ClockDates(new SystemClock()), new HoldRowRepository());
     }
 }

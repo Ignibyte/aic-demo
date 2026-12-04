@@ -6,27 +6,20 @@ namespace App\Reports\Repository;
 
 use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityStore;
-use AIC\Queue\Application\PostgresQueue;
 use App\Reports\Entity\ExportTables;
-use App\Reports\Entity\ExportWrite;
 use App\Reports\Entity\ReportExport;
 use App\Reports\Entity\ReportRange;
 use App\Reports\Enum\ReportKind;
-use App\Reports\Service\ExportNotices;
 use App\Staff\Entity\StaffTable;
 use InvalidArgumentException;
-use JsonException;
 use RuntimeException;
-use Throwable;
 
 /**
- * The CSV exports (#21), through the entity store. Asking for one is one `EntityStore::transaction()` that stores it
- * and queues its `report-export` job, so an export is never left without its job nor a job without its export; the
- * closure is static and calls `queueLocked()`: natively a closure does not bind `$this` (AIC #184), so it takes the
- * repository through `use`, as holds' does. Its file written,
- * an export is marked ready with its notification queued in one transaction too (`complete()`), so a retry of the job
- * neither tells the member twice nor leaves them untold. A member reads only
- * their own exports, and only within their seven days, which `ExportReadRepository` holds against the clock (#50).
+ * The CSV exports (#21), through the entity store. Asking for one stores it (`store()`), and marking one ready reads
+ * the email of the member it is for (`ready()`); `ExportPosts` and `ExportWork` call each inside one transaction with
+ * the export's job or its notification, so an export is never left without its job nor its member told twice. A member
+ * reads only their own exports, and only within their seven days, which `ExportReadRepository` holds against the
+ * clock (#50).
  */
 final readonly class ExportRepository
 {
@@ -42,14 +35,12 @@ final readonly class ExportRepository
 
     /**
      * @param EntityStore          $entityStore          The entity store.
-     * @param PostgresQueue        $postgresQueue        Queues the export's job.
      * @param ExportReadRepository $exportReadRepository The exports as they are read, held to the clock's seven days (#50).
      * @param ExportTables         $exportTables         The exports' type.
      * @param StaffTable           $staffTable           The users' type, staff's.
      */
     public function __construct(
         private EntityStore $entityStore,
-        private PostgresQueue $postgresQueue,
         private ExportReadRepository $exportReadRepository,
         private ExportTables $exportTables = new ExportTables(),
         private StaffTable $staffTable = new StaffTable(),
@@ -70,89 +61,46 @@ final readonly class ExportRepository
     }
 
     /**
-     * @param int         $userId      The member who asks.
-     * @param ReportKind  $reportKind  The report.
-     * @param ReportRange $reportRange Its range.
-     *
-     * @throws Throwable When a statement fails or the job cannot be queued; the transaction is rolled back first.
-     *
-     * @return int The new export's id.
-     */
-    public function queue(int $userId, ReportKind $reportKind, ReportRange $reportRange): int
-    {
-        $exportRepository = $this;
-        $exportWrite = new ExportWrite();
-        $this->entityStore->transaction(
-            static function () use ($exportRepository, $exportWrite, $userId, $reportKind, $reportRange): void {
-                $exportWrite->export($exportRepository->queueLocked($userId, $reportKind, $reportRange));
-            },
-        );
-
-        return $exportWrite->written();
-    }
-
-    /**
-     * `queue()` calls this inside its transaction.
+     * `ExportPosts` calls this inside the transaction that queues the export's job.
      *
      * @param int         $userId      The member who asks.
      * @param ReportKind  $reportKind  The report.
      * @param ReportRange $reportRange Its range.
      *
-     * @throws RuntimeException         When a statement fails or the job cannot be queued.
+     * @throws RuntimeException         When the statement fails.
      * @throws InvalidArgumentException When a value does not fit its field.
-     * @throws JsonException            When the job's payload cannot be encoded.
      *
      * @return int The new export's id.
      */
-    public function queueLocked(int $userId, ReportKind $reportKind, ReportRange $reportRange): int
+    public function store(int $userId, ReportKind $reportKind, ReportRange $reportRange): int
     {
-        $id = $this->entityStore->insert($this->exportTables->exports(), [
+        return $this->entityStore->insert($this->exportTables->exports(), [
             'from_day' => $reportRange->from,
             'report' => $reportKind->value,
             'status' => self::QUEUED,
             'to_day' => $reportRange->until,
             'user_id' => $userId,
         ]);
-        $this->postgresQueue->dispatch(self::JOB, ['export' => (string) $id], 0);
-
-        return $id;
     }
 
     /**
-     * @param ReportExport  $reportExport  An export whose file is written.
-     * @param ExportNotices $exportNotices Queues its notification inside the transaction.
+     * `ExportWork` calls this inside the transaction that queues the export's notification: marks the export ready.
      *
-     * @throws Throwable When a statement fails or the notification cannot be queued; the transaction is rolled back
-     *                   first.
-     */
-    public function complete(ReportExport $reportExport, ExportNotices $exportNotices): void
-    {
-        $exportRepository = $this;
-        $this->entityStore->transaction(static function () use ($exportRepository, $reportExport, $exportNotices): void {
-            $exportRepository->completeLocked($reportExport, $exportNotices);
-        });
-    }
-
-    /**
-     * `complete()` calls this inside its transaction: marks the export ready and tells its member.
+     * @param ReportExport $reportExport An export whose file is written.
      *
-     * @param ReportExport  $reportExport  An export whose file is written.
-     * @param ExportNotices $exportNotices Queues its notification.
-     *
-     * @throws RuntimeException         When a statement fails, the export is gone, or the notification cannot be queued.
+     * @throws RuntimeException         When a statement fails, or the export is gone.
      * @throws InvalidArgumentException When an entity type is malformed.
-     * @throws JsonException            When the notification's payload cannot be encoded.
+     *
+     * @return string The email of the member it is for, to tell; empty when they are no longer in `users`.
      */
-    public function completeLocked(ReportExport $reportExport, ExportNotices $exportNotices): void
+    public function ready(ReportExport $reportExport): string
     {
         $this->entityStore->update($this->exportTables->exports(), $reportExport->id, ['status' => ExportReadRepository::READY]);
         $row = $this->entityStore->query($this->staffTable->type())->where('id', $reportExport->userId)->first();
 
-        if (!($row instanceof Row)) {
-            return;
-        }
-
-        $exportNotices->ready($reportExport, $row->string('email'));
+        return $row instanceof Row
+            ? $row->string('email')
+            : '';
     }
 
     /**

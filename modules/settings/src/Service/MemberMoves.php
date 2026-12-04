@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Settings\Service;
 
-use AIC\Controller\Contracts\PageResponse;
-use AIC\Controller\Domain\PageRedirect;
-use AIC\Form\Application\PostedFields;
+use AIC\Component\Domain\GuardFields;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Staff\Entity\AccountWrite;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Entity\StaffAccount;
 use App\Staff\Repository\AccountRepository;
-use App\Staff\Service\StaffNotices;
-use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
@@ -28,36 +27,33 @@ final readonly class MemberMoves
      * @param MemberPanels      $memberPanels      The member's page.
      * @param AccountRepository $accountRepository Deactivates and reactivates.
      * @param LinkMails         $linkMails         Mails a link.
-     * @param PostedFields      $postedFields      Reads `active`.
-     * @param StaffNotices      $staffNotices      Keeps a change's notice.
      */
     public function __construct(
         private SettingsAccess $settingsAccess,
         private MemberPanels $memberPanels,
         private AccountRepository $accountRepository,
         private LinkMails $linkMails,
-        private PostedFields $postedFields = new PostedFields(),
-        private StaffNotices $staffNotices = new StaffNotices(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted Deactivate or Reactivate form, with its session.
+     * An admin's post for a member `MemberActivePost` has found.
+     *
+     * @param StaffAccount $staffAccount The member the route names.
+     * @param bool         $active       True to reactivate them, false to deactivate them.
+     * @param GuardFields  $guardFields  The visitor's CSRF token and honeypot, to show their page again.
+     * @param Session      $session      The visitor's session.
      *
      * @throws Throwable When the member cannot be read or written; a failed change is rolled back.
      *
-     * @return PageResponse 303 to the member; their page as 422 for the last active admin; 404; 403 for anyone but an
-     *                      admin.
+     * @return PageOutcome 303 to the member; their page as 422 for the last active admin; 404 when they are gone.
      */
-    public function activate(ServerRequestInterface $serverRequest): PageResponse
-    {
-        $staffAccount = $this->settingsAccess->member($serverRequest);
-
-        if (!$staffAccount instanceof StaffAccount) {
-            return $this->settingsAccess->refusal($serverRequest);
-        }
-
-        $active = $this->postedFields->value($serverRequest, 'active') === '1';
+    public function activate(
+        StaffAccount $staffAccount,
+        bool $active,
+        GuardFields $guardFields,
+        Session $session,
+    ): PageOutcome {
         $outcome = $this->accountRepository->activate($staffAccount->id, $active);
 
         if ($outcome === AccountWrite::MISSING) {
@@ -65,36 +61,33 @@ final readonly class MemberMoves
         }
 
         if ($outcome === AccountWrite::LAST_ADMIN) {
-            return $this->memberPanels->page($serverRequest, $staffAccount, MemberEdits::LAST_ADMIN, 422);
+            return $this->memberPanels->page($guardFields, $session, $staffAccount, MemberEdits::LAST_ADMIN, 422);
         }
 
         $notice = $active
             ? 'Reactivated ' . $staffAccount->name . '. They can sign in again.'
             : 'Deactivated ' . $staffAccount->name . '. They are signed out and cannot sign in.';
-        $this->staffNotices->keep($serverRequest, $notice);
-
-        return new PageRedirect($this->memberPanels->path($staffAccount));
+        return $this->memberPanels->saved($session, $staffAccount, $notice);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted Send a password link form, with its session.
+     * @param InputValues $inputValues The posted Send a password link form, as values.
+     * @param Session     $session     The visitor's session.
      *
      * @throws Throwable When the member cannot be read, or the link cannot be issued or sent.
      *
-     * @return PageResponse 303 to the member; 404; 403 for anyone but an admin.
+     * @return PageOutcome 303 to the member; 404; 403 for anyone but an admin.
      */
-    public function link(ServerRequestInterface $serverRequest): PageResponse
+    public function link(InputValues $inputValues, Session $session): PageOutcome
     {
-        $staffAccount = $this->settingsAccess->member($serverRequest);
+        $staffAccount = $this->settingsAccess->member($inputValues, $session);
 
         if (!$staffAccount instanceof StaffAccount) {
-            return $this->settingsAccess->refusal($serverRequest);
+            return $this->settingsAccess->refusal($session);
         }
 
         $this->linkMails->send($staffAccount, false);
         $notice = 'Sent ' . $staffAccount->name . ' a link to set a new password. It works once, for 24 hours.';
-        $this->staffNotices->keep($serverRequest, $notice);
-
-        return new PageRedirect($this->memberPanels->path($staffAccount));
+        return $this->memberPanels->saved($session, $staffAccount, $notice);
     }
 }

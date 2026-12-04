@@ -5,17 +5,12 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Auth\Application\DatabasePasswordHasher;
-use AIC\Clock\Application\ClockDates;
-use AIC\Clock\Application\SystemClock;
 use AIC\Controller\Contracts\Command;
-use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\ConsoleContext;
 use AIC\Notification\Application\Inbox;
 use App\Staff\Command\StaffSeed;
 use App\Staff\Command\UserAdd;
 use App\Staff\Command\UserRemove;
-use App\Staff\Repository\AccountRepository;
-use App\Staff\Repository\StaffRepository;
 use App\Staff\Service\StaffSettings;
 use RuntimeException;
 
@@ -40,10 +35,10 @@ final readonly class StaffCommands
      */
     public function byName(): array
     {
-        $entityStore = new EntityStore($this->consoleContext->database());
-        $staffRepository = new StaffRepository($entityStore);
+        $staffExports = new StaffExports();
+        $staffRepository = $staffExports->staffRepository($this->consoleContext->database());
         $databasePasswordHasher = new DatabasePasswordHasher($this->consoleContext->database());
-        $accountRepository = new AccountRepository($entityStore, new ClockDates(new SystemClock()));
+        $accountRepository = $staffExports->accountRepository($this->consoleContext->database());
 
         return [
             'staff:seed' => new StaffSeed($staffRepository, $databasePasswordHasher, (new StaffSettings())->staffSeedConfig()),

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Dashboard\Service;
+namespace App\Dashboard\Repository;
 
 use App\Dashboard\Entity\MonthSales;
 
@@ -14,9 +14,9 @@ use function substr;
  * The dashboard's months, worked out from today (#50), as the `dashboard_months` view worked them out from the
  * database's `current_date`: a month some months back by its key (`YYYY-MM`), its first day, and its names on the
  * chart, in English as Postgres's `to_char()` wrote them. The arithmetic is in integers, so no relative date string and
- * no time zone enters it.
+ * no time zone enters it. A repository of its own, so `SalesFigureRepository` takes it as #388 asks.
  */
-final readonly class DashboardMonths
+final readonly class DashboardMonthRepository
 {
     /**
      * How many months the chart shows, this one included.

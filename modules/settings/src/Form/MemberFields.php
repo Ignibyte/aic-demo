@@ -7,8 +7,8 @@ namespace App\Settings\Form;
 use AIC\Component\Domain\Alert;
 use AIC\Component\Domain\AlertSeverity;
 use AIC\Component\Domain\Form;
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Form\Application\FormTokens;
 use App\Staff\Service\Roles;
 use App\Theme\Components\FormField\FormField;
 use App\Theme\Components\FormGrid\FormGrid;
@@ -16,7 +16,6 @@ use App\Theme\Components\SelectField\SelectField;
 use App\Theme\Components\SelectField\SelectOption;
 use App\Theme\Components\SubmitButton\SubmitButton;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * A member's two forms (#22): the settings page's add form (name, email and role, `member-add-<name>`), posting to
@@ -38,26 +37,24 @@ final readonly class MemberFields
 
     /**
      * @param SettingsSeals $settingsSeals Seals the values the edit form was issued for.
-     * @param FormTokens    $formTokens    Issues the visitor's guard fields.
      * @param Roles         $roles         The roles, in order.
      */
     public function __construct(
         private SettingsSeals $settingsSeals,
-        private FormTokens $formTokens = new FormTokens(),
         private Roles $roles = new Roles(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
-     * @param MemberEntry            $memberEntry   The values the fields show.
-     * @param array<string, string>  $errors        Why each refused field is refused, by name.
+     * @param GuardFields           $guardFields The visitor's CSRF token and honeypot.
+     * @param MemberEntry           $memberEntry The values the fields show.
+     * @param array<string, string> $errors      Why each refused field is refused, by name.
      *
-     * @throws LogicException When the request has no session, or a key is malformed.
+     * @throws LogicException When a key is malformed.
      *
      * @return Form The add form; blank when the entry is.
      */
-    public function add(ServerRequestInterface $serverRequest, MemberEntry $memberEntry, array $errors): Form
+    public function add(GuardFields $guardFields, MemberEntry $memberEntry, array $errors): Form
     {
         $formGrid = new FormGrid([
             $this->field('member-add-name', 'name', 'Name', $memberEntry->name, $errors, 'text'),
@@ -73,24 +70,24 @@ final readonly class MemberFields
         $fields[] = $formGrid;
         $fields[] = new SubmitButton('Add the member', 'member-add', '');
 
-        return new Form('member-add-form', self::ADD, $fields, $this->formTokens->guard($serverRequest));
+        return new Form('member-add-form', self::ADD, $fields, $guardFields);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
-     * @param string                 $path          The member's path, where the form posts.
-     * @param MemberEntry            $memberEntry   The values the fields show.
-     * @param array<string, string>  $errors        Why each refused field is refused, by name.
-     * @param array<string, string>  $shown         The stored name and role the form is issued for, which its envelope
-     *                                              seals.
-     * @param string                 $stale         A 409's account of what changed; empty for none.
+     * @param GuardFields           $guardFields The visitor's CSRF token and honeypot.
+     * @param string                $path        The member's path, where the form posts.
+     * @param MemberEntry           $memberEntry The values the fields show.
+     * @param array<string, string> $errors      Why each refused field is refused, by name.
+     * @param array<string, string> $shown       The stored name and role the form is issued for, which its envelope
+     *                                           seals.
+     * @param string                $stale       A 409's account of what changed; empty for none.
      *
-     * @throws LogicException When the request has no session, the envelope cannot be sealed, or a key is malformed.
+     * @throws LogicException When the envelope cannot be sealed, or a key is malformed.
      *
      * @return Form The edit form.
      */
     public function edit(
-        ServerRequestInterface $serverRequest,
+        GuardFields $guardFields,
         string $path,
         MemberEntry $memberEntry,
         array $errors,
@@ -115,7 +112,7 @@ final readonly class MemberFields
         $fields[] = $formGrid;
         $fields[] = new SubmitButton('Save', 'member-save', '');
 
-        return new Form('member-form', $path, $fields, $this->formTokens->guard($serverRequest));
+        return new Form('member-form', $path, $fields, $guardFields);
     }
 
     /**

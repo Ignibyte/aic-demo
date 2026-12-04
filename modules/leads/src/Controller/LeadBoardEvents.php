@@ -8,6 +8,8 @@ use AIC\Controller\Contracts\Stream;
 use AIC\Controller\Contracts\StreamResponse;
 use AIC\Controller\Domain\EventStream;
 use AIC\Database\Contracts\QueryException;
+use AIC\Form\Application\FormTokens;
+use AIC\Session\Application\RequestSession;
 use App\Leads\Service\BoardStreams;
 use LogicException;
 use Override;
@@ -22,9 +24,13 @@ use UnexpectedValueException;
 final readonly class LeadBoardEvents implements Stream
 {
     /**
-     * @param BoardStreams $boardStreams Builds the connection's source.
+     * @param FormTokens     $formTokens     Issues the form's guard fields.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param BoardStreams   $boardStreams   Builds the connection's source.
      */
     public function __construct(
+        private FormTokens $formTokens,
+        private RequestSession $requestSession,
         private BoardStreams $boardStreams,
     ) {
     }
@@ -41,6 +47,10 @@ final readonly class LeadBoardEvents implements Stream
     #[Override]
     public function stream(ServerRequestInterface $serverRequest): StreamResponse
     {
-        return new EventStream($this->boardStreams->connection($serverRequest));
+        $session = $this->requestSession->read($serverRequest);
+        $guardFields = $this->formTokens->guard($serverRequest);
+        $resumed = $serverRequest->getHeaderLine('Last-Event-ID');
+
+        return new EventStream($this->boardStreams->connection($session, $guardFields, $resumed));
     }
 }

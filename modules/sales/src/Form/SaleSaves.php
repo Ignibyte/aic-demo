@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Sales\Form;
 
-use AIC\Controller\Contracts\PageResponse;
-use AIC\Controller\Domain\PageRedirect;
+use AIC\Component\Domain\GuardFields;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Sales\Entity\Sale;
 use App\Sales\Entity\SaleDetails;
 use App\Sales\Entity\SaleVehicle;
 use App\Sales\Repository\SaleChoiceRepository;
 use App\Sales\Repository\SaleRecordRepository;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffNotices;
-use App\Staff\Service\StaffRequests;
-use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 use function strtoupper;
@@ -32,7 +32,6 @@ final readonly class SaleSaves
      * @param SaleForm             $saleForm             The form's page.
      * @param SaleEntries          $saleEntries          Fills the form.
      * @param StaffNotices         $staffNotices         Leaves the sale's notice.
-     * @param StaffRequests        $staffRequests        Reads `?vehicle=` as text.
      */
     public function __construct(
         private SaleChoiceRepository $saleChoiceRepository,
@@ -41,22 +40,20 @@ final readonly class SaleSaves
         private SaleForm $saleForm,
         private SaleEntries $saleEntries = new SaleEntries(),
         private StaffNotices $staffNotices = new StaffNotices(),
-        private StaffRequests $staffRequests = new StaffRequests(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request for the sale form, with its session; `?vehicle=` may
-     *                                              name a VIN.
+     * @param InputValues $inputValues The request's values; `?vehicle=` may name a VIN.
+     * @param GuardFields $guardFields The form's token and honeypot.
      *
-     * @throws Throwable When the vehicle, the day or the options cannot be read, the request has no session, or a key
-     *                   does not fit the theme.
+     * @throws Throwable When the vehicle, the day or the options cannot be read, or a key does not fit the theme.
      *
-     * @return PageResponse The form: the named vehicle and its list price when it is on the lot and not sold, and today.
+     * @return PageOutcome The form: the named vehicle and its list price when it is on the lot and not sold, and today.
      */
-    public function start(ServerRequestInterface $serverRequest): PageResponse
+    public function start(InputValues $inputValues, GuardFields $guardFields): PageOutcome
     {
-        $vin = strtoupper(trim($this->staffRequests->query($serverRequest, 'vehicle')));
+        $vin = strtoupper(trim($inputValues->query('vehicle')));
         $saleVehicle = $vin === ''
             ? null
             : $this->saleChoiceRepository->vehicle($vin);
@@ -65,26 +62,28 @@ final readonly class SaleSaves
             ? $this->saleEntries->start($vin, (string) $saleVehicle->listPrice, $today)
             : $this->saleEntries->start('', '', $today);
 
-        return $this->saleForm->page($serverRequest, $saleEntry, [], 200);
+        return $this->saleForm->page($guardFields, $saleEntry, [], 200);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted sale, with its session.
+     * @param InputValues $inputValues The posted sale.
+     * @param GuardFields $guardFields The form's token and honeypot, for the form shown again.
+     * @param Session     $session     The visitor's session, where the sale's notice is kept.
      *
-     * @throws Throwable When the sale cannot be checked or recorded (the transaction rolled back), the request has no
-     *                   session, or a key does not fit the theme.
+     * @throws Throwable When the sale cannot be checked or recorded (the transaction rolled back), or a key does not
+     *                   fit the theme.
      *
-     * @return PageResponse 303 to the new sale, or the form again as 422, also when the vehicle was sold or held
-     *                      meanwhile: the entry is checked again then, so the form says which.
+     * @return PageOutcome 303 to the new sale, or the form again as 422, also when the vehicle was sold or held
+     *                     meanwhile: the entry is checked again then, so the form says which.
      */
-    public function create(ServerRequestInterface $serverRequest): PageResponse
+    public function create(InputValues $inputValues, GuardFields $guardFields, Session $session): PageOutcome
     {
-        $saleEntry = $this->saleEntries->posted($serverRequest);
+        $saleEntry = $this->saleEntries->posted($inputValues);
         $saleCheck = $this->saleChecks->check($saleEntry, $this->saleChoiceRepository->currentDay());
         $saleDetails = $saleCheck->saleDetails;
 
         if (!$saleDetails instanceof SaleDetails) {
-            return $this->saleForm->page($serverRequest, $saleEntry, $saleCheck->errors, 422);
+            return $this->saleForm->page($guardFields, $saleEntry, $saleCheck->errors, 422);
         }
 
         $id = $this->saleRecordRepository->record($saleDetails);
@@ -95,11 +94,11 @@ final readonly class SaleSaves
                 ? ['vehicle' => SaleChecks::ALREADY_SOLD]
                 : $errors;
 
-            return $this->saleForm->page($serverRequest, $saleEntry, $errors, 422);
+            return $this->saleForm->page($guardFields, $saleEntry, $errors, 422);
         }
 
-        $this->staffNotices->keep($serverRequest, 'Recorded the sale.');
+        $this->staffNotices->keep($session, 'Recorded the sale.');
 
-        return new PageRedirect(Sale::PAGES . '/' . $id);
+        return new PageOutcome(303, 'Saved', Sale::PAGES . '/' . $id);
     }
 }

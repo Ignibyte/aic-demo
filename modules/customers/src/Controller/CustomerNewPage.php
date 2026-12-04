@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Customers\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
 use App\Customers\Form\CustomerSaves;
 use LogicException;
 use Override;
@@ -17,9 +19,13 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class CustomerNewPage implements Page
 {
     /**
+     * @param FormTokens    $formTokens    Issues the form's guard fields.
+     * @param PageDocuments $pageDocuments The theme's document around the page.
      * @param CustomerSaves $customerSaves The form's flows.
      */
     public function __construct(
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
         private CustomerSaves $customerSaves,
     ) {
     }
@@ -34,6 +40,9 @@ final readonly class CustomerNewPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->customerSaves->start($serverRequest);
+        $guardFields = $this->formTokens->guard($serverRequest);
+        $pageOutcome = $this->customerSaves->start($guardFields);
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

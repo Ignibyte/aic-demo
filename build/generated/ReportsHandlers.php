@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Reports\Controller\ReportExportPost;
-use App\Reports\Controller\ReportExportStream;
+use AIC\Session\Application\RequestSession;
 use App\Reports\Controller\ReportsPage;
 use Psr\Http\Server\RequestHandlerInterface;
 
@@ -32,19 +33,18 @@ final readonly class ReportsHandlers
      */
     public function byId(): array
     {
-        $reportsHandlerServices = new ReportsHandlerServices($this->handlerContext);
+        $reportsHandlerServicesPart2 = new ReportsHandlerServicesPart2($this->handlerContext);
 
         return [
-            ReportExportPost::class => $this->handlerContext->page(
-                new ReportExportPost($reportsHandlerServices->reportServices()->exportPosts()),
-                'signed-in',
-            ),
-            ReportExportStream::class => $this->handlerContext->stream(
-                new ReportExportStream($reportsHandlerServices->reportServices()->exportDesk()),
-                'signed-in',
-            ),
             ReportsPage::class => $this->handlerContext->page(
-                new ReportsPage($reportsHandlerServices->reportAccess(), $reportsHandlerServices->reportPanels()),
+                new ReportsPage(
+                    new RequestInputs(),
+                    new FormTokens(),
+                    new RequestSession(),
+                    $this->handlerContext->documents(),
+                    $reportsHandlerServicesPart2->reportAccess(),
+                    $reportsHandlerServicesPart2->reportPanels(),
+                ),
                 'signed-in',
             ),
         ];

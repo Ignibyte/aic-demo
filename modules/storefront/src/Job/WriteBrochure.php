@@ -15,8 +15,8 @@ use AIC\Storage\Application\PageFiles;
 use App\Brochures\Service\Brochures;
 use App\Generated\ThemeLayoutName;
 use App\Inventory\Repository\ListedVehicleRepository;
+use App\Settings\Service\DealershipProfiles;
 use App\Storefront\Service\CarProfiles;
-use App\Storefront\Service\StorePages;
 use Override;
 use Throwable;
 
@@ -36,7 +36,7 @@ final readonly class WriteBrochure implements Job
      * @param CarProfiles             $carProfiles             The brochure's sheet, from the car page's facts and photos.
      * @param PageDocuments           $pageDocuments           The theme's documents.
      * @param PageFiles               $pageFiles               Keeps a rendered page in the private files.
-     * @param StorePages              $storePages              The dealership's profile.
+     * @param DealershipProfiles      $dealershipProfiles      The dealership's profile, settings'.
      * @param Brochures               $brochures               The brochures' key, and the delete of one.
      */
     public function __construct(
@@ -44,7 +44,7 @@ final readonly class WriteBrochure implements Job
         private CarProfiles $carProfiles,
         private PageDocuments $pageDocuments,
         private PageFiles $pageFiles,
-        private StorePages $storePages,
+        private DealershipProfiles $dealershipProfiles,
         private Brochures $brochures,
     ) {
     }
@@ -77,7 +77,7 @@ final readonly class WriteBrochure implements Job
             return new JobDone();
         }
 
-        $parts = [new KeyedComponent('brochure', $this->carProfiles->brochure($listedVehicle, $this->storePages->profile()))];
+        $parts = [new KeyedComponent('brochure', $this->carProfiles->brochure($listedVehicle, $this->dealershipProfiles->profile()))];
         $title = $listedVehicle->title() . ' brochure';
         $pageDocument = $this->pageDocuments->content($parts, 200, $title, ThemeLayoutName::Brochure);
         $this->pageFiles->put($this->brochures->key($vehicleId), $pageDocument);

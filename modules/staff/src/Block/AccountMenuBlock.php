@@ -11,6 +11,7 @@ use AIC\Component\Domain\Button;
 use AIC\Component\Domain\Form;
 use AIC\Component\Domain\Link;
 use AIC\Form\Application\FormTokens;
+use AIC\Session\Application\RequestSession;
 use App\Staff\Entity\StaffMember;
 use App\Staff\Service\StaffSession;
 use App\Theme\Components\SignedInMenu\SignedInMenu;
@@ -26,12 +27,14 @@ use UnexpectedValueException;
 final readonly class AccountMenuBlock implements Block
 {
     /**
-     * @param StaffSession $staffSession Who is signed in.
-     * @param FormTokens   $formTokens   Issues the sign-out form's guard fields.
+     * @param StaffSession   $staffSession   Who is signed in.
+     * @param FormTokens     $formTokens     Issues the sign-out form's guard fields.
+     * @param RequestSession $requestSession Reads the visitor's session.
      */
     public function __construct(
         private StaffSession $staffSession = new StaffSession(),
         private FormTokens $formTokens = new FormTokens(),
+        private RequestSession $requestSession = new RequestSession(),
     ) {
     }
 
@@ -55,7 +58,7 @@ final readonly class AccountMenuBlock implements Block
     #[Override]
     public function component(ServerRequestInterface $serverRequest): Component
     {
-        $staffMember = $this->staffSession->member($serverRequest);
+        $staffMember = $this->staffSession->member($this->requestSession->read($serverRequest));
 
         if (!$staffMember instanceof StaffMember) {
             return new Link('Sign in', '/sign-in');

@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Staff\Entity;
 
 /**
- * What a guarded write to a member did (#22): `EntityStore::transaction()` runs a closure that returns nothing, so the
- * write keeps its outcome here and `AccountRepository` reads it once the transaction has committed, as holds'
- * `HoldWrite` keeps a hold's id.
+ * What a guarded write to a member did (#22), as the value its transaction answers: `AccountRepository` runs the write
+ * in `Transactions::value()` (AIC #388), which commits and returns it.
  */
-final class AccountWrite
+final readonly class AccountWrite
 {
     /**
      * The member was written.
@@ -32,23 +31,10 @@ final class AccountWrite
     public const string MISSING = 'missing';
 
     /**
-     * The outcome; MISSING until the transaction says otherwise.
-     */
-    private string $outcome = self::MISSING;
-
-    /**
      * @param string $outcome One of the constants.
      */
-    public function record(string $outcome): void
-    {
-        $this->outcome = $outcome;
-    }
-
-    /**
-     * @return string The outcome the transaction recorded.
-     */
-    public function outcome(): string
-    {
-        return $this->outcome;
+    public function __construct(
+        public string $outcome,
+    ) {
     }
 }

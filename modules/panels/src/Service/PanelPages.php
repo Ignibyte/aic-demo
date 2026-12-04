@@ -4,17 +4,18 @@ declare(strict_types=1);
 
 namespace App\Panels\Service;
 
-use AIC\Controller\Contracts\PageResponse;
-use AIC\Controller\Domain\PageUnchanged;
 use AIC\Entity\Application\EntityStore;
+use AIC\Http\Domain\InputValues;
+use AIC\Tessera\Domain\TesseraRequest;
 use App\Inventory\Contracts\VehiclePanel;
 use App\Inventory\Entity\Vehicle;
+use App\Inventory\Repository\VehicleRecordRepository;
 use App\Inventory\Service\VehicleRecords;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Form\StaffSeals;
 use App\Staff\Service\StaffPages;
 use App\Staff\Service\StaffPanels;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 
 /**
@@ -23,7 +24,8 @@ use RuntimeException;
  * panel's props by its anchor, refused with 400 when they were altered; then its version, and 204 for a refresh of the
  * panel alone whose props carry it, before the panel is built (`DashboardPoll`'s order); otherwise the vehicle pages'
  * frame holding the panel alone, at the path the vehicle's page gives it, which AIC answers with the panel's fragment
- * for Tessera and whole for a plain request.
+ * for Tessera and whole for a plain request. It answers a `PageOutcome`, or nothing for the 204, and the controller
+ * builds the response.
  */
 final readonly class PanelPages
 {
@@ -33,33 +35,38 @@ final readonly class PanelPages
     private VehicleRecords $vehicleRecords;
 
     /**
-     * @param EntityStore $entityStore The entity store.
-     * @param StaffSeals  $staffSeals  Opens a refresh's props and seals the panel's version.
-     * @param StaffPages  $staffPages  The staff pages' document.
-     * @param PanelParts  $panelParts  Builds the arrived panel.
+     * @param EntityStore             $entityStore             The entity store.
+     * @param StaffSeals              $staffSeals              Opens a refresh's props and seals the panel's version.
+     * @param VehicleRecordRepository $vehicleRecordRepository Reads the route's vehicle, inventory's.
+     * @param PanelParts              $panelParts              Builds the arrived panel.
      */
     public function __construct(
         private EntityStore $entityStore,
         private StaffSeals $staffSeals,
-        StaffPages $staffPages,
+        VehicleRecordRepository $vehicleRecordRepository,
         private PanelParts $panelParts = new PanelParts(),
     ) {
-        $this->vehicleRecords = new VehicleRecords($entityStore, new StaffPanels($staffPages, 'vehicle'));
+        $this->vehicleRecords = new VehicleRecords($vehicleRecordRepository, new StaffPanels(new StaffPages(), 'vehicle'));
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request for one panel's route, from a signed-in member of staff.
-     * @param VehiclePanel           $vehiclePanel  The panel.
+     * @param InputValues    $inputValues    A request for one panel's route, from a signed-in member of staff, as values.
+     * @param TesseraRequest $tesseraRequest What it sent Tessera's way, maybe the panel's props.
+     * @param VehiclePanel   $vehiclePanel   The panel.
      *
      * @throws RuntimeException When the vehicle or the panel's data cannot be read.
      * @throws LogicException   When a key, an anchor, an entity type or a status does not fit, or the props cannot be
      *                          sealed.
      *
-     * @return PageResponse The frame holding the panel; 204 when nothing changed; 400 or 404.
+     * @return PageOutcome|null The frame holding the panel; 400 or 404; null when nothing changed, which the controller
+     *                          answers 204.
      */
-    public function answer(ServerRequestInterface $serverRequest, VehiclePanel $vehiclePanel): PageResponse
-    {
-        $vehicle = $this->vehicleRecords->find($serverRequest);
+    public function answer(
+        InputValues $inputValues,
+        TesseraRequest $tesseraRequest,
+        VehiclePanel $vehiclePanel,
+    ): ?PageOutcome {
+        $vehicle = $this->vehicleRecords->find($inputValues);
 
         if (!$vehicle instanceof Vehicle) {
             return $this->vehicleRecords->missing();
@@ -67,14 +74,14 @@ final readonly class PanelPages
 
         $anchor = $vehiclePanel->anchor();
 
-        if (!$this->staffSeals->propsHold($serverRequest, $anchor)) {
+        if (!$this->staffSeals->propsHold($tesseraRequest, $anchor)) {
             return $this->refused($vehicle);
         }
 
         $version = $vehiclePanel->version($this->entityStore, $vehicle);
 
-        if ($this->staffSeals->unchanged($serverRequest, $anchor, $version)) {
-            return new PageUnchanged();
+        if ($this->staffSeals->unchanged($tesseraRequest, $anchor, $version)) {
+            return null;
         }
 
         $keyedComponent = $this->panelParts->arrived($vehiclePanel, $this->entityStore, $this->staffSeals, $vehicle, $version);
@@ -88,9 +95,9 @@ final readonly class PanelPages
      *
      * @throws LogicException When the status does not fit the theme.
      *
-     * @return PageResponse The page for a refresh whose props were altered on the way, 400, nothing built.
+     * @return PageOutcome The page for a refresh whose props were altered on the way, 400, nothing built.
      */
-    private function refused(Vehicle $vehicle): PageResponse
+    private function refused(Vehicle $vehicle): PageOutcome
     {
         $message = 'This panel could not be refreshed, so nothing was shown. Open the vehicle again.';
         $staffPanels = $this->vehicleRecords->panels();

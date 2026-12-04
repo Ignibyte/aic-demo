@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Site\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use App\Site\Service\ResilienceSamples;
@@ -19,9 +20,11 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class ResilienceProtocolPage implements Page
 {
     /**
+     * @param PageDocuments     $pageDocuments     The theme's document around the page.
      * @param ResilienceSamples $resilienceSamples The unwatched cases.
      */
     public function __construct(
+        private PageDocuments $pageDocuments,
         private ResilienceSamples $resilienceSamples,
     ) {
     }
@@ -36,6 +39,8 @@ final readonly class ResilienceProtocolPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->resilienceSamples->protocol();
+        $pageOutcome = $this->resilienceSamples->protocol();
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

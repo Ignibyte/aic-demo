@@ -6,14 +6,13 @@ namespace App\Inventory\Service;
 
 use AIC\Component\Contracts\Component;
 use AIC\Component\Contracts\ComponentSource;
+use AIC\Component\Domain\GuardFields;
 use AIC\Database\Contracts\QueryException;
-use AIC\Form\Application\FormTokens;
 use App\Inventory\Form\InventoryQuery;
 use App\Inventory\Form\VehicleRowForm;
 use App\Inventory\Repository\VehicleRepository;
 use LogicException;
 use Override;
-use Psr\Http\Message\ServerRequestInterface;
 use UnexpectedValueException;
 
 use function intdiv;
@@ -33,23 +32,21 @@ final readonly class InventoryResults implements ComponentSource
     public const int PAGE = 15;
 
     /**
-     * @param VehicleRepository      $vehicleRepository The vehicles.
-     * @param InventoryTable         $inventoryTable    The table and the pages.
-     * @param InventoryQuery         $inventoryQuery    What the list was asked for.
-     * @param VehicleRowForm         $vehicleRowForm    Each vehicle's row.
-     * @param ServerRequestInterface $serverRequest     The list's request, with its session, for the guard fields the
-     *                                                  action bar posts (#29, AIC #246).
-     * @param InventoryLinks         $inventoryLinks    Writes the list's link the bar goes back to.
-     * @param FormTokens             $formTokens        Gives the visitor's guard fields: their form token and the honeypot.
+     * @param VehicleRepository $vehicleRepository The vehicles.
+     * @param InventoryTable    $inventoryTable    The table and the pages.
+     * @param InventoryQuery    $inventoryQuery    What the list was asked for.
+     * @param VehicleRowForm    $vehicleRowForm    Each vehicle's row.
+     * @param GuardFields       $guardFields       The visitor's form token and the honeypot, which the action bar
+     *                                             posts (#29, AIC #246).
+     * @param InventoryLinks    $inventoryLinks    Writes the list's link the bar goes back to.
      */
     public function __construct(
         private VehicleRepository $vehicleRepository,
         private InventoryTable $inventoryTable,
         private InventoryQuery $inventoryQuery,
         private VehicleRowForm $vehicleRowForm,
-        private ServerRequestInterface $serverRequest,
+        private GuardFields $guardFields,
         private InventoryLinks $inventoryLinks = new InventoryLinks(),
-        private FormTokens $formTokens = new FormTokens(),
     ) {
     }
 
@@ -82,7 +79,7 @@ final readonly class InventoryResults implements ComponentSource
         $statuses = $count === 0
             ? []
             : $this->vehicleRepository->statuses($inventoryQuery);
-        $bulkBar = $this->inventoryTable->bar($this->formTokens->guard($this->serverRequest), $back);
+        $bulkBar = $this->inventoryTable->bar($this->guardFields, $back);
         $tableTotals = $this->inventoryTable->totals($count, $page, $pages, $statuses, '', false, $vins);
 
         return $this->inventoryTable->results($inventoryQuery, $rows, $page, $pages, $bulkBar, $tableTotals);

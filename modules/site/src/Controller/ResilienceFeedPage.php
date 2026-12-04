@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Site\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
+use AIC\Session\Application\RequestSession;
 use App\Site\Service\ResilienceWatches;
 use LogicException;
 use Override;
@@ -18,9 +21,15 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class ResilienceFeedPage implements Page
 {
     /**
+     * @param RequestSession    $requestSession    Reads the visitor's session.
+     * @param FormTokens        $formTokens        Issues the forms' guard fields.
+     * @param PageDocuments     $pageDocuments     The theme's document around the page.
      * @param ResilienceWatches $resilienceWatches The watched cases.
      */
     public function __construct(
+        private RequestSession $requestSession,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
         private ResilienceWatches $resilienceWatches,
     ) {
     }
@@ -36,6 +45,9 @@ final readonly class ResilienceFeedPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->resilienceWatches->feed($serverRequest);
+        $guardFields = $this->formTokens->guard($serverRequest);
+        $pageOutcome = $this->resilienceWatches->feed($guardFields, $this->requestSession->read($serverRequest));
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

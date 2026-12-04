@@ -7,17 +7,17 @@ namespace App\Site\Service;
 use AIC\Component\Contracts\Component;
 use AIC\Component\Domain\Button;
 use AIC\Component\Domain\Form;
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\HiddenInput;
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Controller\Domain\PageDocument;
-use AIC\Form\Application\FormTokens;
+use AIC\Session\Contracts\Session;
+use App\Staff\Entity\PageOutcome;
 use App\Theme\Components\CaseWatch\CaseWatch;
 use App\Theme\Components\CaseWatch\WatchedEvent;
 use App\Theme\Components\FeedStatus\FeedStatus;
 use App\Theme\Components\FormField\FormField;
 use InvalidArgumentException;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The style guide's watched resilience cases (#34), each in a `CaseWatch` that counts the event its case raises: the
@@ -29,31 +29,28 @@ final readonly class ResilienceWatches
     /**
      * @param ResilienceCases  $resilienceCases  The case pages' frame.
      * @param ResilienceOutage $resilienceOutage The feed's outage.
-     * @param FormTokens       $formTokens       Issues each form's guard fields.
      */
     public function __construct(
         private ResilienceCases $resilienceCases,
         private ResilienceOutage $resilienceOutage = new ResilienceOutage(),
-        private FormTokens $formTokens = new FormTokens(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, for the visitor's token.
+     * @param GuardFields $guardFields The visitor's CSRF token and honeypot.
      *
-     * @throws LogicException When a key is malformed, the page's regions do not fit the theme, or the request carries
-     *                        no session.
+     * @throws LogicException When a key is malformed, or the page's regions do not fit the theme.
      *
-     * @return PageDocument The expired page's case: the lapse form, then the send form.
+     * @return PageOutcome The expired page's case: the lapse form, then the send form.
      */
-    public function expired(ServerRequestInterface $serverRequest): PageDocument
+    public function expired(GuardFields $guardFields): PageOutcome
     {
         $forms = [
-            $this->form($serverRequest, 'expired-lapse', ResilienceCases::EXPIRED, [
+            $this->form($guardFields, 'expired-lapse', ResilienceCases::EXPIRED, [
                 new HiddenInput('intent', 'lapse'),
                 new Button('Expire the token', 'submit', 'expired-lapse-go'),
             ]),
-            $this->form($serverRequest, 'expired-send', ResilienceCases::EXPIRED, [
+            $this->form($guardFields, 'expired-send', ResilienceCases::EXPIRED, [
                 new HiddenInput('intent', 'send'),
                 new Button('Send', 'submit', 'expired-send-go'),
             ]),
@@ -71,16 +68,15 @@ final readonly class ResilienceWatches
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, for the visitor's token.
+     * @param GuardFields $guardFields The visitor's CSRF token and honeypot.
      *
-     * @throws LogicException When a key is malformed, the page's regions do not fit the theme, or the request carries
-     *                        no session.
+     * @throws LogicException When a key is malformed, or the page's regions do not fit the theme.
      *
-     * @return PageDocument The write with no answer's case: a note form the gateway answers.
+     * @return PageOutcome The write with no answer's case: a note form the gateway answers.
      */
-    public function gateway(ServerRequestInterface $serverRequest): PageDocument
+    public function gateway(GuardFields $guardFields): PageOutcome
     {
-        $keyedComponent = $this->form($serverRequest, 'gateway-form', ResilienceCases::GATEWAY, [
+        $keyedComponent = $this->form($guardFields, 'gateway-form', ResilienceCases::GATEWAY, [
             new FormField('gateway-note', 'note', 'A note', 'text', '', '', false, false),
             new Button('Save the note', 'submit', 'gateway-save'),
         ]);
@@ -97,19 +93,19 @@ final readonly class ResilienceWatches
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request: the visitor's token and the outage.
+     * @param GuardFields $guardFields The visitor's CSRF token and honeypot.
+     * @param Session     $session     The visitor's session, where the outage is kept.
      *
-     * @throws LogicException When a key is malformed, the page's regions do not fit the theme, or the request carries
-     *                        no session.
+     * @throws LogicException When a key is malformed, or the page's regions do not fit the theme.
      *
-     * @return PageDocument The failing poll's case: the take-down form, then the polled feed, anchored `resilience-feed`.
+     * @return PageOutcome The failing poll's case: the take-down form, then the polled feed, anchored `resilience-feed`.
      */
-    public function feed(ServerRequestInterface $serverRequest): PageDocument
+    public function feed(GuardFields $guardFields, Session $session): PageOutcome
     {
-        $keyedComponent = $this->form($serverRequest, 'feed-down', ResilienceCases::FEED, [
+        $keyedComponent = $this->form($guardFields, 'feed-down', ResilienceCases::FEED, [
             new Button('Take the feed down', 'submit', 'feed-down-go'),
         ]);
-        $feedStatus = new FeedStatus(ResilienceCases::FEED, $this->feedMessage($serverRequest));
+        $feedStatus = new FeedStatus(ResilienceCases::FEED, $this->feedMessage($session));
 
         return $this->resilienceCases->page(
             'feed',
@@ -126,21 +122,19 @@ final readonly class ResilienceWatches
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with the outage in its session.
-     *
-     * @throws LogicException When the request carries no session.
+     * @param Session $session The visitor's session, where the outage is kept.
      *
      * @return string Whether the feed is up, going down, or back after an outage.
      */
-    private function feedMessage(ServerRequestInterface $serverRequest): string
+    private function feedMessage(Session $session): string
     {
-        $down = $this->resilienceOutage->down($serverRequest);
+        $down = $this->resilienceOutage->down($session);
 
         if ($down > 0) {
             return 'The feed is down for the next ' . $down . ' polls.';
         }
 
-        $failed = $this->resilienceOutage->failed($serverRequest);
+        $failed = $this->resilienceOutage->failed($session);
 
         return $failed > 0
             ? 'The feed answered again after ' . $failed . ' failed polls.'
@@ -162,21 +156,21 @@ final readonly class ResilienceWatches
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, for the visitor's token.
-     * @param string                 $id            The form's id, also its key.
-     * @param string                 $action        Where it posts.
-     * @param list<Component>        $fields        Its fields and its button.
+     * @param GuardFields     $guardFields The visitor's CSRF token and honeypot.
+     * @param string          $id          The form's id, also its key.
+     * @param string          $action      Where it posts.
+     * @param list<Component> $fields      Its fields and its button.
      *
-     * @throws LogicException When a key is malformed, or the request carries no session.
+     * @throws InvalidArgumentException When a key is malformed.
      *
      * @return KeyedComponent The form, with the session's guard fields, keyed by its id.
      */
     private function form(
-        ServerRequestInterface $serverRequest,
+        GuardFields $guardFields,
         string $id,
         string $action,
         array $fields,
     ): KeyedComponent {
-        return new KeyedComponent($id, new Form($id, $action, $fields, $this->formTokens->guard($serverRequest)));
+        return new KeyedComponent($id, new Form($id, $action, $fields, $guardFields));
     }
 }

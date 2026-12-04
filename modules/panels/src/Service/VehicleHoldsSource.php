@@ -8,7 +8,7 @@ use AIC\Component\Contracts\Component;
 use AIC\Component\Contracts\ComponentSource;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Database\Contracts\QueryException;
-use App\Holds\Repository\HoldRepository;
+use App\Holds\Repository\HoldTraceRepository;
 use App\Inventory\Entity\Vehicle;
 use App\Theme\Components\DataTable\DataTable;
 use App\Theme\Components\DataTable\TableColumn;
@@ -30,11 +30,11 @@ final readonly class VehicleHoldsSource implements ComponentSource
     public const int SHOWN = 10;
 
     /**
-     * @param HoldRepository $holdRepository The holds.
-     * @param Vehicle        $vehicle        The vehicle.
+     * @param HoldTraceRepository $holdTraceRepository The vehicle's holds.
+     * @param Vehicle             $vehicle             The vehicle.
      */
     public function __construct(
-        private HoldRepository $holdRepository,
+        private HoldTraceRepository $holdTraceRepository,
         private Vehicle $vehicle,
     ) {
     }
@@ -50,7 +50,7 @@ final readonly class VehicleHoldsSource implements ComponentSource
     {
         $rows = [];
 
-        foreach ($this->holdRepository->forVehicle($this->vehicle->vin, self::SHOWN) as $index => $holdTrace) {
+        foreach ($this->holdTraceRepository->forVehicle($this->vehicle->vin, self::SHOWN) as $index => $holdTrace) {
             $rows[] = new KeyedComponent('hold-' . $index, new TableRow([
                 new TableCell($holdTrace->placedOn, '', true, false, null),
                 new TableCell($holdTrace->customerName === '' ? 'No customer' : $holdTrace->customerName, '', false, false, null),

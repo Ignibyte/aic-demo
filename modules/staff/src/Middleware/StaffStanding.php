@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Staff\Middleware;
 
 use AIC\Auth\Application\Authenticator;
+use AIC\Session\Application\RequestSession;
 use App\Staff\Entity\StaffMember;
 use App\Staff\Repository\StaffRepository;
 use App\Staff\Service\StaffSession;
@@ -31,11 +32,13 @@ final readonly class StaffStanding implements MiddlewareInterface
      * @param Authenticator   $authenticator   Knows the signed-in user's id, and signs them out.
      * @param StaffRepository $staffRepository Reads the member by that id.
      * @param StaffSession    $staffSession    The member the session keeps.
+     * @param RequestSession  $requestSession  Reads the request's session.
      */
     public function __construct(
         private Authenticator $authenticator,
         private StaffRepository $staffRepository,
         private StaffSession $staffSession = new StaffSession(),
+        private RequestSession $requestSession = new RequestSession(),
     ) {
     }
 
@@ -58,14 +61,15 @@ final readonly class StaffStanding implements MiddlewareInterface
         }
 
         $staffMember = $this->staffRepository->standing($userId);
+        $session = $this->requestSession->read($request);
 
-        if (!$staffMember instanceof StaffMember || $this->staffSession->stamp($request) !== $staffMember->stamp) {
+        if (!$staffMember instanceof StaffMember || $this->staffSession->stamp($session) !== $staffMember->stamp) {
             $this->authenticator->logout($request);
 
             return $handler->handle($request);
         }
 
-        $this->staffSession->refresh($request, $staffMember);
+        $this->staffSession->refresh($session, $staffMember);
 
         return $handler->handle($request);
     }

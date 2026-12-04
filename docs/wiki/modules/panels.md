@@ -94,16 +94,18 @@ none
 - [AIC\Component](../../../vendor/ignibyte/aic-framework/docs/systems.md#4-components)
 - [AIC\Controller](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Entity](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
+- [AIC\Http](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Module](../../../vendor/ignibyte/aic-framework/docs/systems.md#2-wiring-and-modules)
+- [AIC\Tessera](../../../vendor/ignibyte/aic-framework/docs/systems.md#7-the-browser-runtime)
 
 ### Other modules
 
 | Module | Classes it uses |
 | --- | --- |
-| [holds](holds.md) | `App\Holds\Repository\HoldRepository` |
-| [inventory](inventory.md) | `App\Inventory\Contracts\VehiclePanel`, `App\Inventory\Entity\Vehicle`, `App\Inventory\Repository\TodayRepository`, `App\Inventory\Repository\VehiclePriceRepository`, `App\Inventory\Repository\VehicleRepository`, `App\Inventory\Repository\VehicleStatusRepository`, `App\Inventory\Service\VehicleRecords` |
-| [leads](leads.md) | `App\Leads\Entity\VehicleLead`, `App\Leads\Repository\VehicleLeadRepository` |
-| [staff](staff.md) | `App\Staff\Form\StaffSeals`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels` |
+| [holds](holds.md) | `App\Holds\Repository\HoldRowRepository`, `App\Holds\Repository\HoldTraceRepository` |
+| [inventory](inventory.md) | `App\Inventory\Contracts\VehiclePanel`, `App\Inventory\Entity\Vehicle`, `App\Inventory\Repository\TodayRepository`, `App\Inventory\Repository\VehiclePriceRepository`, `App\Inventory\Repository\VehicleRecordRepository`, `App\Inventory\Repository\VehicleRepository`, `App\Inventory\Repository\VehicleRowRepository`, `App\Inventory\Service\VehicleRecords` |
+| [leads](leads.md) | `App\Leads\Entity\VehicleLead`, `App\Leads\Repository\LeadRowRepository`, `App\Leads\Repository\VehicleLeadRepository` |
+| [staff](staff.md) | `App\Staff\Entity\PageOutcome`, `App\Staff\Form\StaffSeals`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels` |
 
 ## Used by
 

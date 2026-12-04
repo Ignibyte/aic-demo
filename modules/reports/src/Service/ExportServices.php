@@ -8,53 +8,35 @@ use AIC\Clock\Application\ClockDates;
 use AIC\Clock\Application\SystemClock;
 use AIC\Entity\Application\EntityStore;
 use AIC\Notification\Application\Notifier;
-use AIC\Queue\Application\PostgresQueue;
 use AIC\Storage\Application\PrivateFiles;
 use App\Reports\Repository\ExportReadRepository;
 use App\Reports\Repository\ExportRepository;
 use App\Reports\Repository\FigureRepository;
+use App\Reports\Repository\LeadFigureRepository;
+use App\Reports\Repository\MakeFigureRepository;
+use App\Reports\Repository\RangeDayRepository;
 use App\Reports\Repository\RangeRepository;
-use App\Reports\Repository\ReportRepository;
-use App\Settings\Service\DealershipProfiles;
+use App\Reports\Repository\SaleFigureRepository;
 
 /**
- * The reports module's second factory (#21): the export jobs' work and the scheduled reports' notices, built here so
- * the generated jobs make one call apiece rather than each writing out the graph (PHPMD's coupling limit). It needs
+ * The reports module's factory for its export jobs (#21): their work, with the exports and the figures an export
+ * writes, built here so the generated jobs make one call apiece rather than each writing out the graph (a generated
+ * method's 20 lines, PHPMD's coupling limit). `ScheduledReports` builds the scheduled reports beside it. It needs
  * nothing only the web side has, so the worker gets it too.
  */
 final readonly class ExportServices
 {
     /**
-     * @param EntityStore        $entityStore        The entity store.
-     * @param PostgresQueue      $postgresQueue      The queue.
-     * @param Notifier           $notifier           Queues each delivery of a notification.
-     * @param PrivateFiles       $privateFiles       AIC's private files, where the exports are kept.
-     * @param DealershipProfiles $dealershipProfiles The dealership's profile, whose name the notices sign with.
+     * @param EntityStore  $entityStore  The entity store the reads go through; it also marks an export ready and tells
+     *                                   its member in one transaction.
+     * @param Notifier     $notifier     Queues each delivery of a notification.
+     * @param PrivateFiles $privateFiles AIC's private files, where the exports are kept.
      */
     public function __construct(
         private EntityStore $entityStore,
-        private PostgresQueue $postgresQueue,
         private Notifier $notifier,
         private PrivateFiles $privateFiles,
-        private DealershipProfiles $dealershipProfiles,
     ) {
-    }
-
-    /**
-     * @return ReportNotices The aged-stock list and the daily digest, as notifications.
-     */
-    public function reportNotices(): ReportNotices
-    {
-        return new ReportNotices($this->notifier, $this->dealershipProfiles);
-    }
-
-    /**
-     * @return ReportRepository The aged vehicles, the day's figures and the members by role, over the system clock,
-     *                          which the scheduled reports read.
-     */
-    public function reportRepository(): ReportRepository
-    {
-        return new ReportRepository($this->entityStore, new ClockDates(new SystemClock()));
     }
 
     /**
@@ -63,12 +45,17 @@ final readonly class ExportServices
     public function exportWork(): ExportWork
     {
         $clockDates = new ClockDates(new SystemClock());
-
-        return new ExportWork(
-            new ExportRepository($this->entityStore, $this->postgresQueue, new ExportReadRepository($this->entityStore, $clockDates)),
-            new FigureRepository($this->entityStore, new RangeRepository($clockDates)),
-            $this->privateFiles,
-            new ExportNotices($this->notifier),
+        $rangeDayRepository = new RangeDayRepository();
+        $exportRepository = new ExportRepository($this->entityStore, new ExportReadRepository($this->entityStore, $clockDates));
+        $figureRepository = new FigureRepository(
+            new SaleFigureRepository($this->entityStore),
+            new MakeFigureRepository($this->entityStore, $rangeDayRepository),
+            new LeadFigureRepository($this->entityStore, $rangeDayRepository),
+            new RangeRepository($clockDates, $rangeDayRepository),
         );
+
+        $exportNotices = new ExportNotices($this->notifier);
+
+        return new ExportWork($exportRepository, $figureRepository, $this->privateFiles, $exportNotices, $this->entityStore);
     }
 }

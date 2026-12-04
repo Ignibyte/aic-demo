@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Jobs\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Controller\Domain\PageUnchanged;
 use AIC\Database\Contracts\QueryException;
-use App\Jobs\Service\JobsAccess;
-use App\Jobs\Service\JobsIntro;
-use App\Jobs\Service\JobsLive;
+use AIC\Form\Application\FormTokens;
+use AIC\Session\Application\RequestSession;
+use AIC\Tessera\Application\TesseraRequests;
 use App\Jobs\Service\JobsPoll;
-use App\Staff\Service\StaffPages;
+use App\Staff\Entity\PageOutcome;
 use JsonException;
 use LogicException;
 use Override;
@@ -29,18 +31,18 @@ use UnexpectedValueException;
 final readonly class JobsPage implements Page
 {
     /**
-     * @param StaffPages $staffPages The staff pages' document.
-     * @param JobsAccess $jobsAccess Admins only.
-     * @param JobsLive   $jobsLive   The live part and its version.
-     * @param JobsPoll   $jobsPoll   A refresh's 204 and 400.
-     * @param JobsIntro  $jobsIntro  The intro panel.
+     * @param RequestSession  $requestSession  Reads the visitor's session.
+     * @param TesseraRequests $tesseraRequests Reads what Tessera sent.
+     * @param FormTokens      $formTokens      Issues the failed jobs' forms' guard fields.
+     * @param PageDocuments   $pageDocuments   The theme's document around the page.
+     * @param JobsPoll        $jobsPoll        The page, a refresh's 204 and the refusals.
      */
     public function __construct(
-        private StaffPages $staffPages,
-        private JobsAccess $jobsAccess,
-        private JobsLive $jobsLive,
+        private RequestSession $requestSession,
+        private TesseraRequests $tesseraRequests,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
         private JobsPoll $jobsPoll,
-        private JobsIntro $jobsIntro = new JobsIntro(),
     ) {
     }
 
@@ -60,23 +62,14 @@ final readonly class JobsPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $refused = $this->jobsAccess->guard($serverRequest);
+        $pageOutcome = $this->jobsPoll->answer(
+            $this->requestSession->read($serverRequest),
+            $this->tesseraRequests->read($serverRequest),
+            $this->formTokens->guard($serverRequest),
+        );
 
-        if ($refused !== null) {
-            return $refused;
-        }
-
-        $version = $this->jobsLive->version();
-        $answer = $this->jobsPoll->answer($serverRequest, $version);
-
-        if ($answer instanceof PageResponse) {
-            return $answer;
-        }
-
-        $intro = $this->jobsPoll->partAlone($serverRequest)
-            ? $this->jobsIntro->withoutNotice()
-            : $this->jobsIntro->panel($serverRequest);
-
-        return $this->staffPages->page('Jobs', [$intro, $this->jobsLive->part($serverRequest, $version)], 200);
+        return $pageOutcome instanceof PageOutcome
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            : new PageUnchanged();
     }
 }

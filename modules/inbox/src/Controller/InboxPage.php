@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Inbox\Controller;
 
 use AIC\Component\Domain\KeyedComponent;
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Inbox\Service\InboxList;
 use App\Staff\Service\StaffPages;
 use LogicException;
@@ -22,10 +26,18 @@ use UnexpectedValueException;
 final readonly class InboxPage implements Page
 {
     /**
-     * @param StaffPages $staffPages The staff pages' document.
-     * @param InboxList  $inboxList  The inbox's panel.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param FormTokens     $formTokens     Issues "Mark all read"'s guard fields.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page.
+     * @param StaffPages     $staffPages     The staff pages' regions.
+     * @param InboxList      $inboxList      The inbox's panel.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private RequestSession $requestSession,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
         private StaffPages $staffPages,
         private InboxList $inboxList,
     ) {
@@ -43,6 +55,13 @@ final readonly class InboxPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->staffPages->page('Inbox', [new KeyedComponent('inbox', $this->inboxList->panel($serverRequest))], 200);
+        $panel = $this->inboxList->panel(
+            $this->requestInputs->read($serverRequest),
+            $this->requestSession->read($serverRequest),
+            $this->formTokens->guard($serverRequest),
+        );
+        $pageOutcome = $this->staffPages->page('Inbox', [new KeyedComponent('inbox', $panel)], 200);
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

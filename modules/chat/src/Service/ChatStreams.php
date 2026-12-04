@@ -6,12 +6,13 @@ namespace App\Chat\Service;
 
 use AIC\Controller\Contracts\EventSource;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Chat\Entity\Chat;
 use App\Chat\Enum\ChatSide;
 use App\Chat\Repository\ChatMessageRepository;
 use App\Chat\Repository\ChatRepository;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use UnexpectedValueException;
 
 use function ctype_digit;
@@ -47,53 +48,55 @@ final readonly class ChatStreams
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The visitor's stream request, with its session.
+     * @param Session $session The visitor's session.
+     * @param string  $last    The request's `Last-Event-ID`; empty when it sent none.
      *
      * @throws QueryException When the chat cannot be read.
-     * @throws LogicException When the request carries no session, or a type is malformed.
+     * @throws LogicException When a type is malformed.
      *
      * @return EventSource One connection's events.
      */
-    public function visitor(ServerRequestInterface $serverRequest): EventSource
+    public function visitor(Session $session, string $last): EventSource
     {
-        $chatVisitor = $this->chatVisitors->visitor($serverRequest);
+        $chatVisitor = $this->chatVisitors->visitor($session);
         $chat = $this->chatRepository->visitors($chatVisitor->chatId, $chatVisitor->key);
         $chatId = $chat instanceof Chat
             ? $chat->id
             : 0;
 
-        return $this->sourceFor(ChatSide::Visitor, $chatId, $serverRequest);
+        return $this->sourceFor(ChatSide::Visitor, $chatId, $last);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The member's stream request, routed with the chat's `id`.
+     * @param InputValues $inputValues The member's stream request, routed with the chat's `id`, as values.
+     * @param Session     $session     The member's session.
+     * @param string      $last        The request's `Last-Event-ID`; empty when it sent none.
      *
      * @throws QueryException           When the chat cannot be read.
-     * @throws LogicException           When the request carries no session, or a type is malformed.
+     * @throws LogicException           When a type is malformed.
      * @throws UnexpectedValueException When the kept role is no role.
      *
      * @return EventSource One connection's events.
      */
-    public function staff(ServerRequestInterface $serverRequest): EventSource
+    public function staff(InputValues $inputValues, Session $session, string $last): EventSource
     {
-        $chat = $this->chatAccess->routed($serverRequest);
-        $chatId = $chat instanceof Chat && $this->chatAccess->viewer($serverRequest)->mayRead($chat)
+        $chat = $this->chatAccess->routed($inputValues);
+        $chatId = $chat instanceof Chat && $this->chatAccess->viewer($session)->mayRead($chat)
             ? $chat->id
             : 0;
 
-        return $this->sourceFor(ChatSide::Staff, $chatId, $serverRequest);
+        return $this->sourceFor(ChatSide::Staff, $chatId, $last);
     }
 
     /**
-     * @param ChatSide               $chatSide      The side it serves.
-     * @param int                    $chatId        The chat; 0 for none.
-     * @param ServerRequestInterface $serverRequest The request, with its `Last-Event-ID`.
+     * @param ChatSide $chatSide The side it serves.
+     * @param int      $chatId   The chat; 0 for none.
+     * @param string   $last     The request's `Last-Event-ID`; empty when it sent none.
      *
      * @return EventSource The connection's source.
      */
-    private function sourceFor(ChatSide $chatSide, int $chatId, ServerRequestInterface $serverRequest): EventSource
+    private function sourceFor(ChatSide $chatSide, int $chatId, string $last): EventSource
     {
-        $last = $serverRequest->getHeaderLine('Last-Event-ID');
         $after = $last !== '' && strlen($last) <= self::DIGITS && ctype_digit($last)
             ? (int) $last
             : -1;

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Inventory\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use App\Inventory\Form\VehicleDeletes;
-use App\Inventory\Service\VehicleServices;
 use LogicException;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -20,18 +22,17 @@ use RuntimeException;
 final readonly class VehicleDeletePage implements Page
 {
     /**
-     * The delete's pages.
-     */
-    private VehicleDeletes $vehicleDeletes;
-
-    /**
-     * @param VehicleServices $vehicleServices The vehicle's services, the delete's pages among them: taken whole, so
-     *                                         the seven vehicle routes' generated wiring fits one method (#23).
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param FormTokens     $formTokens     Issues the form's guard fields.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page.
+     * @param VehicleDeletes $vehicleDeletes The delete's flows.
      */
     public function __construct(
-        VehicleServices $vehicleServices,
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
+        private VehicleDeletes $vehicleDeletes,
     ) {
-        $this->vehicleDeletes = $vehicleServices->vehicleDeletes();
     }
 
     /**
@@ -46,6 +47,8 @@ final readonly class VehicleDeletePage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->vehicleDeletes->confirm($serverRequest);
+        $pageOutcome = $this->vehicleDeletes->confirm($this->requestInputs->read($serverRequest), $this->formTokens->guard($serverRequest));
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

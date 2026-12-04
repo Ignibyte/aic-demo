@@ -59,6 +59,14 @@ final readonly class BulkEdit
     }
 
     /**
+     * @return bool Whether it is a delete posted without its confirmation, which asks first and changes nothing.
+     */
+    public function asksFirst(): bool
+    {
+        return $this->deletes() && !$this->confirmed;
+    }
+
+    /**
      * @return string Why it cannot be applied as posted; empty when it can.
      */
     public function problem(): string

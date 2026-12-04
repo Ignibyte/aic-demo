@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Leads\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Leads\Entity\Lead;
 use App\Leads\Service\LeadCards;
 use LogicException;
@@ -21,9 +25,17 @@ use UnexpectedValueException;
 final readonly class LeadPage implements Page
 {
     /**
-     * @param LeadCards $leadCards The lead and its pages.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param FormTokens     $formTokens     Issues the form's guard fields.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page.
+     * @param LeadCards      $leadCards      The lead and its pages.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
         private LeadCards $leadCards,
     ) {
     }
@@ -40,10 +52,11 @@ final readonly class LeadPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $lead = $this->leadCards->find($serverRequest);
-
-        return $lead instanceof Lead
-            ? $this->leadCards->page($serverRequest, $lead, '', 200)
+        $lead = $this->leadCards->find($this->requestInputs->read($serverRequest));
+        $pageOutcome = $lead instanceof Lead
+            ? $this->leadCards->page($this->requestSession->read($serverRequest), $this->formTokens->guard($serverRequest), $lead, '', 200)
             : $this->leadCards->missing();
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

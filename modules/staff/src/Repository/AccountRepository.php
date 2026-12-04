@@ -9,14 +9,15 @@ use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityQuery;
 use AIC\Entity\Application\EntityStore;
+use AIC\Entity\Application\Transactions;
 use App\Staff\Entity\AccountWrite;
 use App\Staff\Entity\StaffAccount;
 use App\Staff\Entity\StaffTable;
 use App\Staff\Enum\Role;
-use App\Staff\Service\Roles;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
+use UnexpectedValueException;
 
 use function count;
 
@@ -32,16 +33,16 @@ use function count;
 final readonly class AccountRepository
 {
     /**
-     * @param EntityStore $entityStore The entity store.
-     * @param ClockDates  $clockDates  The clock's today, the day a deactivation is stamped with.
-     * @param StaffTable  $staffTable  The `users` entity type.
-     * @param Roles       $roles       Reads a stored role.
+     * @param EntityStore  $entityStore  The entity store.
+     * @param Transactions $transactions Runs a guarded write and answers its outcome.
+     * @param ClockDates   $clockDates   The clock's today, the day a deactivation is stamped with.
+     * @param StaffTable   $staffTable   The `users` entity type.
      */
     public function __construct(
         private EntityStore $entityStore,
+        private Transactions $transactions,
         private ClockDates $clockDates,
         private StaffTable $staffTable = new StaffTable(),
-        private Roles $roles = new Roles(),
     ) {
     }
 
@@ -102,7 +103,7 @@ final readonly class AccountRepository
      */
     public function add(string $email, string $name, string $role): ?int
     {
-        $values = ['email' => $email, 'name' => $name, 'role' => $this->roles->stored($role)->value, 'password_hash' => ''];
+        $values = ['email' => $email, 'name' => $name, 'role' => $this->role($role)->value, 'password_hash' => ''];
 
         return $this->entityStore->insertIfAbsent($this->staffTable->type(), $values, 'email');
     }
@@ -124,14 +125,15 @@ final readonly class AccountRepository
     public function change(int $id, string $seenName, string $seenRole, string $name, string $role): string
     {
         $accountRepository = $this;
-        $accountWrite = new AccountWrite();
-        $this->entityStore->transaction(
-            static function () use ($accountRepository, $accountWrite, $id, $seenName, $seenRole, $name, $role): void {
-                $accountWrite->record($accountRepository->changeLocked($id, $seenName, $seenRole, $name, $role));
-            },
+        $accountWrite = $this->transactions->value(
+            static fn (): AccountWrite => new AccountWrite(
+                $accountRepository->changeLocked($id, $seenName, $seenRole, $name, $role),
+            ),
         );
 
-        return $accountWrite->outcome();
+        return $accountWrite instanceof AccountWrite
+            ? $accountWrite->outcome
+            : AccountWrite::MISSING;
     }
 
     /**
@@ -150,7 +152,7 @@ final readonly class AccountRepository
      */
     public function changeLocked(int $id, string $seenName, string $seenRole, string $name, string $role): string
     {
-        $newRole = $this->roles->stored($role);
+        $newRole = $this->role($role);
         $admins = $this->lockedAdmins();
         $staffAccount = $this->locked($id);
 
@@ -185,12 +187,13 @@ final readonly class AccountRepository
     public function activate(int $id, bool $active): string
     {
         $accountRepository = $this;
-        $accountWrite = new AccountWrite();
-        $this->entityStore->transaction(static function () use ($accountRepository, $accountWrite, $id, $active): void {
-            $accountWrite->record($accountRepository->activateLocked($id, $active));
-        });
+        $accountWrite = $this->transactions->value(
+            static fn (): AccountWrite => new AccountWrite($accountRepository->activateLocked($id, $active)),
+        );
 
-        return $accountWrite->outcome();
+        return $accountWrite instanceof AccountWrite
+            ? $accountWrite->outcome
+            : AccountWrite::MISSING;
     }
 
     /**
@@ -301,8 +304,25 @@ final readonly class AccountRepository
             $row->int('id'),
             $row->string('email'),
             $row->string('name'),
-            $this->roles->stored($row->string('role')),
+            $this->role($row->string('role')),
             $row->stringOrNull('deactivated_on') ?? '',
         );
+    }
+
+    /**
+     * @param string $value A role as `users.role` stores it.
+     *
+     * @throws UnexpectedValueException When it is no role's value.
+     *
+     * @return Role The role.
+     */
+    private function role(string $value): Role
+    {
+        return match ($value) {
+            Role::Admin->value => Role::Admin,
+            Role::SalesManager->value => Role::SalesManager,
+            Role::Salesperson->value => Role::Salesperson,
+            default => throw new UnexpectedValueException('No role is stored as "' . $value . '".'),
+        };
     }
 }

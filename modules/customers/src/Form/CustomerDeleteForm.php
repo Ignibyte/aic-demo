@@ -6,9 +6,9 @@ namespace App\Customers\Form;
 
 use AIC\Component\Domain\Button;
 use AIC\Component\Domain\Form;
-use AIC\Controller\Domain\PageDocument;
-use AIC\Form\Application\FormTokens;
+use AIC\Component\Domain\GuardFields;
 use App\Customers\Entity\Customer;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Form\StaffSeals;
 use App\Staff\Service\StaffDealership;
 use App\Staff\Service\StaffPanels;
@@ -16,7 +16,6 @@ use App\Theme\Components\ConfirmCard\ConfirmCard;
 use App\Theme\Components\DetailCard\ButtonLink;
 use App\Theme\Components\DetailCard\ButtonTone;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 
 /**
@@ -30,33 +29,31 @@ final readonly class CustomerDeleteForm
      * @param StaffPanels     $staffPanels     The customer pages' frame.
      * @param StaffSeals      $staffSeals      Seals the customer's path.
      * @param StaffDealership $staffDealership The dealership's name, for a refusal.
-     * @param FormTokens      $formTokens      Issues the visitor's guard fields.
      */
     public function __construct(
         private StaffPanels $staffPanels,
         private StaffSeals $staffSeals,
         private StaffDealership $staffDealership,
-        private FormTokens $formTokens = new FormTokens(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
-     * @param Customer               $customer      The customer.
-     * @param bool                   $bought        Whether they bought a vehicle.
-     * @param int                    $status        200, or 422 after a refused delete.
+     * @param GuardFields $guardFields The form's CSRF token and honeypot.
+     * @param Customer    $customer    The customer.
+     * @param bool        $bought      Whether they bought a vehicle.
+     * @param int         $status      200, or 422 after a refused delete.
      *
-     * @throws LogicException   When the request has no session, the envelope cannot be sealed, or a key does not fit the theme.
+     * @throws LogicException   When the envelope cannot be sealed, or a key does not fit the theme.
      * @throws RuntimeException When the dealership's name cannot be read.
      *
-     * @return PageDocument The page that asks first, or the warning.
+     * @return PageOutcome The page that asks first, or the warning.
      */
     public function page(
-        ServerRequestInterface $serverRequest,
+        GuardFields $guardFields,
         Customer $customer,
         bool $bought,
         int $status,
-    ): PageDocument {
+    ): PageOutcome {
         $customerDetails = $customer->customerDetails;
         $title = 'Delete ' . $customerDetails->name;
 
@@ -69,26 +66,26 @@ final readonly class CustomerDeleteForm
         $description = "A deleted customer's record is gone for good.";
 
         return $this->staffPanels->page($title, 'Delete a customer', $description, [
-            'confirm' => $this->confirmCard($serverRequest, $customer),
+            'confirm' => $this->confirmCard($guardFields, $customer),
         ], $status);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
-     * @param Customer               $customer      A customer who bought nothing.
+     * @param GuardFields $guardFields The form's CSRF token and honeypot.
+     * @param Customer    $customer    A customer who bought nothing.
      *
-     * @throws LogicException When the request carries no session, or the envelope cannot be sealed.
+     * @throws LogicException When the envelope cannot be sealed.
      *
      * @return ConfirmCard The question, the form that deletes the record, and Keep it, back to the customer.
      */
-    private function confirmCard(ServerRequestInterface $serverRequest, Customer $customer): ConfirmCard
+    private function confirmCard(GuardFields $guardFields, Customer $customer): ConfirmCard
     {
         $path = $customer->path();
         $customerDetails = $customer->customerDetails;
         $form = new Form('customer-delete-form', $path . '/delete', [
             $this->staffSeals->field($path),
             new Button('Delete', 'submit', 'customer-delete-confirm'),
-        ], $this->formTokens->guard($serverRequest));
+        ], $guardFields);
 
         return new ConfirmCard(
             'Delete ' . $customerDetails->name . '?',

@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace App\Inbox\Service;
 
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Database\Contracts\QueryException;
-use AIC\Form\Application\FormTokens;
+use AIC\Http\Domain\InputValues;
 use AIC\Notification\Application\Inbox;
+use AIC\Session\Contracts\Session;
 use App\Staff\Service\StaffNotices;
 use App\Theme\Components\Panel\Panel;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use UnexpectedValueException;
 
 use function intdiv;
@@ -35,7 +36,6 @@ final readonly class InboxList
      * @param InboxRows    $inboxRows    The table and page links.
      * @param InboxQueries $inboxQueries Reads the page.
      * @param StaffNotices $staffNotices "Mark all read"'s notice.
-     * @param FormTokens   $formTokens   Issues the form's guard fields.
      */
     public function __construct(
         private Inbox $inbox,
@@ -43,33 +43,34 @@ final readonly class InboxList
         private InboxRows $inboxRows,
         private InboxQueries $inboxQueries = new InboxQueries(),
         private StaffNotices $staffNotices = new StaffNotices(),
-        private FormTokens $formTokens = new FormTokens(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The inbox's request, with its session.
+     * @param InputValues $inputValues The inbox's request, as values, with an optional `page`.
+     * @param Session     $session     The visitor's session.
+     * @param GuardFields $guardFields The visitor's CSRF token and honeypot, for "Mark all read".
      *
      * @throws QueryException           When the member or their notifications cannot be read.
-     * @throws LogicException           When the request carries no session, or a key or the users' type is malformed.
+     * @throws LogicException           When a key or the users' type is malformed.
      * @throws UnexpectedValueException When the kept role is no role.
      *
      * @return Panel The inbox's panel.
      */
-    public function panel(ServerRequestInterface $serverRequest): Panel
+    public function panel(InputValues $inputValues, Session $session, GuardFields $guardFields): Panel
     {
-        $userId = $this->inboxOwners->userId($serverRequest);
-        $body = $this->notices($serverRequest);
+        $userId = $this->inboxOwners->userId($session);
+        $body = $this->notices($session);
         $total = $this->totalOf($userId);
         $unread = $this->unreadOf($userId);
         $pages = max(1, intdiv($total + self::PER_PAGE - 1, self::PER_PAGE));
-        $page = min($this->inboxQueries->page($serverRequest), $pages);
+        $page = min($this->inboxQueries->page($inputValues), $pages);
         $inboxItems = $total === 0
             ? []
             : $this->inbox->page($userId, ($page - 1) * self::PER_PAGE, self::PER_PAGE);
 
         if ($unread > 0) {
-            $body[] = new KeyedComponent('read-all', $this->inboxRows->readAllForm($this->formTokens->guard($serverRequest)));
+            $body[] = new KeyedComponent('read-all', $this->inboxRows->readAllForm($guardFields));
         }
 
         $body[] = new KeyedComponent('table', $this->inboxRows->table($inboxItems, $total, $unread, $page, $pages));
@@ -82,17 +83,17 @@ final readonly class InboxList
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The inbox's request, with its session.
+     * @param Session $session The inbox's session.
      *
-     * @throws LogicException When the request carries no session, or a key is malformed.
+     * @throws LogicException When a key is malformed.
      *
      * @return list<KeyedComponent> The notice "Mark all read" left, if any.
      */
-    private function notices(ServerRequestInterface $serverRequest): array
+    private function notices(Session $session): array
     {
         $notices = [];
 
-        foreach ($this->staffNotices->take($serverRequest, 'inbox-notice') as $key => $notice) {
+        foreach ($this->staffNotices->take($session, 'inbox-notice') as $key => $notice) {
             $notices[] = new KeyedComponent($key, $notice);
         }
 

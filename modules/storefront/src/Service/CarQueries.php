@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Storefront\Service;
 
+use AIC\Http\Domain\InputValues;
 use App\Inventory\Entity\ListingQuery;
-use App\Staff\Service\StaffRequests;
 use App\Storefront\Form\CarQuery;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function in_array;
 use function preg_match;
@@ -24,47 +23,39 @@ final readonly class CarQueries
     public const array SORTS = [ListingQuery::PRICE, ListingQuery::PRICE_DESCENDING];
 
     /**
-     * @param StaffRequests $staffRequests Reads a query parameter.
-     */
-    public function __construct(
-        private StaffRequests $staffRequests = new StaffRequests(),
-    ) {
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The list's request.
-     * @param list<string>           $makes         The makes for sale.
-     * @param list<string>           $years         The model years for sale.
+     * @param InputValues  $inputValues The list's values.
+     * @param list<string> $makes       The makes for sale.
+     * @param list<string> $years       The model years for sale.
      *
      * @return CarQuery What it asks for: a make or a year not for sale, a price that is not 1 to 7 digits, an unknown
      *                  sort or a page that is not 1 to 9999 each read as its default.
      */
-    public function read(ServerRequestInterface $serverRequest, array $makes, array $years): CarQuery
+    public function read(InputValues $inputValues, array $makes, array $years): CarQuery
     {
-        $make = $this->staffRequests->query($serverRequest, 'make');
-        $year = $this->staffRequests->query($serverRequest, 'year');
-        $sort = $this->staffRequests->query($serverRequest, 'sort');
+        $make = $inputValues->query('make');
+        $year = $inputValues->query('year');
+        $sort = $inputValues->query('sort');
         $listingQuery = new ListingQuery(
             in_array($make, $makes, true) ? $make : '',
             in_array($year, $years, true) ? (int) $year : null,
-            $this->number($serverRequest, 'min_price', '/^[0-9]{1,7}$/'),
-            $this->number($serverRequest, 'max_price', '/^[0-9]{1,7}$/'),
+            $this->number($inputValues, 'min_price', '/^[0-9]{1,7}$/'),
+            $this->number($inputValues, 'max_price', '/^[0-9]{1,7}$/'),
             in_array($sort, self::SORTS, true) ? $sort : ListingQuery::NEWEST,
         );
 
-        return new CarQuery($listingQuery, $this->number($serverRequest, 'page', '/^[1-9][0-9]{0,3}$/') ?? 1);
+        return new CarQuery($listingQuery, $this->number($inputValues, 'page', '/^[1-9][0-9]{0,3}$/') ?? 1);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The list's request.
-     * @param string                 $name          A query parameter's name.
-     * @param non-empty-string       $pattern       The digits it may hold.
+     * @param InputValues      $inputValues The list's values.
+     * @param string           $name        A query parameter's name.
+     * @param non-empty-string $pattern     The digits it may hold.
      *
      * @return int|null Its value when its digits match; null otherwise.
      */
-    private function number(ServerRequestInterface $serverRequest, string $name, string $pattern): ?int
+    private function number(InputValues $inputValues, string $name, string $pattern): ?int
     {
-        $value = $this->staffRequests->query($serverRequest, $name);
+        $value = $inputValues->query($name);
 
         return preg_match($pattern, $value) === 1
             ? (int) $value

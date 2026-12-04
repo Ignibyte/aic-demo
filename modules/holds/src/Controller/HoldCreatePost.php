@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Holds\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Controller\Domain\PageRedirect;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Holds\Service\HoldSaves;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,9 +23,17 @@ use Throwable;
 final readonly class HoldCreatePost implements Page
 {
     /**
-     * @param HoldSaves $holdSaves The form's flows.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param FormTokens     $formTokens     Issues the form's guard fields.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page.
+     * @param HoldSaves      $holdSaves      The form's flows.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
         private HoldSaves $holdSaves,
     ) {
     }
@@ -36,6 +49,14 @@ final readonly class HoldCreatePost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->holdSaves->create($serverRequest);
+        $pageOutcome = $this->holdSaves->create(
+            $this->requestInputs->read($serverRequest),
+            $this->formTokens->guard($serverRequest),
+            $this->requestSession->read($serverRequest),
+        );
+
+        return $pageOutcome->path === ''
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            : new PageRedirect($pageOutcome->path);
     }
 }

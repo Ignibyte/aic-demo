@@ -7,6 +7,7 @@ namespace App\Storefront\Controller;
 use AIC\Controller\Contracts\Api;
 use AIC\Controller\Contracts\ApiResponse;
 use AIC\Controller\Domain\JsonResponse;
+use AIC\Http\Application\RequestInputs;
 use App\Inventory\Entity\ListedVehicle;
 use App\Storefront\Service\CarFinder;
 use App\Storefront\Service\FeedVehicles;
@@ -22,10 +23,12 @@ use RuntimeException;
 final readonly class VehicleFeedItemApi implements Api
 {
     /**
-     * @param CarFinder    $carFinder    Finds the car the slug names.
-     * @param FeedVehicles $feedVehicles The feed.
+     * @param RequestInputs $requestInputs Reads the request's values.
+     * @param CarFinder     $carFinder     Finds the car the slug names.
+     * @param FeedVehicles  $feedVehicles  The feed.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
         private CarFinder $carFinder,
         private FeedVehicles $feedVehicles,
     ) {
@@ -42,7 +45,7 @@ final readonly class VehicleFeedItemApi implements Api
     #[Override]
     public function api(ServerRequestInterface $serverRequest): ApiResponse
     {
-        $listedVehicle = $this->carFinder->car($serverRequest);
+        $listedVehicle = $this->carFinder->car($this->requestInputs->read($serverRequest)->route('slug'));
 
         return $listedVehicle instanceof ListedVehicle
             ? new JsonResponse($this->feedVehicles->vehicle($listedVehicle))

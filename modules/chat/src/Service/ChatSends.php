@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Chat\Service;
 
+use AIC\Http\Domain\InputValues;
 use AIC\Queue\Application\PostgresQueue;
+use AIC\Session\Contracts\Session;
 use App\Chat\Entity\Chat;
 use App\Chat\Entity\ChatReply;
-use App\Chat\Entity\ChatWrite;
 use App\Chat\Enum\ChatSide;
 use App\Chat\Form\ChatChecks;
 use App\Chat\Repository\ChatMessageRepository;
 use App\Chat\Repository\ChatRepository;
 use App\Inventory\Entity\ListedVehicle;
-use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
@@ -47,24 +47,26 @@ final readonly class ChatSends
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted start form, with its session.
-     * @param ListedVehicle          $listedVehicle The car for sale it was sent from.
-     * @param string                 $carPath       The car's page.
+     * @param InputValues   $inputValues   The posted start form, as values.
+     * @param Session       $session       The visitor's session, which keeps their envelope.
+     * @param ListedVehicle $listedVehicle The car for sale it was sent from.
+     * @param string        $carPath       The car's page.
      *
      * @throws Throwable When the chats cannot be read or written (the transaction is rolled back first), the
-     *                   notification cannot be queued, the request has no session, or no randomness is to be had.
+     *                   notification cannot be queued, or no randomness is to be had.
      *
      * @return ChatReply Taken (200, the first message's seq), or refused (422) with the fields as sent.
      */
     public function start(
-        ServerRequestInterface $serverRequest,
+        InputValues $inputValues,
+        Session $session,
         ListedVehicle $listedVehicle,
         string $carPath,
     ): ChatReply {
-        $name = $this->chatChecks->name($serverRequest);
-        $email = $this->chatChecks->email($serverRequest);
-        $message = $this->chatChecks->message($serverRequest);
-        $chatVisitor = $this->chatVisitors->visitor($serverRequest);
+        $name = $this->chatChecks->name($inputValues);
+        $email = $this->chatChecks->email($inputValues);
+        $message = $this->chatChecks->message($inputValues);
+        $chatVisitor = $this->chatVisitors->visitor($session);
         $refusal = $this->startRefusal($name, $email, $message, $chatVisitor->key);
 
         if ($refusal instanceof ChatReply) {
@@ -73,7 +75,7 @@ final readonly class ChatSends
 
         $key = $this->chatVisitors->key($chatVisitor);
         $chatId = $this->record($this->values($listedVehicle, $carPath, $name, $email, $key), $message);
-        $this->chatVisitors->keep($serverRequest, $chatId, $key);
+        $this->chatVisitors->keep($session, $chatId, $key);
         $chat = $this->chatRepository->find($chatId);
 
         if ($chat instanceof Chat) {
@@ -84,19 +86,19 @@ final readonly class ChatSends
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted send form, with its session.
-     * @param Chat                   $chat          The chat it was sent to, open, which the sender may write in.
-     * @param ChatSide               $chatSide      Who sends it.
-     * @param int                    $staffId       The member who sends it; 0 for the visitor.
+     * @param InputValues $inputValues The posted send form, as values.
+     * @param Chat        $chat        The chat it was sent to, open, which the sender may write in.
+     * @param ChatSide    $chatSide    Who sends it.
+     * @param int         $staffId     The member who sends it; 0 for the visitor.
      *
      * @throws Throwable When the messages cannot be read or written; the transaction is rolled back first.
      *
      * @return ChatReply Taken (200, its seq), refused (422) with the message as sent, or ended (409) when the chat
      *                   ended before it could be added.
      */
-    public function send(ServerRequestInterface $serverRequest, Chat $chat, ChatSide $chatSide, int $staffId): ChatReply
+    public function send(InputValues $inputValues, Chat $chat, ChatSide $chatSide, int $staffId): ChatReply
     {
-        $message = $this->chatChecks->message($serverRequest);
+        $message = $this->chatChecks->message($inputValues);
         $reason = $this->chatChecks->messageReason($message);
 
         if ($reason === '' && $chatSide === ChatSide::Visitor && !$this->chatLimits->maySend($chat->id)) {
@@ -107,30 +109,28 @@ final readonly class ChatSends
             return new ChatReply(422, '', '', $message, $reason, 'message', 0);
         }
 
-        $chatWrite = new ChatWrite();
         $chatMessageRepository = $this->chatMessageRepository;
         $chatId = $chat->id;
-        $append = static function () use ($chatMessageRepository, $chatId, $chatSide, $staffId, $message, $chatWrite): void {
-            $chatMessageRepository->appendLocked($chatId, $chatSide, $staffId, $message, $chatWrite);
-        };
-        $this->chatRepository->transaction($append);
+        $seq = $this->chatRepository->written(
+            static fn (): int => $chatMessageRepository->appendLocked($chatId, $chatSide, $staffId, $message),
+        );
 
-        return $chatWrite->written() > 0
-            ? new ChatReply(200, '', '', '', '', '', $chatWrite->written())
+        return $seq > 0
+            ? new ChatReply(200, '', '', '', '', '', $seq)
             : new ChatReply(409, '', '', '', ChatReply::ENDED, '', 0);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted send form, with its session.
-     * @param Chat                   $chat          The visitor's open chat.
+     * @param InputValues $inputValues The posted send form, as values.
+     * @param Chat        $chat        The visitor's open chat.
      *
      * @throws Throwable When the messages cannot be read or written; the transaction is rolled back first.
      *
      * @return ChatReply What `send()` answers for the visitor's message.
      */
-    public function fromVisitor(ServerRequestInterface $serverRequest, Chat $chat): ChatReply
+    public function fromVisitor(InputValues $inputValues, Chat $chat): ChatReply
     {
-        return $this->send($serverRequest, $chat, ChatSide::Visitor, 0);
+        return $this->send($inputValues, $chat, ChatSide::Visitor, 0);
     }
 
     /**
@@ -144,37 +144,34 @@ final readonly class ChatSends
      */
     public function end(Chat $chat): bool
     {
-        $chatWrite = new ChatWrite();
         $chatRepository = $this->chatRepository;
         $postgresQueue = $this->postgresQueue;
         $chatId = $chat->id;
         $mail = $chat->visitorEmail !== '';
-        $chatRepository->transaction(static function () use ($chatRepository, $postgresQueue, $chatId, $mail, $chatWrite): void {
+        $ended = $chatRepository->written(static function () use ($chatRepository, $postgresQueue, $chatId, $mail): int {
             if (!$chatRepository->end($chatId)) {
-                return;
+                return 0;
             }
 
-            $chatWrite->hold(1);
-
-            if (!$mail) {
-                return;
+            if ($mail) {
+                $postgresQueue->dispatch('chat-transcript', ['chat' => (string) $chatId], 0);
             }
 
-            $postgresQueue->dispatch('chat-transcript', ['chat' => (string) $chatId], 0);
+            return 1;
         });
 
-        return $chatWrite->written() === 1;
+        return $ended === 1;
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted chat form.
-     * @param string                 $otherwise     Where to go when `back` names no store page.
+     * @param InputValues $inputValues A posted chat form, as values.
+     * @param string      $otherwise   Where to go when `back` names no store page.
      *
      * @return string Its `back` when it is a storefront page on this site; else `$otherwise`.
      */
-    public function back(ServerRequestInterface $serverRequest, string $otherwise): string
+    public function back(InputValues $inputValues, string $otherwise): string
     {
-        return $this->chatChecks->back($serverRequest, $otherwise);
+        return $this->chatChecks->back($inputValues, $otherwise);
     }
 
     /**
@@ -228,13 +225,11 @@ final readonly class ChatSends
      */
     private function record(array $values, string $message): int
     {
-        $chatWrite = new ChatWrite();
         $chatRepository = $this->chatRepository;
-        $chatRepository->transaction(static function () use ($chatRepository, $values, $message, $chatWrite): void {
-            $chatRepository->startLocked($values, $message, $chatWrite);
-        });
 
-        return $chatWrite->written();
+        return $chatRepository->written(
+            static fn (): int => $chatRepository->startLocked($values, $message),
+        );
     }
 
     /**

@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Settings\Service;
 
-use AIC\Controller\Contracts\PageResponse;
-use AIC\Controller\Domain\PageDocument;
-use AIC\Controller\Domain\PageRedirect;
+use AIC\Auth\Contracts\PasswordHasher;
+use AIC\Component\Domain\GuardFields;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Settings\Entity\PasswordLink;
 use App\Settings\Form\PasswordChecks;
 use App\Settings\Form\SettingsSeals;
 use App\Settings\Repository\LinkRepository;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Entity\StaffAccount;
 use App\Staff\Repository\AccountRepository;
 use App\Staff\Service\StaffNotices;
-use App\Staff\Service\StaffRequests;
-use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
@@ -34,8 +34,8 @@ final readonly class PasswordDesk
      * @param LinkRepository    $linkRepository    The links.
      * @param AccountRepository $accountRepository The link's member.
      * @param SettingsSeals     $settingsSeals     Opens the token.
+     * @param PasswordHasher    $passwordHasher    Hashes the password chosen.
      * @param PasswordChecks    $passwordChecks    The form and its checks.
-     * @param StaffRequests     $staffRequests     Reads the route's token.
      * @param StaffNotices      $staffNotices      Keeps the sign-in page's line.
      */
     public function __construct(
@@ -43,22 +43,23 @@ final readonly class PasswordDesk
         private LinkRepository $linkRepository,
         private AccountRepository $accountRepository,
         private SettingsSeals $settingsSeals,
+        private PasswordHasher $passwordHasher,
         private PasswordChecks $passwordChecks = new PasswordChecks(),
-        private StaffRequests $staffRequests = new StaffRequests(),
         private StaffNotices $staffNotices = new StaffNotices(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request for a link's page, with its session.
+     * @param InputValues $inputValues A request for a link's page, as values.
+     * @param GuardFields $guardFields The visitor's CSRF token and honeypot.
      *
      * @throws Throwable When the link or its member cannot be read, or the page cannot be built.
      *
-     * @return PageResponse The form; 400 for an altered link; 404 for one used or expired.
+     * @return PageOutcome The form; 400 for an altered link; 404 for one used or expired.
      */
-    public function page(ServerRequestInterface $serverRequest): PageResponse
+    public function page(InputValues $inputValues, GuardFields $guardFields): PageOutcome
     {
-        $id = $this->settingsSeals->linkId($this->token($serverRequest));
+        $id = $this->settingsSeals->linkId($inputValues->route('link'));
 
         if ($id === 0) {
             return $this->settingsAccess->linkAltered();
@@ -67,20 +68,22 @@ final readonly class PasswordDesk
         $staffAccount = $this->member($this->linkRepository->find($id));
 
         return $staffAccount instanceof StaffAccount
-            ? $this->form($serverRequest, $staffAccount, [], 200)
+            ? $this->form($inputValues, $guardFields, $staffAccount, [], 200)
             : $this->settingsAccess->linkSpent();
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted form, with its session.
+     * @param InputValues $inputValues The posted form, as values.
+     * @param GuardFields $guardFields The visitor's CSRF token and honeypot.
+     * @param Session     $session     The visitor's session.
      *
      * @throws Throwable When the link or its member cannot be read or written; a failed set is rolled back.
      *
-     * @return PageResponse 303 to sign-in; the form as 422; 400 for an altered link; 404 for one used or expired.
+     * @return PageOutcome 303 to sign-in; the form as 422; 400 for an altered link; 404 for one used or expired.
      */
-    public function post(ServerRequestInterface $serverRequest): PageResponse
+    public function post(InputValues $inputValues, GuardFields $guardFields, Session $session): PageOutcome
     {
-        $id = $this->settingsSeals->linkId($this->token($serverRequest));
+        $id = $this->settingsSeals->linkId($inputValues->route('link'));
 
         if ($id === 0) {
             return $this->settingsAccess->linkAltered();
@@ -89,50 +92,48 @@ final readonly class PasswordDesk
         $passwordLink = $this->linkRepository->find($id);
 
         return $passwordLink instanceof PasswordLink
-            ? $this->set($serverRequest, $passwordLink)
+            ? $this->set($inputValues, $guardFields, $session, $passwordLink)
             : $this->settingsAccess->linkSpent();
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted form, with its session.
-     * @param PasswordLink           $passwordLink  The link its token names.
+     * @param InputValues  $inputValues  The posted form, as values.
+     * @param GuardFields  $guardFields  The visitor's CSRF token and honeypot.
+     * @param Session      $session      The visitor's session.
+     * @param PasswordLink $passwordLink The link its token names.
      *
      * @throws Throwable When the link or its member cannot be read or written; a failed set is rolled back.
      *
-     * @return PageResponse 303 to sign-in; the form as 422; 404 for a link used or expired.
+     * @return PageOutcome 303 to sign-in; the form as 422; 404 for a link used or expired.
      */
-    private function set(ServerRequestInterface $serverRequest, PasswordLink $passwordLink): PageResponse
-    {
+    private function set(
+        InputValues $inputValues,
+        GuardFields $guardFields,
+        Session $session,
+        PasswordLink $passwordLink,
+    ): PageOutcome {
         $staffAccount = $this->member($passwordLink);
 
         if (!$staffAccount instanceof StaffAccount) {
             return $this->settingsAccess->linkSpent();
         }
 
-        $errors = $this->passwordChecks->errors($serverRequest);
+        $errors = $this->passwordChecks->errors($inputValues);
 
         if ($errors !== []) {
-            return $this->form($serverRequest, $staffAccount, $errors, 422);
+            return $this->form($inputValues, $guardFields, $staffAccount, $errors, 422);
         }
 
-        if (!$this->linkRepository->use($passwordLink, $this->passwordChecks->password($serverRequest))) {
+        $passwordHash = $this->passwordHasher->hash($this->passwordChecks->password($inputValues));
+
+        if (!$this->linkRepository->use($passwordLink, $passwordHash)) {
             return $this->settingsAccess->linkSpent();
         }
 
-        $this->settingsAccess->restamp($serverRequest, $staffAccount, $this->linkRepository->member($staffAccount->id));
-        $this->staffNotices->keep($serverRequest, 'Your password is set. Sign in with it.');
+        $this->settingsAccess->restamp($session, $staffAccount, $this->linkRepository->member($staffAccount->id));
+        $this->staffNotices->keep($session, 'Your password is set. Sign in with it.');
 
-        return new PageRedirect('/sign-in');
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest A request to a link's route.
-     *
-     * @return string The route's token.
-     */
-    private function token(ServerRequestInterface $serverRequest): string
-    {
-        return $this->staffRequests->attribute($serverRequest, 'link');
+        return new PageOutcome(303, 'Saved', '/sign-in');
     }
 
     /**
@@ -150,22 +151,24 @@ final readonly class PasswordDesk
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
-     * @param StaffAccount           $staffAccount  The link's member.
-     * @param array<string, string>  $errors        Why each refused field is refused, by name.
-     * @param int                    $status        200, or 422 after a refusal.
+     * @param InputValues           $inputValues  A request to a link's route, as values.
+     * @param GuardFields           $guardFields  The visitor's CSRF token and honeypot.
+     * @param StaffAccount          $staffAccount The link's member.
+     * @param array<string, string> $errors       Why each refused field is refused, by name.
+     * @param int                   $status       200, or 422 after a refusal.
      *
-     * @throws Throwable When the request has no session, or a key or the status does not fit the theme.
+     * @throws Throwable When a key or the status does not fit the theme.
      *
-     * @return PageDocument The set-password page, posting back to the link's own path.
+     * @return PageOutcome The set-password page, posting back to the link's own path.
      */
     private function form(
-        ServerRequestInterface $serverRequest,
+        InputValues $inputValues,
+        GuardFields $guardFields,
         StaffAccount $staffAccount,
         array $errors,
         int $status,
-    ): PageDocument {
-        $form = $this->passwordChecks->form($serverRequest, LinkMails::PAGES . $this->token($serverRequest), $errors);
+    ): PageOutcome {
+        $form = $this->passwordChecks->form($guardFields, LinkMails::PAGES . $inputValues->route('link'), $errors);
         $description = 'For ' . $staffAccount->name . ', who signs in as ' . $staffAccount->email . '. The link works once.';
 
         return $this->settingsAccess->panel('Set your password', $description, ['form' => $form], $status);

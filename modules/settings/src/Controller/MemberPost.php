@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Settings\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Controller\Domain\PageRedirect;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Settings\Service\MemberEdits;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -19,9 +24,17 @@ use Throwable;
 final readonly class MemberPost implements Page
 {
     /**
-     * @param MemberEdits $memberEdits Saves a member's edit form.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param FormTokens     $formTokens     Issues the forms' guard fields.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page.
+     * @param MemberEdits    $memberEdits    Saves a member's edit form.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
         private MemberEdits $memberEdits,
     ) {
     }
@@ -36,6 +49,12 @@ final readonly class MemberPost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->memberEdits->update($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $guardFields = $this->formTokens->guard($serverRequest);
+        $pageOutcome = $this->memberEdits->update($inputValues, $guardFields, $this->requestSession->read($serverRequest));
+
+        return $pageOutcome->path === ''
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            : new PageRedirect($pageOutcome->path);
     }
 }

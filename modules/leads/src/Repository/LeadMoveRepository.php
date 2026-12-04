@@ -13,29 +13,28 @@ use App\Leads\Entity\LeadMoveTable;
 use App\Leads\Entity\LeadTable;
 use App\Leads\Entity\StageMove;
 use App\Leads\Enum\LeadStage;
-use App\Leads\Service\LeadRows;
 use Closure;
 use InvalidArgumentException;
 use Throwable;
 
 /**
- * The leads' moves on the board (#30): a lead's stage changed under a lock, with its `lead_moves` row, inside the entity
- * store's transaction so whatever else the move queues commits with it, and the moves the board's stream reads after
- * the last one it sent.
+ * The leads' moves (#18, #30): a lead reassigned to another salesperson; a lead's stage changed under a lock, with its
+ * `lead_moves` row, inside the entity store's transaction so whatever else the move queues commits with it; and the
+ * moves the board's stream reads after the last one it sent.
  */
 final readonly class LeadMoveRepository
 {
     /**
-     * @param EntityStore   $entityStore   The tables.
-     * @param LeadTable     $leadTable     The leads' type.
-     * @param LeadMoveTable $leadMoveTable The moves' type.
-     * @param LeadRows      $leadRows      Reads a lead's stage.
+     * @param EntityStore       $entityStore       The tables.
+     * @param LeadRowRepository $leadRowRepository Reads a lead's stage.
+     * @param LeadTable         $leadTable         The leads' type.
+     * @param LeadMoveTable     $leadMoveTable     The moves' type.
      */
     public function __construct(
         private EntityStore $entityStore,
+        private LeadRowRepository $leadRowRepository,
         private LeadTable $leadTable = new LeadTable(),
         private LeadMoveTable $leadMoveTable = new LeadMoveTable(),
-        private LeadRows $leadRows = new LeadRows(),
     ) {
     }
 
@@ -47,6 +46,19 @@ final readonly class LeadMoveRepository
     public function transaction(Closure $work): void
     {
         $this->entityStore->transaction($work);
+    }
+
+    /**
+     * @param int $id       A lead's id.
+     * @param int $sellerId A salesperson's user id.
+     *
+     * @throws QueryException           When the lead cannot be written.
+     * @throws EntityNotFoundException  When the lead went meanwhile.
+     * @throws InvalidArgumentException When the leads' type is malformed.
+     */
+    public function assign(int $id, int $sellerId): void
+    {
+        $this->entityStore->update($this->leadTable->type(), $id, ['salesperson_id' => $sellerId]);
     }
 
     /**
@@ -72,7 +84,7 @@ final readonly class LeadMoveRepository
             return null;
         }
 
-        $from = $this->leadRows->stage($row);
+        $from = $this->stored($this->leadRowRepository->stage($row));
 
         if ($from === $leadStage) {
             return null;

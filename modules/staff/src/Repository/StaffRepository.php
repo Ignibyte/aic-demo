@@ -13,7 +13,6 @@ use AIC\Entity\Application\EntityStore;
 use App\Staff\Entity\StaffMember;
 use App\Staff\Entity\StaffTable;
 use App\Staff\Enum\Role;
-use App\Staff\Service\Roles;
 use InvalidArgumentException;
 use Override;
 use RuntimeException;
@@ -34,12 +33,10 @@ final readonly class StaffRepository implements UserProvider
     /**
      * @param EntityStore $entityStore The entity store.
      * @param StaffTable  $staffTable  The `users` entity type.
-     * @param Roles       $roles       Reads a stored role.
      */
     public function __construct(
         private EntityStore $entityStore,
         private StaffTable $staffTable = new StaffTable(),
-        private Roles $roles = new Roles(),
     ) {
     }
 
@@ -74,20 +71,25 @@ final readonly class StaffRepository implements UserProvider
     }
 
     /**
-     * @param SignedInUser $signedInUser Who a sign-in signed in, with the profile `credentials()` gave (AIC #238).
+     * @param SignedInUser|null $signedInUser Who a sign-in signed in, with the profile `credentials()` gave (AIC #238);
+     *                                        null when it signed no one in.
      *
      * @throws UnexpectedValueException When the profile's role is no role.
      *
-     * @return StaffMember The member, from that profile, with no second read.
+     * @return StaffMember|null The member, from that profile, with no second read; null when no one signed in.
      */
-    public function signedIn(SignedInUser $signedInUser): StaffMember
+    public function signedIn(?SignedInUser $signedInUser): ?StaffMember
     {
+        if (!$signedInUser instanceof SignedInUser) {
+            return null;
+        }
+
         $profile = $signedInUser->profile;
 
         return new StaffMember(
             $profile['email'] ?? '',
             $profile['name'] ?? '',
-            $this->roles->stored($profile['role'] ?? ''),
+            $this->role($profile['role'] ?? ''),
             $profile['stamp'] ?? '',
         );
     }
@@ -181,6 +183,24 @@ final readonly class StaffRepository implements UserProvider
     }
 
     /**
+     * @param string $value A role as `users.role` stores it.
+     *
+     * @throws UnexpectedValueException When it is no role's value.
+     *
+     * @return Role The role.
+     */
+    private function role(string $value): Role
+    {
+        foreach ([Role::Admin, Role::SalesManager, Role::Salesperson] as $role) {
+            if ($role->value === $value) {
+                return $role;
+            }
+        }
+
+        throw new UnexpectedValueException('No role is stored as "' . $value . '".');
+    }
+
+    /**
      * @param string $email An email.
      *
      * @throws QueryException           When the query fails.
@@ -206,6 +226,6 @@ final readonly class StaffRepository implements UserProvider
     {
         $stamp = substr(hash('sha256', $row->string('password_hash')), 0, 16);
 
-        return new StaffMember($row->string('email'), $row->string('name'), $this->roles->stored($row->string('role')), $stamp);
+        return new StaffMember($row->string('email'), $row->string('name'), $this->role($row->string('role')), $stamp);
     }
 }

@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace App\Chat\Form;
 
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Controller\Domain\PageDocument;
 use AIC\Database\Contracts\QueryException;
 use App\Chat\Entity\Chat;
 use App\Chat\Entity\ChatReply;
 use App\Chat\Enum\ChatSide;
 use App\Chat\Service\ChatParts;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffPages;
 use App\Staff\Service\StaffPanels;
 use App\Theme\Components\ChatConversation\ChatConversation;
 use App\Theme\Components\Panel\Panel;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use UnexpectedValueException;
 
 /**
@@ -27,9 +27,9 @@ use UnexpectedValueException;
 final readonly class ChatConversations
 {
     /**
-     * @param StaffPages $staffPages The staff pages' document.
+     * @param StaffPages $staffPages The staff pages' regions.
      * @param ChatParts  $chatParts  The log.
-     * @param ChatForms  $chatForms  The send form and the guard fields.
+     * @param ChatForms  $chatForms  The send form.
      */
     public function __construct(
         private StaffPages $staffPages,
@@ -39,27 +39,26 @@ final readonly class ChatConversations
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
-     * @param Chat                   $chat          The chat.
-     * @param ChatReply|null         $chatReply     A refused reply; null for none.
-     * @param int                    $status        200, 409 or 422.
+     * @param GuardFields    $guardFields The member's form token and honeypot, which the send and close forms carry.
+     * @param Chat           $chat        The chat.
+     * @param ChatReply|null $chatReply   A refused reply; null for none.
+     * @param int            $status      200, 409 or 422.
      *
      * @throws QueryException           When the messages cannot be read.
-     * @throws LogicException           When the request carries no session, or a type, a key or the status does not
-     *                                  fit.
+     * @throws LogicException           When a type, a key or the status does not fit.
      * @throws UnexpectedValueException When a stored side is no side.
      *
-     * @return PageDocument The conversation's page.
+     * @return PageOutcome The conversation's page.
      */
     public function page(
-        ServerRequestInterface $serverRequest,
+        GuardFields $guardFields,
         Chat $chat,
         ?ChatReply $chatReply,
         int $status,
-    ): PageDocument {
+    ): PageOutcome {
         $path = $chat->path();
         $label = 'Reply to ' . $chat->visitorName;
-        $send = $this->chatForms->send($serverRequest, $path . '/messages', '', $path . '/typing', $label, $chatReply, !$chat->open, true);
+        $send = $this->chatForms->send($guardFields, $path . '/messages', '', $path . '/typing', $label, $chatReply, !$chat->open, true);
         $chatConversation = new ChatConversation(
             $path . '/events',
             $chat->carTitle,
@@ -71,7 +70,7 @@ final readonly class ChatConversations
             $this->chatParts->log($chat, ChatSide::Staff),
             $send,
             $path . '/close',
-            $this->chatForms->guard($serverRequest),
+            $guardFields,
         );
         $keyedComponent = new KeyedComponent('conversation', $chatConversation, '', 'chat-conversation');
         $panel = new Panel('chat', 'Chat with ' . $chat->visitorName, 'About the ' . $chat->carTitle, true, [$keyedComponent]);
@@ -82,9 +81,9 @@ final readonly class ChatConversations
     /**
      * @throws LogicException When the status does not fit the theme.
      *
-     * @return PageDocument The 404 for a chat that is not there.
+     * @return PageOutcome The 404 for a chat that is not there.
      */
-    public function missing(): PageDocument
+    public function missing(): PageOutcome
     {
         $message = 'There is no chat at this address. It may have gone with its car.';
 
@@ -94,9 +93,9 @@ final readonly class ChatConversations
     /**
      * @throws LogicException When the status does not fit the theme.
      *
-     * @return PageDocument The 403 for a chat that went to another salesperson.
+     * @return PageOutcome The 403 for a chat that went to another salesperson.
      */
-    public function refused(): PageDocument
+    public function refused(): PageOutcome
     {
         $message = 'This chat went to another salesperson, so only they and the managers can read it.';
 

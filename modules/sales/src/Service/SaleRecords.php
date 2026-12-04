@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Sales\Service;
 
-use AIC\Controller\Domain\PageDocument;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
 use App\Sales\Entity\Sale;
 use App\Sales\Repository\SaleRecordRepository;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffPanels;
-use App\Staff\Service\StaffRequests;
 use InvalidArgumentException;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function preg_match;
 
@@ -24,26 +23,24 @@ final readonly class SaleRecords
     /**
      * @param SaleRecordRepository $saleRecordRepository Reads a sale by its id.
      * @param StaffPanels          $staffPanels          The sale pages' frame.
-     * @param StaffRequests        $staffRequests        Reads the route's id as text.
      */
     public function __construct(
         private SaleRecordRepository $saleRecordRepository,
         private StaffPanels $staffPanels,
-        private StaffRequests $staffRequests = new StaffRequests(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request to a sale's route.
+     * @param InputValues $inputValues A request to a sale's route, as the controller read it.
      *
      * @throws QueryException           When the sale cannot be read.
      * @throws InvalidArgumentException When an entity type it goes through is malformed.
      *
      * @return Sale|null The sale its `id` names; null when that is not 1 to 999,999,999 or no sale has it.
      */
-    public function find(ServerRequestInterface $serverRequest): ?Sale
+    public function find(InputValues $inputValues): ?Sale
     {
-        $id = $this->staffRequests->attribute($serverRequest, 'id');
+        $id = $inputValues->route('id');
 
         if (preg_match('/^[1-9][0-9]{0,8}$/', $id) !== 1) {
             return null;
@@ -55,9 +52,9 @@ final readonly class SaleRecords
     /**
      * @throws InvalidArgumentException When the status does not fit the theme.
      *
-     * @return PageDocument The page for an id no sale has, 404.
+     * @return PageOutcome The page for an id no sale has, 404.
      */
-    public function missing(): PageDocument
+    public function missing(): PageOutcome
     {
         $message = 'No sale has that record. It may have been voided.';
 
@@ -67,9 +64,9 @@ final readonly class SaleRecords
     /**
      * @throws InvalidArgumentException When the status does not fit the theme.
      *
-     * @return PageDocument The page for a void form whose envelope is missing, altered or another sale's, 400.
+     * @return PageOutcome The page for a void form whose envelope is missing, altered or another sale's, 400.
      */
-    public function refused(): PageDocument
+    public function refused(): PageOutcome
     {
         $message = 'This form was issued for another sale, or it changed on the way, so nothing was voided. Open the sale again.';
 

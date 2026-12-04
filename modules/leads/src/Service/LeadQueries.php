@@ -6,12 +6,11 @@ namespace App\Leads\Service;
 
 use AIC\Component\Domain\Tab;
 use AIC\Component\Domain\Tabs;
+use AIC\Http\Domain\InputValues;
 use App\Leads\Entity\Lead;
 use App\Leads\Entity\Seller;
 use App\Leads\Enum\LeadKind;
 use App\Leads\Form\LeadQuery;
-use App\Staff\Service\StaffRequests;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * Reads the leads list's parameters (#18): `kind` and `salesperson`. A kind that is not one, or an email that is no
@@ -21,21 +20,13 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class LeadQueries
 {
     /**
-     * @param StaffRequests $staffRequests Reads a query parameter.
-     */
-    public function __construct(
-        private StaffRequests $staffRequests = new StaffRequests(),
-    ) {
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The leads' request.
+     * @param InputValues $inputValues The leads' request, as values.
      *
      * @return bool Whether it asks for the board: its `view` is `board`.
      */
-    public function board(ServerRequestInterface $serverRequest): bool
+    public function board(InputValues $inputValues): bool
     {
-        return $this->staffRequests->query($serverRequest, 'view') === 'board';
+        return $inputValues->query('view') === 'board';
     }
 
     /**
@@ -49,16 +40,16 @@ final readonly class LeadQueries
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The list's request.
-     * @param list<Seller>           $sellers       The salespeople.
+     * @param InputValues  $inputValues The list's request, as values.
+     * @param list<Seller> $sellers     The salespeople.
      *
      * @return LeadQuery What the list keeps.
      */
-    public function read(ServerRequestInterface $serverRequest, array $sellers): LeadQuery
+    public function read(InputValues $inputValues, array $sellers): LeadQuery
     {
-        $kind = $this->staffRequests->query($serverRequest, 'kind');
+        $kind = $inputValues->query('kind');
         $known = $kind === LeadKind::Inquiry->value || $kind === LeadKind::TestDrive->value;
-        $email = $this->staffRequests->query($serverRequest, 'salesperson');
+        $email = $inputValues->query('salesperson');
         $seller = '';
 
         foreach ($sellers as $candidate) {

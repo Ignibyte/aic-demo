@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Staff\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Staff\Form\SignInForm;
 use App\Staff\Service\StaffDealership;
 use LogicException;
@@ -13,21 +17,26 @@ use Override;
 use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 
-use function array_key_exists;
-use function is_string;
-
 /**
  * GET /sign-in: the sign-in form, carrying the `next` it was sent with, so signing in comes back there.
  */
 final readonly class SignInPage implements Page
 {
     /**
-     * @param SignInForm      $signInForm      The sign-in page.
+     * @param PageDocuments   $pageDocuments   The theme's document around the page.
      * @param StaffDealership $staffDealership The dealership's name, for the panel's line.
+     * @param FormTokens      $formTokens      Issues the visitor's guard fields.
+     * @param RequestSession  $requestSession  Reads the visitor's session.
+     * @param RequestInputs   $requestInputs   Reads the request's values.
+     * @param SignInForm      $signInForm      The sign-in page.
      */
     public function __construct(
-        private SignInForm $signInForm,
+        private PageDocuments $pageDocuments,
         private StaffDealership $staffDealership,
+        private FormTokens $formTokens,
+        private RequestSession $requestSession,
+        private RequestInputs $requestInputs,
+        private SignInForm $signInForm,
     ) {
     }
 
@@ -42,11 +51,16 @@ final readonly class SignInPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $query = $serverRequest->getQueryParams();
-        $next = array_key_exists('next', $query) && is_string($query['next'])
-            ? $query['next']
-            : '';
+        $pageOutcome = $this->signInForm->page(
+            $this->requestSession->read($serverRequest),
+            $this->formTokens->guard($serverRequest),
+            '',
+            $this->requestInputs->read($serverRequest)->query('next'),
+            '',
+            200,
+            $this->staffDealership->name(),
+        );
 
-        return $this->signInForm->page($serverRequest, '', $next, '', 200, $this->staffDealership->name());
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Reports\Service;
+namespace App\Reports\Repository;
 
 use App\Reports\Entity\RangePreset;
 use App\Reports\Entity\ReportRange;
@@ -25,7 +25,7 @@ use function timezone_open;
  * in the clock's zone, which a timestamp is held to a day by. The arithmetic is in integers, as AIC's `ReportBuckets`
  * does it, so no relative date string and no time zone's daylight saving enters a count of days.
  */
-final readonly class RangeDays
+final readonly class RangeDayRepository
 {
     /**
      * The first day a range may name.

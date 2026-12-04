@@ -6,14 +6,12 @@ namespace App\Site\Service;
 
 use AIC\Component\Domain\Button;
 use AIC\Component\Domain\Form;
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\HiddenInput;
-use AIC\Form\Application\FormTokens;
 use App\Theme\Components\ConfirmCard\ConfirmCard;
 use App\Theme\Components\DetailCard\ButtonLink;
 use App\Theme\Components\DetailCard\ButtonTone;
 use App\Theme\Components\SignedInMenu\SignedInMenu;
-use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The style guide's one-button forms, each posting to `/theme`, which goes back to the guide: the confirm card's
@@ -22,26 +20,16 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class ThemeSampleActions
 {
     /**
-     * @param FormTokens $formTokens Issues each form's guard fields.
-     */
-    public function __construct(
-        private FormTokens $formTokens = new FormTokens(),
-    ) {
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The request, for the visitor's token.
-     *
-     * @throws LogicException When the request carries no session.
+     * @param GuardFields $guardFields The visitor's CSRF token and honeypot.
      *
      * @return ConfirmCard The question before deleting a sample customer.
      */
-    public function confirm(ServerRequestInterface $serverRequest): ConfirmCard
+    public function confirm(GuardFields $guardFields): ConfirmCard
     {
         $form = new Form('delete-form', '/theme', [
             new HiddenInput('intent', 'delete'),
             new Button('Delete', 'submit', 'delete-customer'),
-        ], $this->formTokens->guard($serverRequest));
+        ], $guardFields);
 
         return new ConfirmCard(
             'Jordan Pike',
@@ -53,18 +41,16 @@ final readonly class ThemeSampleActions
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, for the visitor's token.
-     *
-     * @throws LogicException When the request carries no session.
+     * @param GuardFields $guardFields The visitor's CSRF token and honeypot.
      *
      * @return SignedInMenu A sample staff member's menu, its ids its own beside the header's; nobody is signed in.
      */
-    public function account(ServerRequestInterface $serverRequest): SignedInMenu
+    public function account(GuardFields $guardFields): SignedInMenu
     {
         $form = new Form('sample-sign-out-form', '/theme', [
             new HiddenInput('intent', 'sign-out'),
             new Button('Sign out', 'submit', 'sample-sign-out'),
-        ], $this->formTokens->guard($serverRequest));
+        ], $guardFields);
 
         return new SignedInMenu('sample-account', 'Dana Reyes', 'Sales manager', 'dana.reyes@example.com', $form);
     }

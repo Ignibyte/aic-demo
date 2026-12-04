@@ -5,19 +5,11 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
-use AIC\Entity\Application\EntityStore;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use AIC\Notification\Application\Notifier;
-use AIC\Queue\Application\PostgresQueue;
-use AIC\Storage\Application\PublicFiles;
-use App\Inventory\Contracts\VehicleSales;
-use App\Inventory\Controller\VehicleBulkPost;
-use App\Inventory\Form\VehicleBulkEdits;
-use App\Inventory\Form\VehicleBulkPages;
-use App\Inventory\Form\VehicleRowForm;
-use App\Inventory\Form\VehicleRowPages;
-use App\Inventory\Repository\BulkAuditRepository;
-use App\Inventory\Repository\VehicleBatchRepository;
+use AIC\Session\Application\RequestSession;
+use App\Inventory\Controller\VehiclePhotoPost;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -41,24 +33,19 @@ final readonly class InventoryHandlersPart5
      */
     public function byId(): array
     {
-        $entityStore = new EntityStore($this->handlerContext->database());
-        $vehicleBulkPages = new VehicleBulkPages(
-            new VehicleRowPages($this->handlerContext->documents()),
-            $entityStore,
-            new VehicleRowForm($this->handlerContext->envelopeCodec()),
-        );
-        $vehicleBatchRepository = new VehicleBatchRepository($entityStore, new PublicFiles($this->handlerContext->roots()->root()));
-        $notifier = new Notifier(new PostgresQueue($this->handlerContext->database()));
-        $vehicleBulkEdits = new VehicleBulkEdits(
-            $vehicleBulkPages,
-            $vehicleBatchRepository,
-            new BulkAuditRepository($notifier, $entityStore),
-            $entityStore,
-            $this->handlerContext->tagged(VehicleSales::class),
-        );
+        $inventoryHandlerServicesPart2 = new InventoryHandlerServicesPart2($this->handlerContext);
 
         return [
-            VehicleBulkPost::class => $this->handlerContext->page(new VehicleBulkPost($vehicleBulkEdits), 'signed-in'),
+            VehiclePhotoPost::class => $this->handlerContext->page(
+                new VehiclePhotoPost(
+                    new RequestInputs(),
+                    new FormTokens(),
+                    new RequestSession(),
+                    $this->handlerContext->documents(),
+                    $inventoryHandlerServicesPart2->vehiclePhotoForms(),
+                ),
+                'signed-in',
+            ),
         ];
     }
 }

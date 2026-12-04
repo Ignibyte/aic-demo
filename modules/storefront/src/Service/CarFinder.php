@@ -4,26 +4,26 @@ declare(strict_types=1);
 
 namespace App\Storefront\Service;
 
-use AIC\Controller\Domain\FileDownload;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
+use AIC\Routing\Domain\RouteNotFoundException;
 use App\Brochures\Service\Brochures;
 use App\Inventory\Entity\ListedVehicle;
 use App\Inventory\Repository\ListedVehicleRepository;
 use App\Photos\Entity\VehiclePhoto;
 use App\Photos\Service\VehiclePhotos;
-use App\Staff\Service\StaffRequests;
 use App\Theme\Components\BrochureLinks\BrochureLinks;
 use InvalidArgumentException;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 use UnexpectedValueException;
 
 use function preg_match;
 
 /**
- * What a public request names by its route: the car for sale its `slug` names, that car's photo at its `position`, and
- * its brochure (#44), inline or as `{slug}-brochure.html`, with the two links its page shows once the brochure is kept.
+ * What a public request names by its route: the car for sale its `slug` names, that car's photo at its `position` and
+ * the path its file is served from, and its brochure (#44), with its key, the name `{slug}-brochure.html` it downloads
+ * as, and the two links its page shows once it is kept.
  * A car is found by the year and key its slug holds, and only when its own slug is the one asked for, so a slug with
  * the right key and another make answers nothing. It also reads the photos of the cars a list shows, at once (#25).
  */
@@ -34,19 +34,17 @@ final readonly class CarFinder
      * @param VehiclePhotos           $vehiclePhotos           Their photos.
      * @param Brochures               $brochures               Their kept brochures (#44).
      * @param CarSlugs                $carSlugs                Writes and reads slugs.
-     * @param StaffRequests           $staffRequests           Reads a route attribute.
      */
     public function __construct(
         private ListedVehicleRepository $listedVehicleRepository,
         private VehiclePhotos $vehiclePhotos,
         private Brochures $brochures,
         private CarSlugs $carSlugs = new CarSlugs(),
-        private StaffRequests $staffRequests = new StaffRequests(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request routed with a `slug`.
+     * @param string $slug The slug a route named.
      *
      * @throws QueryException           When the vehicles cannot be read.
      * @throws InvalidArgumentException When their entity type is malformed.
@@ -54,10 +52,8 @@ final readonly class CarFinder
      *
      * @return ListedVehicle|null The car for sale with that exact slug; null when none has it, or it is sold or held.
      */
-    public function car(ServerRequestInterface $serverRequest): ?ListedVehicle
+    public function car(string $slug): ?ListedVehicle
     {
-        $slug = $this->staffRequests->attribute($serverRequest, 'slug');
-
         if (!$this->carSlugs->holds($slug)) {
             return null;
         }
@@ -93,27 +89,37 @@ final readonly class CarFinder
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request routed with a `slug` and a `position`.
+     * @param InputValues $inputValues A request's values, routed with a `slug` and a `position`.
      *
      * @throws LogicException   When an entity type is malformed.
-     * @throws RuntimeException When the vehicles or their photos cannot be read, or there is no car for sale or no photo there
-     *                          (`RouteNotFoundException`, which AIC answers 404).
+     * @throws RuntimeException When the vehicles or their photos cannot be read, or there is no car for sale or no photo
+     *                          there (`RouteNotFoundException`, which AIC answers 404).
      *
-     * @return FileDownload The photo; AIC sends its ETag and honours the request's conditions and range.
+     * @return VehiclePhoto The car's photo at that position, from 1.
      */
-    public function photo(ServerRequestInterface $serverRequest): FileDownload
+    public function photo(InputValues $inputValues): VehiclePhoto
     {
-        $listedVehicle = $this->car($serverRequest);
-        $position = $this->staffRequests->attribute($serverRequest, 'position');
-        $vehicleId = $listedVehicle instanceof ListedVehicle
-            ? $listedVehicle->id
-            : 0;
+        $listedVehicle = $this->car($inputValues->route('slug'));
+        $position = $inputValues->route('position');
+        $vehiclePhoto = $listedVehicle instanceof ListedVehicle && preg_match('/^[1-9][0-9]{0,2}$/', $position) === 1
+            ? $this->vehiclePhotos->photo($listedVehicle->id, (int) $position)
+            : null;
 
-        return $this->vehiclePhotos->download(
-            $serverRequest,
-            $vehicleId,
-            preg_match('/^[1-9][0-9]{0,2}$/', $position) === 1 ? (int) $position : 0,
-        );
+        if (!$vehiclePhoto instanceof VehiclePhoto) {
+            throw new RouteNotFoundException($inputValues->path);
+        }
+
+        return $vehiclePhoto;
+    }
+
+    /**
+     * @param VehiclePhoto $vehiclePhoto A car's photo.
+     *
+     * @return string The path its file is served from, inline with its media type; empty when the file is gone.
+     */
+    public function photoPath(VehiclePhoto $vehiclePhoto): string
+    {
+        return $this->vehiclePhotos->path($vehiclePhoto);
     }
 
     /**
@@ -136,29 +142,36 @@ final readonly class CarFinder
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request routed with a `slug`.
-     * @param bool                   $attachment    Whether to send it to be saved, as `{slug}-brochure.html`, rather
-     *                                              than inline.
+     * @param InputValues $inputValues A request's values, routed with a `slug`.
      *
      * @throws LogicException   When an entity type is malformed.
      * @throws RuntimeException When the vehicles cannot be read, or there is no car for sale or no brochure written
      *                          (`RouteNotFoundException`, which AIC answers 404).
      *
-     * @return FileDownload The car's kept brochure; AIC sends its ETag and honours the request's conditions and range.
-     *                      Its download name is the car's own slug, which `car()` found equal to the route's.
+     * @return string The key of the car's kept brochure in AIC's private files, sent as `Brochures::HTML`.
      */
-    public function brochure(ServerRequestInterface $serverRequest, bool $attachment): FileDownload
+    public function brochure(InputValues $inputValues): string
     {
-        $listedVehicle = $this->car($serverRequest);
+        $listedVehicle = $this->car($inputValues->route('slug'));
+        $vehicleId = $listedVehicle instanceof ListedVehicle
+            ? $listedVehicle->id
+            : 0;
 
-        if (!$listedVehicle instanceof ListedVehicle) {
-            return $this->brochures->download($serverRequest, 0, '');
+        if (!$this->brochures->exists($vehicleId)) {
+            throw new RouteNotFoundException($inputValues->path);
         }
 
-        $downloadName = $attachment
-            ? $this->carSlugs->slug($listedVehicle) . '-brochure.html'
-            : '';
+        return $this->brochures->key($vehicleId);
+    }
 
-        return $this->brochures->download($serverRequest, $listedVehicle->id, $downloadName);
+    /**
+     * @param InputValues $inputValues A request's values, routed with a `slug` that `brochure()` found a car for.
+     *
+     * @return string The name its brochure downloads as, `{slug}-brochure.html`: the route's slug, which `car()` found
+     *                equal to the car's own.
+     */
+    public function brochureName(InputValues $inputValues): string
+    {
+        return $inputValues->route('slug') . '-brochure.html';
     }
 }

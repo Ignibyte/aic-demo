@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Storefront\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
+use App\Generated\ThemeLayoutName;
 use App\Leads\Enum\LeadKind;
 use App\Storefront\Service\CarPages;
 use Override;
@@ -20,9 +25,17 @@ use Throwable;
 final readonly class CarTestDrivePost implements Page
 {
     /**
-     * @param CarPages $carPages The car's page.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param FormTokens     $formTokens     Issues the forms' guard fields.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page, in its `store` layout.
+     * @param CarPages       $carPages       The car's page.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
         private CarPages $carPages,
     ) {
     }
@@ -38,6 +51,10 @@ final readonly class CarTestDrivePost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->carPages->send($serverRequest, LeadKind::TestDrive);
+        $session = $this->requestSession->read($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $pageOutcome = $this->carPages->send(LeadKind::TestDrive, $inputValues, $session, $this->formTokens->guard($serverRequest));
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title, ThemeLayoutName::Store);
     }
 }

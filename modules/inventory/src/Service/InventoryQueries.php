@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Inventory\Service;
 
+use AIC\Http\Domain\InputValues;
 use App\Inventory\Form\InventoryQuery;
-use Psr\Http\Message\ServerRequestInterface;
 
-use function array_key_exists;
 use function in_array;
-use function is_string;
 use function preg_match;
 use function str_starts_with;
 use function substr;
@@ -36,16 +34,16 @@ final readonly class InventoryQueries
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The list's request.
-     * @param list<string>           $makes         The makes on the lot.
+     * @param InputValues  $inputValues The list's request, as values.
+     * @param list<string> $makes       The makes on the lot.
      *
      * @return InventoryQuery What it asks for: a make that is not on the lot, a status that is none, a price that is
      *                        not 1 to 7 digits, an unknown sort or a page that is not 1 to 9999 each read as its default.
      */
-    public function read(ServerRequestInterface $serverRequest, array $makes): InventoryQuery
+    public function read(InputValues $inputValues, array $makes): InventoryQuery
     {
-        $make = $this->field($serverRequest, 'make');
-        $sort = $this->field($serverRequest, 'sort');
+        $make = $inputValues->query('make');
+        $sort = $inputValues->query('sort');
         $descending = str_starts_with($sort, '-');
         $key = $descending
             ? substr($sort, 1)
@@ -53,14 +51,14 @@ final readonly class InventoryQueries
         $known = in_array($key, self::SORTS, true);
 
         return new InventoryQuery(
-            trim($this->field($serverRequest, 'q')),
+            trim($inputValues->query('q')),
             in_array($make, $makes, true) ? $make : '',
-            $this->status($this->field($serverRequest, 'status')),
-            $this->price($this->field($serverRequest, 'min_price')),
-            $this->price($this->field($serverRequest, 'max_price')),
+            $this->status($inputValues->query('status')),
+            $this->price($inputValues->query('min_price')),
+            $this->price($inputValues->query('max_price')),
             $known ? $key : InventoryQuery::DEFAULT_SORT,
             $known ? $descending : true,
-            $this->page($this->field($serverRequest, 'page')),
+            $this->page($inputValues->query('page')),
         );
     }
 
@@ -76,23 +74,6 @@ final readonly class InventoryQueries
         }
 
         return (int) $value;
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The request.
-     * @param string                 $name          A query parameter's name.
-     *
-     * @return string Its text; empty when it is absent, or a list (`make[]=…`) rather than one value.
-     */
-    private function field(ServerRequestInterface $serverRequest, string $name): string
-    {
-        $query = $serverRequest->getQueryParams();
-
-        if (!array_key_exists($name, $query) || !is_string($query[$name])) {
-            return '';
-        }
-
-        return $query[$name];
     }
 
     /**

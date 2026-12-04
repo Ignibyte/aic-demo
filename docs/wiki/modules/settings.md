@@ -130,6 +130,7 @@ none
 | `App\Settings\Repository\DealershipNameRepository` | [modules/settings/src/Repository/DealershipNameRepository.php](../../../modules/settings/src/Repository/DealershipNameRepository.php) |
 | `App\Settings\Repository\LinkRepository` | [modules/settings/src/Repository/LinkRepository.php](../../../modules/settings/src/Repository/LinkRepository.php) |
 | `App\Settings\Repository\ProfileRepository` | [modules/settings/src/Repository/ProfileRepository.php](../../../modules/settings/src/Repository/ProfileRepository.php) |
+| `App\Settings\Repository\ProfileSaveRepository` | [modules/settings/src/Repository/ProfileSaveRepository.php](../../../modules/settings/src/Repository/ProfileSaveRepository.php) |
 
 ### `src/Service/`
 
@@ -162,17 +163,19 @@ none
 - [AIC\Database](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Entity](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Form](../../../vendor/ignibyte/aic-framework/docs/systems.md#8-form-security)
+- [AIC\Http](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Module](../../../vendor/ignibyte/aic-framework/docs/systems.md#2-wiring-and-modules)
 - [AIC\Notification](../../../vendor/ignibyte/aic-framework/docs/systems.md#10-background-work)
 - [AIC\Queue](../../../vendor/ignibyte/aic-framework/docs/systems.md#10-background-work)
 - [AIC\Schema](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
+- [AIC\Session](../../../vendor/ignibyte/aic-framework/docs/systems.md#8-form-security)
 
 ### Other modules
 
 | Module | Classes it uses |
 | --- | --- |
 | [finance](finance.md) | `App\Finance\Contracts\FinanceRates`, `App\Finance\Service\Payments` |
-| [staff](staff.md) | `App\Staff\Contracts\DealershipNames`, `App\Staff\Entity\AccountWrite`, `App\Staff\Entity\StaffAccount`, `App\Staff\Entity\StaffMember`, `App\Staff\Entity\StaffTable`, `App\Staff\Enum\Role`, `App\Staff\Repository\AccountRepository`, `App\Staff\Repository\StaffRepository`, `App\Staff\Service\Roles`, `App\Staff\Service\StaffNotices`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffRequests`, `App\Staff\Service\StaffSession` |
+| [staff](staff.md) | `App\Staff\Contracts\DealershipNames`, `App\Staff\Entity\AccountWrite`, `App\Staff\Entity\PageOutcome`, `App\Staff\Entity\StaffAccount`, `App\Staff\Entity\StaffMember`, `App\Staff\Entity\StaffTable`, `App\Staff\Enum\Role`, `App\Staff\Repository\AccountRepository`, `App\Staff\Repository\StaffRepository`, `App\Staff\Service\Roles`, `App\Staff\Service\StaffNotices`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffSession` |
 
 ## Used by
 

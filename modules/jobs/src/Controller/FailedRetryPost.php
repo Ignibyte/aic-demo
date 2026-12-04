@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Jobs\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Controller\Domain\PageRedirect;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Jobs\Service\FailedMoves;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,9 +22,15 @@ use Throwable;
 final readonly class FailedRetryPost implements Page
 {
     /**
-     * @param FailedMoves $failedMoves Retries and discards failed jobs.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PageDocuments  $pageDocuments  The theme's document around a refusal.
+     * @param FailedMoves    $failedMoves    Retries and discards failed jobs.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
         private FailedMoves $failedMoves,
     ) {
     }
@@ -35,6 +45,10 @@ final readonly class FailedRetryPost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->failedMoves->retry($serverRequest);
+        $pageOutcome = $this->failedMoves->retry($this->requestInputs->read($serverRequest), $this->requestSession->read($serverRequest));
+
+        return $pageOutcome->path === ''
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            : new PageRedirect($pageOutcome->path);
     }
 }

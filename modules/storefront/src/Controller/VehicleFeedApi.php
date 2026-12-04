@@ -13,6 +13,9 @@ use Override;
 use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 
+use function array_key_exists;
+use function is_string;
+
 /**
  * GET /api/vehicles: the vehicles for sale as JSON for listing partners, the same as the public list in its first
  * order; `?make=` keeps one make.
@@ -28,7 +31,8 @@ final readonly class VehicleFeedApi implements Api
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with its query parameters.
+     * @param ServerRequestInterface $serverRequest The request, with its query parameters: `make` as a list
+     *                                              (`make[]=…`) answers no vehicle.
      *
      * @throws LogicException   When an entity type is malformed.
      * @throws RuntimeException When the vehicles or their photos cannot be read.
@@ -38,6 +42,13 @@ final readonly class VehicleFeedApi implements Api
     #[Override]
     public function api(ServerRequestInterface $serverRequest): ApiResponse
     {
-        return new JsonResponse($this->feedVehicles->list($serverRequest));
+        $query = $serverRequest->getQueryParams();
+
+        if (!array_key_exists('make', $query)) {
+            return new JsonResponse($this->feedVehicles->list(''));
+        }
+
+        // A list of makes (`make[]=…`) keeps no make, so it answers no vehicle.
+        return new JsonResponse($this->feedVehicles->list(is_string($query['make']) ? $query['make'] : null));
     }
 }

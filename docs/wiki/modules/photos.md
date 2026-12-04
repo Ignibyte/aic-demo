@@ -116,8 +116,8 @@ none
 - [AIC\Form](../../../vendor/ignibyte/aic-framework/docs/systems.md#8-form-security)
 - [AIC\Module](../../../vendor/ignibyte/aic-framework/docs/systems.md#2-wiring-and-modules)
 - [AIC\Queue](../../../vendor/ignibyte/aic-framework/docs/systems.md#10-background-work)
-- [AIC\Routing](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Schema](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
+- [AIC\Session](../../../vendor/ignibyte/aic-framework/docs/systems.md#8-form-security)
 - [AIC\Storage](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 
 ### Other modules
@@ -132,5 +132,5 @@ none
 | --- | --- |
 | [compare](compare.md) | `App\Photos\Service\VehiclePhotos` |
 | [downloads](downloads.md) | `App\Photos\Service\PhotoBundles` |
-| [inventory](inventory.md) | `App\Photos\Service\PhotoBundles`, `App\Photos\Service\PhotoGalleries`, `App\Photos\Service\VehiclePhotos` |
+| [inventory](inventory.md) | `App\Photos\Entity\VehiclePhoto`, `App\Photos\Service\PhotoBundles`, `App\Photos\Service\PhotoGalleries`, `App\Photos\Service\VehiclePhotos` |
 | [storefront](storefront.md) | `App\Photos\Entity\VehiclePhoto`, `App\Photos\Service\VehiclePhotos` |

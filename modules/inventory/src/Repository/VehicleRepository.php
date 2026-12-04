@@ -12,7 +12,6 @@ use App\Inventory\Entity\Vehicle;
 use App\Inventory\Entity\VehicleTable;
 use App\Inventory\Enum\VehicleStatus;
 use App\Inventory\Form\InventoryQuery;
-use App\Inventory\Service\VehicleRows;
 use InvalidArgumentException;
 use UnexpectedValueException;
 
@@ -47,14 +46,14 @@ final readonly class VehicleRepository
     ];
 
     /**
-     * @param EntityStore  $entityStore  The entity store.
-     * @param VehicleTable $vehicleTable The `vehicles` entity type.
-     * @param VehicleRows  $vehicleRows  Reads a row into a vehicle, and a vehicle into its values.
+     * @param EntityStore          $entityStore          The entity store.
+     * @param VehicleRowRepository $vehicleRowRepository Reads a row into a vehicle, and a vehicle into its values.
+     * @param VehicleTable         $vehicleTable         The `vehicles` entity type.
      */
     public function __construct(
         private EntityStore $entityStore,
+        private VehicleRowRepository $vehicleRowRepository,
         private VehicleTable $vehicleTable = new VehicleTable(),
-        private VehicleRows $vehicleRows = new VehicleRows(),
     ) {
     }
 
@@ -68,7 +67,7 @@ final readonly class VehicleRepository
      */
     public function save(Vehicle $vehicle): void
     {
-        $this->entityStore->upsert($this->vehicleTable->type(), $this->vehicleRows->values($vehicle), 'vin');
+        $this->entityStore->upsert($this->vehicleTable->type(), $this->vehicleRowRepository->values($vehicle), 'vin');
     }
 
     /**
@@ -128,7 +127,7 @@ final readonly class VehicleRepository
         $vehicles = [];
 
         foreach ($entityQuery->orderBy('vin')->limit($limit)->offset($offset)->rows() as $row) {
-            $vehicles[] = $this->vehicleRows->vehicle($row);
+            $vehicles[] = $this->vehicleRowRepository->vehicle($row);
         }
 
         return $vehicles;
@@ -242,7 +241,7 @@ final readonly class VehicleRepository
         $vehicles = [];
 
         foreach ($entityQuery->rows() as $row) {
-            $vehicles[] = $this->vehicleRows->vehicle($row);
+            $vehicles[] = $this->vehicleRowRepository->vehicle($row);
         }
 
         return $vehicles;

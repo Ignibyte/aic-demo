@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace App\Inbox\Service;
 
-use AIC\Controller\Contracts\PageResponse;
-use AIC\Controller\Domain\PageFullVisit;
-use AIC\Controller\Domain\PageRedirect;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
 use AIC\Notification\Application\Inbox;
 use AIC\Notification\Domain\InboxItem;
+use AIC\Session\Contracts\Session;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffNotices;
 use App\Staff\Service\StaffPanels;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use UnexpectedValueException;
 
 use function preg_match;
@@ -43,20 +42,20 @@ final readonly class InboxMoves
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The opening's request, with its session and the route's id.
+     * @param InputValues $inputValues The opening's request, as values, with the route's id.
+     * @param Session     $session     The visitor's session.
      *
      * @throws QueryException           When the member or the notification cannot be read or written.
-     * @throws LogicException           When the request carries no session, the users' type is malformed, or the status
-     *                                  does not fit the theme.
+     * @throws LogicException           When the users' type is malformed, or the status does not fit the theme.
      * @throws UnexpectedValueException When the kept role is no role.
      *
-     * @return PageResponse A full visit to what it is about (303 for a plain request), once it is marked read; 404 when
-     *                      it is not the member's.
+     * @return PageOutcome The path of what it is about, which the controller answers with a full visit, once it is
+     *                     marked read; 404 when it is not the member's.
      */
-    public function open(ServerRequestInterface $serverRequest): PageResponse
+    public function open(InputValues $inputValues, Session $session): PageOutcome
     {
-        $userId = $this->inboxOwners->userId($serverRequest);
-        $id = $this->inboxQueries->notificationId($serverRequest);
+        $userId = $this->inboxOwners->userId($session);
+        $id = $this->inboxQueries->notificationId($inputValues);
         $inboxItem = $userId === '' || $id === 0
             ? null
             : $this->inbox->one($userId, $id);
@@ -68,28 +67,27 @@ final readonly class InboxMoves
             return $this->staffPanels->warning($title, $message, 'inbox-missing', 'Back to the inbox', BellParts::INBOX, 404);
         }
 
-        return new PageFullVisit(self::sitePath($inboxItem->link) ? $inboxItem->link : BellParts::INBOX);
+        return new PageOutcome(303, 'Opened', self::sitePath($inboxItem->link) ? $inboxItem->link : BellParts::INBOX);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted form, with its session.
+     * @param Session $session The poster's session.
      *
      * @throws QueryException When the notifications cannot be written.
-     * @throws LogicException When the request carries no session.
      *
-     * @return PageResponse 303 to the inbox, with the notice.
+     * @return string The inbox's path, which 303 goes to, with the notice kept.
      */
-    public function readAll(ServerRequestInterface $serverRequest): PageResponse
+    public function readAll(Session $session): string
     {
-        $userId = $this->inboxOwners->userId($serverRequest);
+        $userId = $this->inboxOwners->userId($session);
 
         if ($userId !== '') {
             $this->inbox->markAllRead($userId);
         }
 
-        $this->staffNotices->keep($serverRequest, 'Marked every notification read.');
+        $this->staffNotices->keep($session, 'Marked every notification read.');
 
-        return new PageRedirect(BellParts::INBOX);
+        return BellParts::INBOX;
     }
 
     /**

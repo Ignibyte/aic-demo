@@ -6,13 +6,12 @@ namespace App\Site\Service;
 
 use AIC\Component\Domain\Button;
 use AIC\Component\Domain\Form;
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Component\Domain\Link;
-use AIC\Controller\Domain\PageDocument;
-use AIC\Form\Application\FormTokens;
 use App\Site\Form\ThemeEntry;
+use App\Staff\Entity\PageOutcome;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The style guide's resilience cases that need no watch (#34), built from the theme's parts in `ResilienceCases`'
@@ -24,31 +23,25 @@ final readonly class ResilienceSamples
     /**
      * @param ResilienceCases  $resilienceCases  The case pages' frame.
      * @param ThemeSampleForms $themeSampleForms The guide's vehicle form.
-     * @param FormTokens       $formTokens       Issues each form's guard fields.
      */
     public function __construct(
         private ResilienceCases $resilienceCases,
         private ThemeSampleForms $themeSampleForms = new ThemeSampleForms(),
-        private FormTokens $formTokens = new FormTokens(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, for the visitor's token.
-     * @param ThemeEntry             $themeEntry    What was posted; empty on a first visit.
-     * @param array<string, string>  $problems      What is wrong, by field name.
+     * @param GuardFields           $guardFields The visitor's CSRF token and honeypot.
+     * @param ThemeEntry            $themeEntry  What was posted; empty on a first visit.
+     * @param array<string, string> $problems    What is wrong, by field name.
      *
-     * @throws LogicException When a key is malformed, the page's regions do not fit the theme, or the request carries
-     *                        no session.
+     * @throws LogicException When a key is malformed, or the page's regions do not fit the theme.
      *
-     * @return PageDocument The refused form's page: 200, or 422 with each field's error.
+     * @return PageOutcome The refused form's page: 200, or 422 with each field's error.
      */
-    public function refused(
-        ServerRequestInterface $serverRequest,
-        ThemeEntry $themeEntry,
-        array $problems,
-    ): PageDocument {
-        $form = $this->themeSampleForms->vehicle($serverRequest, $themeEntry, $problems, ResilienceCases::REFUSED);
+    public function refused(GuardFields $guardFields, ThemeEntry $themeEntry, array $problems): PageOutcome
+    {
+        $form = $this->themeSampleForms->vehicle($guardFields, $themeEntry, $problems, ResilienceCases::REFUSED);
 
         return $this->resilienceCases->page(
             'refused',
@@ -64,9 +57,9 @@ final readonly class ResilienceSamples
     /**
      * @throws LogicException When a key is malformed, or the page's regions do not fit the theme.
      *
-     * @return PageDocument The protocol mismatch's page, with a link to itself.
+     * @return PageOutcome The protocol mismatch's page, with a link to itself.
      */
-    public function protocol(): PageDocument
+    public function protocol(): PageOutcome
     {
         return $this->resilienceCases->page(
             'protocol',
@@ -80,17 +73,15 @@ final readonly class ResilienceSamples
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, for the visitor's token.
+     * @param GuardFields $guardFields The visitor's CSRF token and honeypot.
      *
-     * @throws LogicException When a key is malformed, the page's regions do not fit the theme, or the request carries
-     *                        no session.
+     * @throws LogicException When a key is malformed, or the page's regions do not fit the theme.
      *
-     * @return PageDocument The full visit's page, with its form.
+     * @return PageOutcome The full visit's page, with its form.
      */
-    public function fullVisit(ServerRequestInterface $serverRequest): PageDocument
+    public function fullVisit(GuardFields $guardFields): PageOutcome
     {
         $button = new Button('Leave by a full visit', 'submit', 'full-visit-go');
-        $guardFields = $this->formTokens->guard($serverRequest);
         $form = new Form('full-visit-form', ResilienceCases::FULL_VISIT, [$button], $guardFields);
 
         return $this->resilienceCases->page(

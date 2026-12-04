@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Reports\Form;
 
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
 use App\Reports\Entity\ReportRange;
 use App\Reports\Repository\RangeRepository;
-use App\Staff\Service\StaffRequests;
 use InvalidArgumentException;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function strcmp;
 
@@ -27,25 +26,23 @@ final readonly class RangeChecks
 
     /**
      * @param RangeRepository $rangeRepository The calendar and this month.
-     * @param StaffRequests   $staffRequests   Reads a query parameter as text.
      */
     public function __construct(
         private RangeRepository $rangeRepository,
-        private StaffRequests $staffRequests = new StaffRequests(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A GET request with `from` and `to` in its query.
+     * @param InputValues $inputValues A GET request's values, with `from` and `to` in its query.
      *
      * @throws QueryException           When the calendar cannot be read.
      * @throws InvalidArgumentException When a view's type is malformed.
      *
      * @return RangeCheck The range, or this month with the errors.
      */
-    public function query(ServerRequestInterface $serverRequest): RangeCheck
+    public function query(InputValues $inputValues): RangeCheck
     {
-        return $this->check($this->staffRequests->query($serverRequest, 'from'), $this->staffRequests->query($serverRequest, 'to'));
+        return $this->check($inputValues->query('from'), $inputValues->query('to'));
     }
 
     /**

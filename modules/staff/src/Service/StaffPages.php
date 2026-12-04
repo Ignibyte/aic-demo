@@ -7,27 +7,18 @@ namespace App\Staff\Service;
 use AIC\Component\Contracts\Region;
 use AIC\Component\Contracts\Regions;
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Controller\Application\PageDocuments;
-use AIC\Controller\Domain\PageDocument;
+use App\Staff\Entity\PageOutcome;
 use App\Theme\Components\PanelGrid\PanelGrid;
 use App\Theme\Components\TopBar\TopBar;
 use InvalidArgumentException;
 
 /**
- * The staff pages' document in the theme's drawer: the top bar's title in `header` and the panels in a grid in
+ * The staff pages' regions in the theme's drawer: the top bar's title in `header` and the panels in a grid in
  * `content`; the navigation, the account menu and the footer are blocks. The top bar's title titles the document too
  * (`Inventory · Lotline`), in the whole page and in every Tessera fragment, so the tab follows the page.
  */
 final readonly class StaffPages
 {
-    /**
-     * @param PageDocuments $pageDocuments The theme's document around the page.
-     */
-    public function __construct(
-        private PageDocuments $pageDocuments,
-    ) {
-    }
-
     /**
      * @param string               $title         The top bar's title, and the document's unless $documentTitle names one.
      * @param list<KeyedComponent> $panels        The page's panels, each keyed.
@@ -37,7 +28,7 @@ final readonly class StaffPages
      *
      * @throws InvalidArgumentException When the status or a region does not fit the theme, or the page has no title.
      *
-     * @return PageDocument The page.
+     * @return PageOutcome The page, for its controller's document.
      */
     public function page(
         string $title,
@@ -45,7 +36,7 @@ final readonly class StaffPages
         int $status,
         string $note = '',
         string $documentTitle = '',
-    ): PageDocument {
+    ): PageOutcome {
         $pageTitle = $documentTitle === ''
             ? $title
             : $documentTitle;
@@ -59,10 +50,6 @@ final readonly class StaffPages
             new Region('content', [new PanelGrid($panels)]),
         ]);
 
-        return $this->pageDocuments->page(
-            $regions,
-            $status,
-            $pageTitle,
-        );
+        return new PageOutcome($status, $pageTitle, '', $regions);
     }
 }

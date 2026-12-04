@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Leads\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Controller\Domain\PageRedirect;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Leads\Form\StageMoves;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,9 +22,15 @@ use Throwable;
 final readonly class LeadClosePost implements Page
 {
     /**
-     * @param StageMoves $stageMoves The move, of which a close is one.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page.
+     * @param StageMoves     $stageMoves     The move, of which a close is one.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
         private StageMoves $stageMoves,
     ) {
     }
@@ -36,6 +46,11 @@ final readonly class LeadClosePost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->stageMoves->close($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $pageOutcome = $this->stageMoves->close($inputValues, $this->requestSession->read($serverRequest));
+
+        return $pageOutcome->path === ''
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            : new PageRedirect($pageOutcome->path);
     }
 }

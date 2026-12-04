@@ -41,6 +41,7 @@ use App\Staff\Controller\SignInPage;
 use App\Staff\Controller\SignInPost;
 use App\Staff\Controller\SignOutPost;
 use App\Staff\Entity\AccountWrite;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Entity\StaffAccount;
 use App\Staff\Entity\StaffMember;
 use App\Staff\Entity\StaffTable;
@@ -58,7 +59,6 @@ use App\Staff\Service\StaffDealership;
 use App\Staff\Service\StaffNotices;
 use App\Staff\Service\StaffPages;
 use App\Staff\Service\StaffPanels;
-use App\Staff\Service\StaffRequests;
 use App\Staff\Service\StaffSession;
 use App\Staff\Service\StaffSettings;
 
@@ -85,9 +85,9 @@ return (new ModuleManifest('staff'))
     ->export(StaffPanels::class)
     ->export(StaffNotices::class)
     ->export(StaffSeals::class)
-    ->export(StaffRequests::class)
     ->export(StaffTable::class)
     ->export(StaffMember::class)
+    ->export(PageOutcome::class)
     ->export(Role::class)
     ->export(Roles::class)
     ->export(AccountRepository::class)

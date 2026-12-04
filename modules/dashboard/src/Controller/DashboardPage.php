@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Dashboard\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageRedirect;
+use AIC\Controller\Domain\PageUnchanged;
 use AIC\Database\Contracts\QueryException;
-use App\Dashboard\Service\DashboardCharts;
+use AIC\Session\Application\RequestSession;
+use AIC\Tessera\Application\TesseraRequests;
 use App\Dashboard\Service\DashboardLive;
 use App\Dashboard\Service\DashboardPoll;
-use App\Staff\Service\StaffDealership;
-use App\Staff\Service\StaffPages;
 use App\Staff\Service\StaffSession;
-use JsonException;
 use LogicException;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -32,19 +32,19 @@ use UnexpectedValueException;
 final readonly class DashboardPage implements Page
 {
     /**
-     * @param StaffPages      $staffPages      The staff pages' document.
-     * @param DashboardLive   $dashboardLive   The tiles and the latest sales, and what their figures are now.
-     * @param DashboardPoll   $dashboardPoll   The live part's poll: its 204, and the part with its version sealed.
-     * @param DashboardCharts $dashboardCharts The chart panels.
-     * @param StaffDealership $staffDealership The dealership's name, for the role line.
+     * @param RequestSession  $requestSession  Reads the visitor's session.
+     * @param TesseraRequests $tesseraRequests Reads what the request sent Tessera's way.
+     * @param PageDocuments   $pageDocuments   The theme's document around the page.
+     * @param DashboardLive   $dashboardLive   What the live part's figures are now.
+     * @param DashboardPoll   $dashboardPoll   The live part's poll, its refusal, and the dashboard with its version sealed.
      * @param StaffSession    $staffSession    Who is signed in.
      */
     public function __construct(
-        private StaffPages $staffPages,
+        private RequestSession $requestSession,
+        private TesseraRequests $tesseraRequests,
+        private PageDocuments $pageDocuments,
         private DashboardLive $dashboardLive,
         private DashboardPoll $dashboardPoll,
-        private DashboardCharts $dashboardCharts,
-        private StaffDealership $staffDealership,
         private StaffSession $staffSession = new StaffSession(),
     ) {
     }
@@ -54,8 +54,8 @@ final readonly class DashboardPage implements Page
      *                                              live part carrying its props.
      *
      * @throws QueryException           When the figures cannot be read.
-     * @throws JsonException            When the live part's props cannot be sealed.
-     * @throws LogicException           When a key does not fit the theme, or the request carries no session.
+     * @throws LogicException           When a key does not fit the theme, the live part's props cannot be sealed, or the
+     *                                  request carries no session.
      * @throws UnexpectedValueException When the kept role is no role.
      *
      * @return PageResponse The dashboard; 204 for a refresh of the live part whose figures have not changed; 400 when
@@ -64,25 +64,23 @@ final readonly class DashboardPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $staffMember = $this->staffSession->member($serverRequest);
+        $staffMember = $this->staffSession->member($this->requestSession->read($serverRequest));
 
         if ($staffMember === null) {
             return new PageRedirect('/sign-in');
         }
 
         $version = $this->dashboardLive->version();
-        $answer = $this->dashboardPoll->answer($serverRequest, $version);
+        $status = $this->dashboardPoll->answer($this->tesseraRequests->read($serverRequest), $version);
 
-        if ($answer instanceof PageResponse) {
-            return $answer;
+        if ($status === DashboardPoll::UNCHANGED) {
+            return new PageUnchanged();
         }
 
-        return $this->staffPages->page(
-            'Welcome, ' . $staffMember->name,
-            [$this->dashboardPoll->part($version), ...$this->dashboardCharts->parts()],
-            200,
-            $staffMember->role->label() . ' at ' . $this->staffDealership->name(),
-            'Dashboard',
-        );
+        $pageOutcome = $status === DashboardPoll::REFUSED
+            ? $this->dashboardPoll->refused()
+            : $this->dashboardPoll->page($staffMember, $version);
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

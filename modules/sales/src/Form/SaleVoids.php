@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace App\Sales\Form;
 
-use AIC\Controller\Contracts\PageResponse;
-use AIC\Controller\Domain\PageRedirect;
+use AIC\Component\Domain\GuardFields;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Sales\Entity\Sale;
 use App\Sales\Repository\SaleRecordRepository;
 use App\Sales\Service\SaleRecords;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Form\StaffSeals;
 use App\Staff\Service\StaffNotices;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
@@ -39,42 +40,44 @@ final readonly class SaleVoids
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request for a sale's void page, with its session.
+     * @param InputValues $inputValues The request's values, with the route's id.
+     * @param GuardFields $guardFields The form's token and honeypot.
      *
      * @throws QueryException When the sale cannot be read.
-     * @throws LogicException When the request has no session, the envelope cannot be sealed, or a key does not fit the theme.
+     * @throws LogicException When the envelope cannot be sealed, or a key does not fit the theme.
      *
-     * @return PageResponse The page that asks first, or 404.
+     * @return PageOutcome The page that asks first, or 404.
      */
-    public function confirm(ServerRequestInterface $serverRequest): PageResponse
+    public function confirm(InputValues $inputValues, GuardFields $guardFields): PageOutcome
     {
-        $sale = $this->saleRecords->find($serverRequest);
+        $sale = $this->saleRecords->find($inputValues);
 
         if (!$sale instanceof Sale) {
             return $this->saleRecords->missing();
         }
 
-        return $this->saleVoidForm->page($serverRequest, $sale);
+        return $this->saleVoidForm->page($guardFields, $sale);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted void form, with its session.
+     * @param InputValues $inputValues The posted void form, with the route's id.
+     * @param Session     $session     The visitor's session, where the void's notice is kept.
      *
-     * @throws Throwable When the sale cannot be read or voided (the transaction rolled back), the request has no session,
-     *                   or a key does not fit the theme.
+     * @throws Throwable When the sale cannot be read or voided (the transaction rolled back), or a key does not fit
+     *                   the theme.
      *
-     * @return PageResponse 303 to the vehicle's page; 400 for an envelope that is not this sale's; or 404, also when the
-     *                      sale went meanwhile.
+     * @return PageOutcome 303 to the vehicle's page; 400 for an envelope that is not this sale's; or 404, also when the
+     *                     sale went meanwhile.
      */
-    public function void(ServerRequestInterface $serverRequest): PageResponse
+    public function void(InputValues $inputValues, Session $session): PageOutcome
     {
-        $sale = $this->saleRecords->find($serverRequest);
+        $sale = $this->saleRecords->find($inputValues);
 
         if (!$sale instanceof Sale) {
             return $this->saleRecords->missing();
         }
 
-        if (!$this->staffSeals->holds($serverRequest, $sale->path())) {
+        if (!$this->staffSeals->holds($inputValues, $sale->path())) {
             return $this->saleRecords->refused();
         }
 
@@ -82,8 +85,8 @@ final readonly class SaleVoids
             return $this->saleRecords->missing();
         }
 
-        $this->staffNotices->keep($serverRequest, 'Voided the sale; the vehicle is back in stock.');
+        $this->staffNotices->keep($session, 'Voided the sale; the vehicle is back in stock.');
 
-        return new PageRedirect($sale->vehiclePath());
+        return new PageOutcome(303, 'Voided', $sale->vehiclePath());
     }
 }

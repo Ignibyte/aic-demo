@@ -4,17 +4,24 @@ declare(strict_types=1);
 
 namespace App\Inventory\Service;
 
+use App\Inventory\Entity\Vehicle;
 use App\Inventory\Enum\VehicleLocation;
 use App\Inventory\Enum\VehicleStatus;
+use App\Theme\Components\DetailCard\ButtonLink;
+use App\Theme\Components\DetailCard\ButtonTone;
+use App\Theme\Components\DetailCard\DetailCard;
+use App\Theme\Components\DetailCard\Fact;
 use App\Theme\Components\SelectField\SelectOption;
 use App\Theme\Components\StatusBadge\BadgeTone;
 use App\Theme\Components\StatusBadge\StatusBadge;
 use UnexpectedValueException;
 
+use function number_format;
+
 /**
  * The three statuses in order, a stored value read back as its status (anything else is refused rather than read as
- * some status), and each status's badge colour and badge; and the lot's locations (#29) in order, a stored value read
- * back as its location.
+ * some status), and each status's badge colour and badge; the lot's locations (#29) in order, a stored value read
+ * back as its location; and a vehicle's card on its page, headed by its status's badge.
  */
 final readonly class VehicleStatuses
 {
@@ -91,6 +98,38 @@ final readonly class VehicleStatuses
     public function badge(VehicleStatus $vehicleStatus, string $id): StatusBadge
     {
         return new StatusBadge($vehicleStatus->label(), $this->tone($vehicleStatus), $id);
+    }
+
+    /**
+     * @param Vehicle $vehicle    A vehicle.
+     * @param string  $recordPath Where its sale is recorded; empty for no button.
+     *
+     * @return DetailCard Its card.
+     */
+    public function card(Vehicle $vehicle, string $recordPath): DetailCard
+    {
+        $path = $vehicle->path();
+        $actions = [new ButtonLink('Edit', $path . '/edit', 'vehicle-edit', ButtonTone::Primary)];
+
+        if ($recordPath !== '') {
+            $actions[] = new ButtonLink('Record a sale', $recordPath, 'vehicle-sell', ButtonTone::Secondary);
+        }
+
+        $actions[] = new ButtonLink('Delete', $path . '/delete', 'vehicle-delete', ButtonTone::Error);
+        $actions[] = new ButtonLink('Back to the list', Vehicle::PAGES, 'vehicle-back', ButtonTone::Ghost);
+
+        return new DetailCard('vehicle-title', $vehicle->title(), $this->badge($vehicle->status, 'vehicle-status'), [
+            new Fact('VIN', $vehicle->vin, true),
+            new Fact('Year', (string) $vehicle->year, false),
+            new Fact('Make', $vehicle->make, false),
+            new Fact('Model', $vehicle->model, false),
+            new Fact('Trim', $vehicle->trim === '' ? 'None' : $vehicle->trim, false),
+            new Fact('Body style', $vehicle->bodyStyle, false),
+            new Fact('Exterior colour', $vehicle->exteriorColour, false),
+            new Fact('Mileage', number_format($vehicle->mileage) . ' mi', false),
+            new Fact('List price', '$' . number_format($vehicle->price->list), false),
+            new Fact('On the lot since', $vehicle->lot->addedOn, false),
+        ], '', $actions);
     }
 
     /**

@@ -9,14 +9,12 @@ use AIC\Component\Domain\AlertSeverity;
 use AIC\Component\Domain\Form;
 use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Form\Application\FormTokens;
 use App\Leads\Enum\LeadKind;
 use App\Settings\Entity\OpeningHours;
 use App\Theme\Components\Notice\Notice;
 use App\Theme\Components\Notice\NoticeTone;
 use App\Theme\Components\Panel\Panel;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * A car's two lead panels (#18): "Ask about this car" and "Book a test drive", each the theme's Panel keyed and
@@ -28,27 +26,24 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class LeadForms
 {
     /**
-     * @param FormTokens $formTokens Issues the visitor's guard fields, opening a session for one who never signed in.
      * @param LeadFields $leadFields The forms' fields.
      */
     public function __construct(
-        private FormTokens $formTokens = new FormTokens(),
         private LeadFields $leadFields = new LeadFields(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request for the car's page, with its session.
-     * @param string                 $path          The car's public page, which the forms post below.
-     * @param OpeningHours           $openingHours  When the dealership is open.
+     * @param GuardFields  $guardFields  The visitor's CSRF token and the honeypot.
+     * @param string       $path         The car's public page, which the forms post below.
+     * @param OpeningHours $openingHours When the dealership is open.
      *
-     * @throws LogicException When the request carries no session, or a key or an anchor is malformed.
+     * @throws LogicException When a key or an anchor is malformed.
      *
      * @return list<KeyedComponent> Both panels, blank.
      */
-    public function blank(ServerRequestInterface $serverRequest, string $path, OpeningHours $openingHours): array
+    public function blank(GuardFields $guardFields, string $path, OpeningHours $openingHours): array
     {
-        $guardFields = $this->formTokens->guard($serverRequest);
         $leadEntry = new LeadEntry('', '', '', '', '', '');
 
         return [
@@ -58,26 +53,25 @@ final readonly class LeadForms
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted form, with its session.
-     * @param string                 $path          The car's public page.
-     * @param LeadKind               $leadKind      Which form was sent.
-     * @param LeadEntry              $leadEntry     What was typed, or what was stored when it passed.
-     * @param array<string, string>  $errors        Why each refused field is refused; empty when the lead was recorded.
-     * @param OpeningHours           $openingHours  When the dealership is open.
+     * @param GuardFields           $guardFields  The visitor's CSRF token and the honeypot.
+     * @param string                $path         The car's public page.
+     * @param LeadKind              $leadKind     Which form was sent.
+     * @param LeadEntry             $leadEntry    What was typed, or what was stored when it passed.
+     * @param array<string, string> $errors       Why each refused field is refused; empty when the lead was recorded.
+     * @param OpeningHours          $openingHours When the dealership is open.
      *
-     * @throws LogicException When the request carries no session, or a key or an anchor is malformed.
+     * @throws LogicException When a key or an anchor is malformed.
      *
      * @return list<KeyedComponent> Both panels: the sent one thanked, or refused with its errors; the other blank.
      */
     public function answered(
-        ServerRequestInterface $serverRequest,
+        GuardFields $guardFields,
         string $path,
         LeadKind $leadKind,
         LeadEntry $leadEntry,
         array $errors,
         OpeningHours $openingHours,
     ): array {
-        $guardFields = $this->formTokens->guard($serverRequest);
         $other = $leadKind->other();
         $keyedComponent = $this->sentPanel($leadKind, $path, $guardFields, $leadEntry, $errors, $openingHours);
         $blank = $this->formPanel($other, $path, $guardFields, new LeadEntry('', '', '', '', '', ''), [], $openingHours);

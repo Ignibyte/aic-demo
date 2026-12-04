@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Site\Service;
 
 use AIC\Component\Domain\KeyedComponent;
+use AIC\Http\Domain\InputValues;
 use App\Site\Form\ThemeQuery;
 use App\Theme\Components\DataTable\DataTable;
 use App\Theme\Components\DataTable\TableColumn;
@@ -13,12 +14,9 @@ use App\Theme\Components\Pagination\Pagination;
 use App\Theme\Components\TableRow\TableCell;
 use App\Theme\Components\TableRow\TableRow;
 use InvalidArgumentException;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function array_chunk;
-use function array_key_exists;
 use function count;
-use function is_string;
 use function number_format;
 use function preg_match;
 use function rawurlencode;
@@ -50,15 +48,15 @@ final readonly class ThemeSampleRecords
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request: its `q`, `status`, `sort` and `page` query fields.
+     * @param InputValues $inputValues The request, as values: its `q`, `status`, `sort` and `page` query fields.
      *
      * @throws InvalidArgumentException When a key is malformed.
      *
      * @return list<KeyedComponent> The filter bar, the table and, when there is more than one page, the pages.
      */
-    public function list(ServerRequestInterface $serverRequest): array
+    public function list(InputValues $inputValues): array
     {
-        $themeQuery = $this->query($serverRequest);
+        $themeQuery = $this->query($inputValues);
         $matching = $this->themeSampleStock->vehicles($themeQuery);
         $pages = array_chunk($matching, self::PAGE);
         $page = $themeQuery->page <= count($pages)
@@ -102,35 +100,20 @@ final readonly class ThemeSampleRecords
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request.
+     * @param InputValues $inputValues The request, as values.
      *
      * @return ThemeQuery Its `q`, `status`, `sort` and `page` query fields; a page that is not a number is 1.
      */
-    private function query(ServerRequestInterface $serverRequest): ThemeQuery
+    private function query(InputValues $inputValues): ThemeQuery
     {
-        $page = $this->field($serverRequest, 'page');
+        $page = $inputValues->query('page');
 
         return new ThemeQuery(
-            $this->field($serverRequest, 'q'),
-            $this->field($serverRequest, 'status'),
-            $this->field($serverRequest, 'sort'),
+            $inputValues->query('q'),
+            $inputValues->query('status'),
+            $inputValues->query('sort'),
             preg_match('/^[1-9][0-9]{0,3}$/', $page) === 1 ? (int) $page : 1,
         );
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The request.
-     * @param string                 $name          A query field's name.
-     *
-     * @return string Its value; empty when absent or not a string.
-     */
-    private function field(ServerRequestInterface $serverRequest, string $name): string
-    {
-        $query = $serverRequest->getQueryParams();
-
-        return array_key_exists($name, $query) && is_string($query[$name])
-            ? $query[$name]
-            : '';
     }
 
     /**

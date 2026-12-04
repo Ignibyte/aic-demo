@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Inventory\Controller\VehicleRowEditPage;
-use App\Inventory\Controller\VehicleRowPage;
-use App\Inventory\Controller\VehicleRowPut;
+use AIC\Session\Application\RequestSession;
+use App\Inventory\Controller\VehicleUpdatePost;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -32,19 +33,19 @@ final readonly class InventoryHandlersPart4
      */
     public function byId(): array
     {
+        $inventoryHandlerServices = new InventoryHandlerServices($this->handlerContext);
         $inventoryHandlerServicesPart2 = new InventoryHandlerServicesPart2($this->handlerContext);
 
         return [
-            VehicleRowEditPage::class => $this->handlerContext->page(
-                new VehicleRowEditPage($inventoryHandlerServicesPart2->vehicleRowEdits()),
-                'signed-in',
-            ),
-            VehicleRowPage::class => $this->handlerContext->page(
-                new VehicleRowPage($inventoryHandlerServicesPart2->vehicleRowEdits()),
-                'signed-in',
-            ),
-            VehicleRowPut::class => $this->handlerContext->page(
-                new VehicleRowPut($inventoryHandlerServicesPart2->vehicleRowEdits()),
+            VehicleUpdatePost::class => $this->handlerContext->page(
+                new VehicleUpdatePost(
+                    new RequestInputs(),
+                    new FormTokens(),
+                    new RequestSession(),
+                    $this->handlerContext->documents(),
+                    $inventoryHandlerServicesPart2->vehicleRecords(),
+                    $inventoryHandlerServices->vehicleSaves(),
+                ),
                 'signed-in',
             ),
         ];

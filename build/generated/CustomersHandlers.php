@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
+use AIC\Session\Application\RequestSession;
 use App\Customers\Controller\CustomerCreatePost;
-use App\Customers\Controller\CustomerEditPage;
 use App\Customers\Controller\CustomerNewPage;
-use App\Customers\Controller\CustomerPage;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -34,22 +35,23 @@ final readonly class CustomersHandlers
     public function byId(): array
     {
         $customersHandlerServices = new CustomersHandlerServices($this->handlerContext);
-        $customerCards = $customersHandlerServices->customerServices()->customerCards();
+        $formTokens = new FormTokens();
 
         return [
             CustomerCreatePost::class => $this->handlerContext->page(
-                new CustomerCreatePost($customersHandlerServices->customerSaves()),
-                'signed-in',
-            ),
-            CustomerEditPage::class => $this->handlerContext->page(
-                new CustomerEditPage($customersHandlerServices->customerSaves()),
+                new CustomerCreatePost(
+                    new RequestInputs(),
+                    $formTokens,
+                    new RequestSession(),
+                    $this->handlerContext->documents(),
+                    $customersHandlerServices->customerSaves(),
+                ),
                 'signed-in',
             ),
             CustomerNewPage::class => $this->handlerContext->page(
-                new CustomerNewPage($customersHandlerServices->customerSaves()),
+                new CustomerNewPage($formTokens, $this->handlerContext->documents(), $customersHandlerServices->customerSaves()),
                 'signed-in',
             ),
-            CustomerPage::class => $this->handlerContext->page(new CustomerPage($customerCards), 'signed-in'),
         ];
     }
 }

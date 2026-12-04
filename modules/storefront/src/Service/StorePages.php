@@ -7,12 +7,10 @@ namespace App\Storefront\Service;
 use AIC\Component\Contracts\Region;
 use AIC\Component\Contracts\Regions;
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Controller\Application\PageDocuments;
-use AIC\Controller\Domain\PageDocument;
 use AIC\Database\Contracts\QueryException;
-use App\Generated\ThemeLayoutName;
 use App\Settings\Entity\DealershipProfile;
 use App\Settings\Service\DealershipProfiles;
+use App\Staff\Entity\PageOutcome;
 use App\Theme\Components\CompareDock\CompareDock;
 use App\Theme\Components\CompareDrawer\CompareDrawer;
 use App\Theme\Components\StoreFooter\StoreFooter;
@@ -21,8 +19,9 @@ use App\Theme\Components\StoreHeading\StoreHeading;
 use InvalidArgumentException;
 
 /**
- * The public pages' document in the theme's `store` layout, which the controller picks here: the dealership's header
- * in `masthead`, the page's parts in `content` and its footer in `colophon`. The header's name and the footer's
+ * The public pages' regions for the theme's `store` layout, which each controller places them in
+ * (`PageDocuments::page()` with `ThemeLayoutName::Store`): the dealership's header in `masthead`, the page's parts in
+ * `content` and its footer in `colophon`. The header's name and the footer's
  * address, phone and hours are the settings' profile (#22), read on each page, so a save shows on the next; a page that
  * needs more of the profile (the car's, for its calculator's APR, #26) reads it here first and hands it to
  * `framed()`. The staff blocks place themselves in `sidebar`, `header` and `footer`, which this layout does not have,
@@ -47,11 +46,9 @@ final readonly class StorePages
     private const string CARS = '/cars';
 
     /**
-     * @param PageDocuments      $pageDocuments      The theme's document around the page.
      * @param DealershipProfiles $dealershipProfiles The dealership's name, address, phone and hours (#22).
      */
     public function __construct(
-        private PageDocuments $pageDocuments,
         private DealershipProfiles $dealershipProfiles,
     ) {
     }
@@ -74,12 +71,12 @@ final readonly class StorePages
      * @param int                  $status         200, or 404 for a car that is not for sale.
      * @param KeyedComponent|null  $keyedComponent The chat's dock (#32), which chat's `ChatDesk` builds; null for none.
      *
-     * @throws InvalidArgumentException When the status or a region does not fit the theme, or the page has no title.
+     * @throws InvalidArgumentException When a region does not fit the theme, or the page has no title.
      * @throws QueryException           When the profile cannot be read.
      *
-     * @return PageDocument The page.
+     * @return PageOutcome The page's regions, its status and its title.
      */
-    public function page(string $title, array $parts, int $status, ?KeyedComponent $keyedComponent): PageDocument
+    public function page(string $title, array $parts, int $status, ?KeyedComponent $keyedComponent): PageOutcome
     {
         return $this->framed($this->dealershipProfiles->profile(), $title, $parts, $status, $keyedComponent);
     }
@@ -97,9 +94,9 @@ final readonly class StorePages
      * @param CompareDrawer|null   $compareDrawer     The comparison's drawer, filled (#33); null for the empty one every
      *                                                other page carries.
      *
-     * @throws InvalidArgumentException When the status or a region does not fit the theme, or the page has no title.
+     * @throws InvalidArgumentException When a region does not fit the theme, or the page has no title.
      *
-     * @return PageDocument The page.
+     * @return PageOutcome The page's regions, its status and its title.
      */
     public function framed(
         DealershipProfile $dealershipProfile,
@@ -108,7 +105,7 @@ final readonly class StorePages
         int $status,
         ?KeyedComponent $keyedComponent,
         ?CompareDrawer $compareDrawer = null,
-    ): PageDocument {
+    ): PageOutcome {
         if ($title === '') {
             throw new InvalidArgumentException('A public page names its title (AIC #187).');
         }
@@ -124,7 +121,7 @@ final readonly class StorePages
             new Region('colophon', $colophon),
         ]);
 
-        return $this->pageDocuments->page($regions, $status, $title, ThemeLayoutName::Store);
+        return new PageOutcome($status, $title, '', $regions);
     }
 
     /**
@@ -133,9 +130,9 @@ final readonly class StorePages
      * @throws InvalidArgumentException When a region does not fit the theme.
      * @throws QueryException           When the profile cannot be read.
      *
-     * @return PageDocument The 404 for a car that is sold, on hold or unknown, in the public look.
+     * @return PageOutcome The 404 for a car that is sold, on hold or unknown, in the public look.
      */
-    public function missing(?KeyedComponent $keyedComponent): PageDocument
+    public function missing(?KeyedComponent $keyedComponent): PageOutcome
     {
         $lead = 'That car is not for sale. It may have been sold, or the link may be wrong.';
         $storeHeading = new StoreHeading('car-missing', 'Car not found', $lead, self::CARS, 'See every car for sale');

@@ -6,24 +6,23 @@ namespace App\Leads\Repository;
 
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
-use AIC\Entity\Application\EntityNotFoundException;
 use AIC\Entity\Application\EntityQuery;
 use AIC\Entity\Application\EntityStore;
+use AIC\Entity\Application\Transactions;
 use App\Customers\Entity\CustomerTable;
 use App\Leads\Entity\Lead;
 use App\Leads\Entity\LeadDetails;
 use App\Leads\Entity\LeadTable;
 use App\Leads\Entity\LeadWrite;
 use App\Leads\Enum\LeadStage;
-use App\Leads\Service\LeadRows;
 use InvalidArgumentException;
 use Throwable;
 
 /**
  * The leads (#18): one recorded for the salesperson whose turn it is, one found with its car, its salesperson and its
- * customer, the open ones a filter keeps, a stage's leads for the board (#30), and a lead reassigned. A lead's stage
- * changes through `LeadMoveRepository`, which records the move. Customers are read through their module's exported
- * entity type, for the email match.
+ * customer, the open ones a filter keeps, and a stage's leads for the board (#30). A lead's stage and its salesperson
+ * change through `LeadMoveRepository`, which records a stage's move. Customers are read through their module's
+ * exported entity type, for the email match.
  */
 final readonly class LeadRepository
 {
@@ -33,23 +32,21 @@ final readonly class LeadRepository
     private const string OPEN = 'open';
 
     /**
-     * Whose turn it is.
-     */
-    private SellerRepository $sellerRepository;
-
-    /**
-     * @param EntityStore   $entityStore   The tables.
-     * @param LeadTable     $leadTable     The leads' type.
-     * @param CustomerTable $customerTable The customers' type.
-     * @param LeadRows      $leadRows      Reads a lead's row.
+     * @param EntityStore       $entityStore       The tables.
+     * @param Transactions      $transactions      Runs a write and answers what it wrote.
+     * @param SellerRepository  $sellerRepository  Whose turn it is.
+     * @param LeadRowRepository $leadRowRepository Reads a lead's row.
+     * @param LeadTable         $leadTable         The leads' type.
+     * @param CustomerTable     $customerTable     The customers' type.
      */
     public function __construct(
         private EntityStore $entityStore,
+        private Transactions $transactions,
+        private SellerRepository $sellerRepository,
+        private LeadRowRepository $leadRowRepository,
         private LeadTable $leadTable = new LeadTable(),
         private CustomerTable $customerTable = new CustomerTable(),
-        private LeadRows $leadRows = new LeadRows(),
     ) {
-        $this->sellerRepository = new SellerRepository($entityStore);
     }
 
     /**
@@ -81,12 +78,13 @@ final readonly class LeadRepository
             'vehicle_id' => $vehicleId,
         ];
         $leadRepository = $this;
-        $leadWrite = new LeadWrite();
-        $this->entityStore->transaction(static function () use ($leadRepository, $values, $leadWrite): void {
-            $leadWrite->hold($leadRepository->inTurn($values));
-        });
+        $leadWrite = $this->transactions->value(
+            static fn (): LeadWrite => new LeadWrite($leadRepository->inTurn($values)),
+        );
 
-        return $leadWrite->written();
+        return $leadWrite instanceof LeadWrite
+            ? $leadWrite->id
+            : 0;
     }
 
     /**
@@ -107,7 +105,7 @@ final readonly class LeadRepository
         $ids = $this->sellerRepository->locked();
         $newest = $this->entityStore->query($this->leadTable->type())->orderByDescending('id')->limit(1)->first();
         $last = $newest instanceof Row
-            ? $this->leadRows->sellerId($newest)
+            ? $this->leadRowRepository->sellerId($newest)
             : 0;
         $values['salesperson_id'] = $this->sellerRepository->after($ids, $last);
 
@@ -144,7 +142,7 @@ final readonly class LeadRepository
         $row = $this->joined()->where('id', $id)->first();
 
         return $row instanceof Row
-            ? $this->leadRows->lead($row)
+            ? $this->leadRowRepository->lead($row)
             : null;
     }
 
@@ -163,7 +161,7 @@ final readonly class LeadRepository
         $leads = [];
 
         foreach ($this->filtered($kind, $seller)->orderByDescending('id')->limit($limit)->rows() as $row) {
-            $leads[] = $this->leadRows->lead($row);
+            $leads[] = $this->leadRowRepository->lead($row);
         }
 
         return $leads;
@@ -184,19 +182,6 @@ final readonly class LeadRepository
     }
 
     /**
-     * @param int $id       A lead's id.
-     * @param int $sellerId A salesperson's user id.
-     *
-     * @throws QueryException           When the lead cannot be written.
-     * @throws EntityNotFoundException  When the lead went meanwhile.
-     * @throws InvalidArgumentException When the leads' type is malformed.
-     */
-    public function assign(int $id, int $sellerId): void
-    {
-        $this->entityStore->update($this->leadTable->type(), $id, ['salesperson_id' => $sellerId]);
-    }
-
-    /**
      * @param LeadStage $leadStage A stage.
      * @param int       $limit     The most to read.
      *
@@ -210,7 +195,7 @@ final readonly class LeadRepository
         $leads = [];
 
         foreach ($this->joined()->where('stage', $leadStage->value)->orderByDescending('id')->limit($limit)->rows() as $row) {
-            $leads[] = $this->leadRows->lead($row);
+            $leads[] = $this->leadRowRepository->lead($row);
         }
 
         return $leads;

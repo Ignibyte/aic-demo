@@ -12,6 +12,10 @@ use App\Customers\Form\CustomerDeletes;
 use App\Customers\Form\CustomerRowEdits;
 use App\Customers\Form\CustomerRowPages;
 use App\Customers\Form\CustomerSaves;
+use App\Customers\Repository\CustomerRecordRepository;
+use App\Customers\Repository\CustomerRowRepository;
+use App\Customers\Service\CustomerCards;
+use App\Customers\Service\CustomerRecords;
 use App\Customers\Service\CustomerServices;
 use App\Staff\Contracts\DealershipNames;
 use App\Staff\Form\StaffSeals;
@@ -31,6 +35,14 @@ final readonly class CustomersHandlerServices
     }
 
     /**
+     * @return CustomerRecordRepository A new one, for the part that asked.
+     */
+    public function customerRecordRepository(): CustomerRecordRepository
+    {
+        return new CustomerRecordRepository(new EntityStore($this->handlerContext->database()), new CustomerRowRepository());
+    }
+
+    /**
      * @throws ContainerException When a called constructor or service fails.
      *
      * @return CustomerServices A new one, for the part that asked.
@@ -40,7 +52,7 @@ final readonly class CustomersHandlerServices
         return new CustomerServices(
             new EntityStore($this->handlerContext->database()),
             $this->handlerContext->envelopeCodec(),
-            $this->handlerContext->documents(),
+            $this->customerRecordRepository(),
             $this->handlerContext->tagged(CustomerPurchases::class),
             $this->handlerContext->tagged(DealershipNames::class),
         );
@@ -59,6 +71,16 @@ final readonly class CustomersHandlerServices
     /**
      * @throws ContainerException When a called constructor or service fails.
      *
+     * @return CustomerRecords A new one, for the part that asked.
+     */
+    public function customerRecords(): CustomerRecords
+    {
+        return $this->customerServices()->customerRecords();
+    }
+
+    /**
+     * @throws ContainerException When a called constructor or service fails.
+     *
      * @return CustomerDeletes A new one, for the part that asked.
      */
     public function customerDeletes(): CustomerDeletes
@@ -67,16 +89,24 @@ final readonly class CustomersHandlerServices
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
-     *
      * @return CustomerRowEdits A new one, for the part that asked.
      */
     public function customerRowEdits(): CustomerRowEdits
     {
         return new CustomerRowEdits(
-            new CustomerRowPages($this->handlerContext->documents()),
-            new EntityStore($this->handlerContext->database()),
+            new CustomerRowPages(),
+            $this->customerRecordRepository(),
             new StaffSeals($this->handlerContext->envelopeCodec()),
         );
+    }
+
+    /**
+     * @throws ContainerException When a called constructor or service fails.
+     *
+     * @return CustomerCards A new one, for the part that asked.
+     */
+    public function customerCards(): CustomerCards
+    {
+        return $this->customerServices()->customerCards();
     }
 }

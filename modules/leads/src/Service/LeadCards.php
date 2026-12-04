@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Leads\Service;
 
-use AIC\Controller\Domain\PageDocument;
+use AIC\Component\Domain\GuardFields;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Leads\Entity\Lead;
 use App\Leads\Form\LeadActions;
 use App\Leads\Repository\LeadRepository;
 use App\Leads\Repository\SellerRepository;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffNotices;
 use App\Staff\Service\StaffPanels;
-use App\Staff\Service\StaffRequests;
 use InvalidArgumentException;
-use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use UnexpectedValueException;
 
 use function ctype_digit;
@@ -35,7 +35,6 @@ final readonly class LeadCards
      * @param LeadActions      $leadActions      The reassign and close forms.
      * @param LeadFacts        $leadFacts        Its card.
      * @param StaffNotices     $staffNotices     A reassign's notice.
-     * @param StaffRequests    $staffRequests    Reads the route's id.
      */
     public function __construct(
         private LeadRepository $leadRepository,
@@ -45,21 +44,20 @@ final readonly class LeadCards
         private LeadActions $leadActions = new LeadActions(),
         private LeadFacts $leadFacts = new LeadFacts(),
         private StaffNotices $staffNotices = new StaffNotices(),
-        private StaffRequests $staffRequests = new StaffRequests(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request naming a lead by its route's `id`.
+     * @param InputValues $inputValues A request naming a lead by its route's `id`, as values.
      *
      * @throws QueryException           When the lead cannot be read.
      * @throws InvalidArgumentException When a type is malformed.
      *
      * @return Lead|null The lead; null when the id is malformed or names none.
      */
-    public function find(ServerRequestInterface $serverRequest): ?Lead
+    public function find(InputValues $inputValues): ?Lead
     {
-        $id = $this->staffRequests->attribute($serverRequest, 'id');
+        $id = $inputValues->route('id');
 
         return $id !== '' && strlen($id) <= 18 && ctype_digit($id)
             ? $this->leadRepository->find((int) $id)
@@ -67,25 +65,31 @@ final readonly class LeadCards
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The page's request, with its session.
-     * @param Lead                   $lead          The lead.
-     * @param string                 $error         Why a reassign was refused; empty when none was.
-     * @param int                    $status        200, or 422 after a refused reassign.
+     * @param Session     $session     The viewer's session, which holds a reassign's notice.
+     * @param GuardFields $guardFields The viewer's form token and honeypot, for the reassign and close forms.
+     * @param Lead        $lead        The lead.
+     * @param string      $error       Why a reassign was refused; empty when none was.
+     * @param int         $status      200, or 422 after a refused reassign.
      *
      * @throws QueryException           When the salespeople cannot be read.
-     * @throws LogicException           When the request carries no session, or a key, a type or the status does not fit.
+     * @throws InvalidArgumentException When a key, a type or the status does not fit.
      * @throws UnexpectedValueException When the kept role is no role.
      *
-     * @return PageDocument The lead's page.
+     * @return PageOutcome The lead's page.
      */
-    public function page(ServerRequestInterface $serverRequest, Lead $lead, string $error, int $status): PageDocument
-    {
-        $body = $this->staffNotices->take($serverRequest, 'lead-notice');
+    public function page(
+        Session $session,
+        GuardFields $guardFields,
+        Lead $lead,
+        string $error,
+        int $status,
+    ): PageOutcome {
+        $body = $this->staffNotices->take($session, 'lead-notice');
         $body['card'] = $this->leadFacts->card($lead);
 
-        if ($lead->stage->open() && $this->leadAccess->mayMove($serverRequest, $lead)) {
-            $body['assign'] = $this->leadActions->assign($serverRequest, $lead, $this->sellerRepository->all(), $error);
-            $body['close'] = $this->leadActions->close($serverRequest, $lead);
+        if ($lead->stage->open() && $this->leadAccess->mayMove($session, $lead)) {
+            $body['assign'] = $this->leadActions->assign($guardFields, $lead, $this->sellerRepository->all(), $error);
+            $body['close'] = $this->leadActions->close($guardFields, $lead);
         }
 
         $title = $lead->leadDetails->leadKind->label() . ' from ' . $lead->leadDetails->name;
@@ -96,9 +100,9 @@ final readonly class LeadCards
     /**
      * @throws InvalidArgumentException When a key or the status does not fit.
      *
-     * @return PageDocument 404: no lead has that id.
+     * @return PageOutcome 404: no lead has that id.
      */
-    public function missing(): PageDocument
+    public function missing(): PageOutcome
     {
         $message = 'No lead has that number.';
 
@@ -110,9 +114,9 @@ final readonly class LeadCards
      *
      * @throws InvalidArgumentException When a key or the status does not fit.
      *
-     * @return PageDocument 403: only its salesperson or a manager may move it.
+     * @return PageOutcome 403: only its salesperson or a manager may move it.
      */
-    public function refused(Lead $lead): PageDocument
+    public function refused(Lead $lead): PageOutcome
     {
         $message = 'Only the salesperson this lead is assigned to, or a manager, may reassign or close it.';
 
@@ -124,9 +128,9 @@ final readonly class LeadCards
      *
      * @throws InvalidArgumentException When a key or the status does not fit.
      *
-     * @return PageDocument 409: a closed lead is not moved.
+     * @return PageOutcome 409: a closed lead is not moved.
      */
-    public function closed(Lead $lead): PageDocument
+    public function closed(Lead $lead): PageOutcome
     {
         $message = 'This lead is closed already.';
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Customers\Service;
+namespace App\Customers\Repository;
 
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
@@ -13,9 +13,10 @@ use function substr;
 
 /**
  * A row of `customers` read into a `Customer`, and a customer's details as the values the entity store saves by field,
- * for both repositories: the list's and the one that writes a customer at a time.
+ * for both repositories: the list's and the one that writes a customer at a time. A repository of its own, so they
+ * take it as #388 asks (a Repository takes repositories, not Services).
  */
-final readonly class CustomerRows
+final readonly class CustomerRowRepository
 {
     /**
      * The day it was added is the date that leads `created_at`'s text, which Postgres writes `YYYY-MM-DD hh:mm:ss…` in

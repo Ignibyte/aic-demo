@@ -7,17 +7,14 @@ namespace App\Generated;
 use AIC\Container\Exception\ContainerException;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
-use AIC\Queue\Application\PostgresQueue;
-use AIC\Storage\Application\PrivateFiles;
-use AIC\Storage\Application\PublicFiles;
 use App\Brochures\Service\Brochures;
 use App\Finance\Contracts\FinanceRates;
 use App\Inventory\Contracts\VehiclePanel;
 use App\Inventory\Contracts\VehicleSales;
+use App\Inventory\Form\VehicleSaves;
+use App\Inventory\Repository\VehicleRecordRepository;
 use App\Inventory\Service\VehicleServices;
-use App\Photos\Service\PhotoBundles;
 use App\Photos\Service\PhotoGalleries;
-use App\Photos\Service\VehiclePhotos;
 use App\Staff\Form\StaffSeals;
 
 /**
@@ -35,27 +32,11 @@ final readonly class InventoryHandlerServices
     }
 
     /**
-     * @return VehiclePhotos A new one, for the part that asked.
+     * @return VehicleRecordRepository A new one, for the part that asked.
      */
-    public function vehiclePhotos(): VehiclePhotos
+    public function vehicleRecordRepository(): VehicleRecordRepository
     {
-        return new VehiclePhotos(
-            new EntityStore($this->handlerContext->database()),
-            new PublicFiles($this->handlerContext->roots()->root()),
-        );
-    }
-
-    /**
-     * @return PhotoBundles A new one, for the part that asked.
-     */
-    public function photoBundles(): PhotoBundles
-    {
-        return new PhotoBundles(
-            new EntityStore($this->handlerContext->database()),
-            new PublicFiles($this->handlerContext->roots()->root()),
-            new PrivateFiles($this->handlerContext->roots()->root()),
-            new PostgresQueue($this->handlerContext->database()),
-        );
+        return (new InventoryExports())->vehicleRecordRepository($this->handlerContext->database());
     }
 
     /**
@@ -63,7 +44,11 @@ final readonly class InventoryHandlerServices
      */
     public function photoGalleries(): PhotoGalleries
     {
-        return new PhotoGalleries($this->vehiclePhotos(), new StaffSeals($this->handlerContext->envelopeCodec()), $this->photoBundles());
+        return (new PhotosExports())->photoGalleries(
+            $this->handlerContext->database(),
+            $this->handlerContext->envelopeCodec(),
+            $this->handlerContext->roots()->root(),
+        );
     }
 
     /**
@@ -71,10 +56,7 @@ final readonly class InventoryHandlerServices
      */
     public function brochures(): Brochures
     {
-        return new Brochures(
-            new PostgresQueue($this->handlerContext->database()),
-            new PrivateFiles($this->handlerContext->roots()->root()),
-        );
+        return (new BrochuresExports())->brochures($this->handlerContext->database(), $this->handlerContext->roots()->root());
     }
 
     /**
@@ -86,14 +68,23 @@ final readonly class InventoryHandlerServices
     {
         return new VehicleServices(
             new EntityStore($this->handlerContext->database()),
-            $this->handlerContext->documents(),
+            $this->vehicleRecordRepository(),
             new StaffSeals($this->handlerContext->envelopeCodec()),
             $this->handlerContext->tagged(VehicleSales::class),
-            $this->vehiclePhotos(),
             $this->handlerContext->tagged(FinanceRates::class),
             $this->handlerContext->tagged(VehiclePanel::class),
             $this->photoGalleries(),
             $this->brochures(),
         );
+    }
+
+    /**
+     * @throws ContainerException When a called constructor or service fails.
+     *
+     * @return VehicleSaves A new one, for the part that asked.
+     */
+    public function vehicleSaves(): VehicleSaves
+    {
+        return $this->vehicleServices()->vehicleSaves();
     }
 }

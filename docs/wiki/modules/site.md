@@ -168,7 +168,7 @@ none
 
 | Module | Classes it uses |
 | --- | --- |
-| [staff](staff.md) | `App\Staff\Entity\StaffMember`, `App\Staff\Enum\Role`, `App\Staff\Service\StaffDealership`, `App\Staff\Service\StaffSession` |
+| [staff](staff.md) | `App\Staff\Entity\PageOutcome`, `App\Staff\Entity\StaffMember`, `App\Staff\Enum\Role`, `App\Staff\Service\StaffDealership`, `App\Staff\Service\StaffSession` |
 
 ## Used by
 

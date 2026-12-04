@@ -7,10 +7,12 @@ namespace App\Staff\Form;
 use AIC\Component\Domain\HiddenInput;
 use AIC\Form\Application\EnvelopeCodec;
 use AIC\Form\Exception\InvalidEnvelope;
-use AIC\Tessera\Application\TesseraProps;
+use AIC\Http\Domain\InputValues;
+use AIC\Tessera\Domain\TesseraRequest;
 use JsonException;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
+
+use function array_key_exists;
 
 /**
  * The signed envelope a record's edit or delete form carries: it seals the path of the record the form was issued
@@ -31,17 +33,11 @@ final readonly class StaffSeals
     private const string VERSION = 'version';
 
     /**
-     * Reads a row's props back from the Tessera request.
-     */
-    private TesseraProps $tesseraProps;
-
-    /**
      * @param EnvelopeCodec $envelopeCodec Seals and opens envelopes with the app secret.
      */
     public function __construct(
         private EnvelopeCodec $envelopeCodec,
     ) {
-        $this->tesseraProps = new TesseraProps($envelopeCodec);
     }
 
     /**
@@ -61,15 +57,15 @@ final readonly class StaffSeals
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted edit or delete form.
-     * @param string                 $path          The path of the record it was posted to.
+     * @param InputValues $inputValues A posted edit or delete form's values.
+     * @param string      $path        The path of the record it was posted to.
      *
      * @return bool Whether its envelope is whole and seals that path; false when it is missing, altered or another's.
      */
-    public function holds(ServerRequestInterface $serverRequest, string $path): bool
+    public function holds(InputValues $inputValues, string $path): bool
     {
         try {
-            $values = $this->envelopeCodec->open($serverRequest);
+            $values = $this->envelopeCodec->open($inputValues);
         } catch (InvalidEnvelope) {
             return false;
         }
@@ -90,17 +86,17 @@ final readonly class StaffSeals
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A Tessera request a row sent.
-     * @param string                 $anchor        The row's anchor, without its `@`.
-     * @param string                 $path          The path of the record the request was sent to.
+     * @param TesseraRequest $tesseraRequest What a row's Tessera request sent.
+     * @param string         $anchor         The row's anchor, without its `@`.
+     * @param string         $path           The path of the record the request was sent to.
      *
      * @return bool Whether the props Tessera sent back for that row are whole and seal that path; false when they are
      *              missing, altered or another record's.
      */
-    public function rowHolds(ServerRequestInterface $serverRequest, string $anchor, string $path): bool
+    public function rowHolds(TesseraRequest $tesseraRequest, string $anchor, string $path): bool
     {
         try {
-            $props = $this->tesseraProps->forTarget($serverRequest, '@' . $anchor);
+            $props = $this->opened($tesseraRequest, $anchor);
         } catch (InvalidEnvelope) {
             return false;
         }
@@ -125,15 +121,15 @@ final readonly class StaffSeals
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request to a panel's route.
-     * @param string                 $anchor        The panel's anchor, without its `@`.
+     * @param TesseraRequest $tesseraRequest What a request to a panel's route sent through Tessera.
+     * @param string         $anchor         The panel's anchor, without its `@`.
      *
      * @return bool Whether the props sent back for it, if any, are whole; false when they were altered.
      */
-    public function propsHold(ServerRequestInterface $serverRequest, string $anchor): bool
+    public function propsHold(TesseraRequest $tesseraRequest, string $anchor): bool
     {
         try {
-            $this->tesseraProps->forTarget($serverRequest, '@' . $anchor);
+            $this->opened($tesseraRequest, $anchor);
         } catch (InvalidEnvelope) {
             return false;
         }
@@ -142,19 +138,42 @@ final readonly class StaffSeals
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request to a panel's route, whose props `propsHold()` found whole.
-     * @param string                 $anchor        The panel's anchor, without its `@`.
-     * @param string                 $version       What the panel's data is now.
+     * @param TesseraRequest $tesseraRequest What a request to a panel's route sent, whose props `propsHold()` found whole.
+     * @param string         $anchor         The panel's anchor, without its `@`.
+     * @param string         $version        What the panel's data is now.
      *
      * @return bool Whether it is a refresh of that panel alone whose props carry that version; false for any other
      *              request, and for props that do not open.
      */
-    public function unchanged(ServerRequestInterface $serverRequest, string $anchor, string $version): bool
+    public function unchanged(TesseraRequest $tesseraRequest, string $anchor, string $version): bool
     {
+        if (!$tesseraRequest->refreshesOnly('@' . $anchor)) {
+            return false;
+        }
+
         try {
-            return $this->tesseraProps->unchanged($serverRequest, '@' . $anchor, $version);
+            $props = $this->opened($tesseraRequest, $anchor);
         } catch (InvalidEnvelope) {
             return false;
         }
+
+        return array_key_exists(self::VERSION, $props) && $props[self::VERSION] === $version;
+    }
+
+    /**
+     * @param TesseraRequest $tesseraRequest What a Tessera request sent.
+     * @param string         $anchor         A component's anchor, without its `@`.
+     *
+     * @throws InvalidEnvelope When the request carries props for it that are malformed or altered.
+     *
+     * @return array<string, string> The props it sent back for that component; empty when it sent none.
+     */
+    private function opened(TesseraRequest $tesseraRequest, string $anchor): array
+    {
+        $token = $tesseraRequest->props('@' . $anchor);
+
+        return $token === ''
+            ? []
+            : $this->envelopeCodec->openToken($token);
     }
 }

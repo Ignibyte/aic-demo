@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Chat\Controller\ChatClosePost;
+use AIC\Session\Application\RequestSession;
 use App\Chat\Controller\ChatEvents;
-use App\Chat\Controller\ChatListPage;
 use App\Chat\Controller\ChatReadPost;
-use App\Chat\Controller\ChatReplyPost;
-use App\Chat\Controller\ChatStaffTypingPost;
 use App\Chat\Controller\ChatTypingPost;
 use App\Chat\Controller\ChatViewPage;
-use App\Chat\Controller\StaffChatEvents;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -40,21 +38,22 @@ final readonly class ChatHandlers
     {
         $chatHandlerServices = new ChatHandlerServices($this->handlerContext);
         $chatHandlerServicesPart2 = new ChatHandlerServicesPart2($this->handlerContext);
-        $chatHandlerServicesPart3 = new ChatHandlerServicesPart3($this->handlerContext);
+        $requestSession = new RequestSession();
 
         return [
-            ChatClosePost::class => $this->handlerContext->page(new ChatClosePost($chatHandlerServicesPart3->chatReplies()), 'signed-in'),
-            ChatEvents::class => $this->handlerContext->stream(new ChatEvents($chatHandlerServices->chatStreams())),
-            ChatListPage::class => $this->handlerContext->page(new ChatListPage($chatHandlerServicesPart2->chatInbox()), 'signed-in'),
-            ChatReadPost::class => $this->handlerContext->page(new ChatReadPost($chatHandlerServices->chatMarks())),
-            ChatReplyPost::class => $this->handlerContext->page(new ChatReplyPost($chatHandlerServicesPart3->chatReplies()), 'signed-in'),
-            ChatStaffTypingPost::class => $this->handlerContext->page(
-                new ChatStaffTypingPost($chatHandlerServices->chatMarks()),
+            ChatEvents::class => $this->handlerContext->stream(new ChatEvents($requestSession, $chatHandlerServices->chatStreams())),
+            ChatReadPost::class => $this->handlerContext->page(new ChatReadPost($requestSession, $chatHandlerServices->chatMarks())),
+            ChatTypingPost::class => $this->handlerContext->page(new ChatTypingPost($requestSession, $chatHandlerServices->chatMarks())),
+            ChatViewPage::class => $this->handlerContext->page(
+                new ChatViewPage(
+                    new RequestInputs(),
+                    new FormTokens(),
+                    $requestSession,
+                    $this->handlerContext->documents(),
+                    $chatHandlerServicesPart2->chatInbox(),
+                ),
                 'signed-in',
             ),
-            ChatTypingPost::class => $this->handlerContext->page(new ChatTypingPost($chatHandlerServices->chatMarks())),
-            ChatViewPage::class => $this->handlerContext->page(new ChatViewPage($chatHandlerServicesPart2->chatInbox()), 'signed-in'),
-            StaffChatEvents::class => $this->handlerContext->stream(new StaffChatEvents($chatHandlerServices->chatStreams()), 'signed-in'),
         ];
     }
 }

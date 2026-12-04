@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Leads\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Leads\Form\StageMoves;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -19,9 +23,17 @@ use Throwable;
 final readonly class LeadStagePatch implements Page
 {
     /**
-     * @param StageMoves $stageMoves The move.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param FormTokens     $formTokens     Issues the guard fields the board's cards carry.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page.
+     * @param StageMoves     $stageMoves     The move.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private RequestSession $requestSession,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
         private StageMoves $stageMoves,
     ) {
     }
@@ -37,6 +49,10 @@ final readonly class LeadStagePatch implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->stageMoves->patch($serverRequest);
+        $session = $this->requestSession->read($serverRequest);
+        $guardFields = $this->formTokens->guard($serverRequest);
+        $pageOutcome = $this->stageMoves->patch($this->requestInputs->read($serverRequest), $session, $guardFields);
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

@@ -7,6 +7,7 @@ namespace App\Holds\Service;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Component\Domain\Link;
 use AIC\Database\Contracts\QueryException;
+use AIC\Session\Contracts\Session;
 use App\Holds\Entity\Hold;
 use App\Holds\Repository\HoldRepository;
 use App\Staff\Service\StaffNotices;
@@ -16,7 +17,6 @@ use App\Theme\Components\Panel\Panel;
 use App\Theme\Components\TableRow\TableCell;
 use App\Theme\Components\TableRow\TableRow;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function count;
 
@@ -38,18 +38,18 @@ final readonly class HoldList
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The list's request, with its session.
+     * @param Session $session The visitor's session, which may keep a placement's notice.
      *
      * @throws QueryException When the holds cannot be read.
-     * @throws LogicException When the request carries no session, or a key or a type is malformed.
+     * @throws LogicException When a key or a type is malformed.
      *
      * @return Panel The list's panel.
      */
-    public function panel(ServerRequestInterface $serverRequest): Panel
+    public function panel(Session $session): Panel
     {
         $body = [];
 
-        foreach ($this->staffNotices->take($serverRequest, 'holds-notice') as $key => $notice) {
+        foreach ($this->staffNotices->take($session, 'holds-notice') as $key => $notice) {
             $body[] = new KeyedComponent($key, $notice);
         }
 

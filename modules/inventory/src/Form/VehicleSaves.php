@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace App\Inventory\Form;
 
-use AIC\Controller\Contracts\PageResponse;
-use AIC\Controller\Domain\PageRedirect;
+use AIC\Component\Domain\GuardFields;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Brochures\Service\Brochures;
 use App\Inventory\Entity\Vehicle;
 use App\Inventory\Service\VehicleRecords;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Form\StaffSeals;
 use App\Staff\Service\StaffNotices;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use UnexpectedValueException;
 
 /**
@@ -39,7 +40,7 @@ final readonly class VehicleSaves
     public function __construct(
         private VehicleRecords $vehicleRecords,
         private VehicleChecks $vehicleChecks,
-        private StaffSeals $staffSeals,
+        StaffSeals $staffSeals,
         private Brochures $brochures,
         private VehicleEntries $vehicleEntries = new VehicleEntries(),
         private StaffNotices $staffNotices = new StaffNotices(),
@@ -48,119 +49,120 @@ final readonly class VehicleSaves
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request for the new vehicle form, with its session.
+     * @param GuardFields $guardFields The visitor's CSRF token and the honeypot.
      *
      * @throws QueryException When the database's date cannot be read.
-     * @throws LogicException When the request has no session, or a key does not fit the theme.
+     * @throws LogicException When a key does not fit the theme.
      *
-     * @return PageResponse The blank form: in stock, on the lot from the database's today.
+     * @return PageOutcome The blank form: in stock, on the lot from the clock's today.
      */
-    public function start(ServerRequestInterface $serverRequest): PageResponse
+    public function start(GuardFields $guardFields): PageOutcome
     {
         $vehicleEntry = $this->vehicleEntries->blank($this->vehicleRecords->repository()->today());
 
-        return $this->vehicleForm->page($serverRequest, $vehicleEntry, [], '', 200);
+        return $this->vehicleForm->page($guardFields, $vehicleEntry, [], '', 200);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted new vehicle, with its session.
+     * @param InputValues $inputValues The posted new vehicle.
+     * @param GuardFields $guardFields The visitor's CSRF token and the honeypot, to show the form again.
+     * @param Session     $session     The visitor's session, for the save's notice.
      *
      * @throws QueryException           When the vehicles cannot be read or written, or the brochure's job cannot be queued.
      * @throws UnexpectedValueException When the checked status is no status.
-     * @throws LogicException           When the request has no session, an envelope cannot be sealed, or a key does not fit the theme.
+     * @throws LogicException           When an envelope cannot be sealed, or a key does not fit the theme.
      *
-     * @return PageResponse 303 to the new vehicle, or the form again as 422.
+     * @return PageOutcome 303 to the new vehicle, or the form again as 422.
      */
-    public function create(ServerRequestInterface $serverRequest): PageResponse
+    public function create(InputValues $inputValues, GuardFields $guardFields, Session $session): PageOutcome
     {
-        $vehicleEntry = $this->vehicleEntries->posted($serverRequest);
+        $vehicleEntry = $this->vehicleEntries->posted($inputValues);
         $errors = $this->vehicleChecks->errors($vehicleEntry, '', $this->vehicleRecords->repository()->today());
 
         if ($errors !== []) {
-            return $this->vehicleForm->page($serverRequest, $vehicleEntry, $errors, '', 422);
+            return $this->vehicleForm->page($guardFields, $vehicleEntry, $errors, '', 422);
         }
 
         $vehicle = $this->vehicleChecks->vehicle($vehicleEntry);
 
         if (!$this->vehicleRecords->repository()->create($vehicle)) {
-            return $this->vehicleForm->page($serverRequest, $vehicleEntry, ['vin' => VehicleChecks::VIN_TAKEN], '', 422);
+            return $this->vehicleForm->page($guardFields, $vehicleEntry, ['vin' => VehicleChecks::VIN_TAKEN], '', 422);
         }
 
-        return $this->saved($serverRequest, $vehicle, 'Added this vehicle.');
+        return $this->saved($session, $vehicle, 'Added this vehicle.');
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request for a vehicle's edit form, with its session.
+     * @param InputValues $inputValues A request for a vehicle's edit form, as values.
+     * @param GuardFields $guardFields The visitor's CSRF token and the honeypot.
      *
      * @throws QueryException           When the vehicle cannot be read.
      * @throws UnexpectedValueException When its stored status is no status.
-     * @throws LogicException           When the request has no session, the envelope cannot be sealed, or a key does not fit the theme.
+     * @throws LogicException           When the envelope cannot be sealed, or a key does not fit the theme.
      *
-     * @return PageResponse The form filled from the vehicle, or 404.
+     * @return PageOutcome The form filled from the vehicle, or 404.
      */
-    public function edit(ServerRequestInterface $serverRequest): PageResponse
+    public function edit(InputValues $inputValues, GuardFields $guardFields): PageOutcome
     {
-        $vehicle = $this->vehicleRecords->find($serverRequest);
+        $vehicle = $this->vehicleRecords->find($inputValues);
 
         if (!$vehicle instanceof Vehicle) {
             return $this->vehicleRecords->missing();
         }
 
-        return $this->vehicleForm->page($serverRequest, $this->vehicleEntries->filled($vehicle), [], $vehicle->vin, 200);
+        return $this->vehicleForm->page($guardFields, $this->vehicleEntries->filled($vehicle), [], $vehicle->vin, 200);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted edit form, with its session.
+     * @param Vehicle     $vehicle     The vehicle the route names, as stored.
+     * @param InputValues $inputValues The posted edit form.
+     * @param GuardFields $guardFields The visitor's CSRF token and the honeypot, to show the form again.
+     * @param Session     $session     The visitor's session, for the save's notice.
      *
      * @throws QueryException           When the vehicles cannot be read or written, or the brochure's job cannot be queued.
      * @throws UnexpectedValueException When a status is no status.
-     * @throws LogicException           When the request has no session, the envelope cannot be sealed, or a key does not fit the theme.
+     * @throws LogicException           When the envelope cannot be sealed, or a key does not fit the theme.
      *
-     * @return PageResponse 303 to the vehicle's path, a new one when its VIN changed; the form again as 422; 400 for
-     *                      an envelope that is not this vehicle's; or 404.
+     * @return PageOutcome 303 to the vehicle's path, a new one when its VIN changed; the form again as 422; or 404 when
+     *                     the vehicle went meanwhile.
      */
-    public function update(ServerRequestInterface $serverRequest): PageResponse
-    {
-        $current = $this->vehicleRecords->find($serverRequest);
-
-        if (!$current instanceof Vehicle) {
-            return $this->vehicleRecords->missing();
-        }
-
-        $path = $current->path();
-
-        if (!$this->staffSeals->holds($serverRequest, $path)) {
-            return $this->vehicleRecords->refused();
-        }
-
-        $vehicleEntry = $this->vehicleEntries->posted($serverRequest);
-        $errors = $this->vehicleChecks->errors($vehicleEntry, $current->vin, $this->vehicleRecords->repository()->today());
+    public function update(
+        Vehicle $vehicle,
+        InputValues $inputValues,
+        GuardFields $guardFields,
+        Session $session,
+    ): PageOutcome {
+        $vehicleEntry = $this->vehicleEntries->posted($inputValues);
+        $errors = $this->vehicleChecks->errors($vehicleEntry, $vehicle->vin, $this->vehicleRecords->repository()->today());
 
         if ($errors !== []) {
-            return $this->vehicleForm->page($serverRequest, $vehicleEntry, $errors, $current->vin, 422);
+            return $this->vehicleForm->page($guardFields, $vehicleEntry, $errors, $vehicle->vin, 422);
         }
 
-        return $this->changed($serverRequest, $current, $vehicleEntry);
+        return $this->changed($guardFields, $session, $vehicle, $inputValues);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted edit form, with its session.
-     * @param Vehicle                $current       The vehicle as stored.
-     * @param VehicleEntry           $vehicleEntry  What was posted, found valid.
+     * @param GuardFields $guardFields The visitor's CSRF token and the honeypot, to show the form again.
+     * @param Session     $session     The visitor's session, for the save's notice.
+     * @param Vehicle     $current     The vehicle as stored.
+     * @param InputValues $inputValues The posted edit form, found valid.
      *
      * @throws QueryException           When the vehicle cannot be written for any reason but a VIN taken meanwhile, or
      *                                  the brochure's job cannot be queued.
      * @throws UnexpectedValueException When the checked status is no status.
-     * @throws LogicException           When the request has no session, the envelope cannot be sealed, or a key does not fit the theme.
+     * @throws LogicException           When the envelope cannot be sealed, or a key does not fit the theme.
      *
-     * @return PageResponse 303 to the vehicle; the form again as 422 when another save took the VIN since the check;
-     *                      or 404 when the vehicle went meanwhile.
+     * @return PageOutcome 303 to the vehicle; the form again as 422 when another save took the VIN since the check;
+     *                     or 404 when the vehicle went meanwhile.
      */
     private function changed(
-        ServerRequestInterface $serverRequest,
+        GuardFields $guardFields,
+        Session $session,
         Vehicle $current,
-        VehicleEntry $vehicleEntry,
-    ): PageResponse {
+        InputValues $inputValues,
+    ): PageOutcome {
+        $vehicleEntry = $this->vehicleEntries->posted($inputValues);
         $vehicle = $this->vehicleChecks->vehicle($vehicleEntry);
 
         try {
@@ -170,34 +172,34 @@ final readonly class VehicleSaves
                 throw $queryException;
             }
 
-            return $this->vehicleForm->page($serverRequest, $vehicleEntry, ['vin' => VehicleChecks::VIN_TAKEN], $current->vin, 422);
+            return $this->vehicleForm->page($guardFields, $vehicleEntry, ['vin' => VehicleChecks::VIN_TAKEN], $current->vin, 422);
         }
 
         if (!$updated) {
             return $this->vehicleRecords->missing();
         }
 
-        return $this->saved($serverRequest, $vehicle, 'Saved your changes.');
+        return $this->saved($session, $vehicle, 'Saved your changes.');
     }
 
     /**
      * Queues the car's brochure (#44), which the `car-brochure` job writes from it as saved, or deletes when it is not
      * for sale, then leaves the notice.
      *
-     * @param ServerRequestInterface $serverRequest The post that saved, with its session.
-     * @param Vehicle                $vehicle       The vehicle as saved.
-     * @param string                 $message       The notice its page shows.
+     * @param Session $session The session of the post that saved.
+     * @param Vehicle $vehicle The vehicle as saved.
+     * @param string  $message The notice its page shows.
      *
-     * @throws LogicException When the request carries no session.
      * @throws QueryException When the vehicle's id cannot be read or the brochure's job cannot be queued.
+     * @throws LogicException When the brochure's payload cannot be encoded.
      *
-     * @return PageRedirect 303 to the vehicle.
+     * @return PageOutcome 303 to the vehicle.
      */
-    private function saved(ServerRequestInterface $serverRequest, Vehicle $vehicle, string $message): PageRedirect
+    private function saved(Session $session, Vehicle $vehicle, string $message): PageOutcome
     {
         $this->brochures->queue($this->vehicleRecords->repository()->vehicleId($vehicle->vin));
-        $this->staffNotices->keep($serverRequest, $message);
+        $this->staffNotices->keep($session, $message);
 
-        return new PageRedirect($vehicle->path());
+        return new PageOutcome(303, 'Saved', $vehicle->path());
     }
 }

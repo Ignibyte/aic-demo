@@ -8,6 +8,7 @@ use AIC\Clock\Application\ClockDates;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityStore;
+use AIC\Entity\Application\Transactions;
 use AIC\Entity\Domain\Comparison;
 use App\Chat\Entity\Chat;
 use App\Chat\Entity\ChatMessageTable;
@@ -28,12 +29,14 @@ final readonly class ChatRepository
 {
     /**
      * @param EntityStore      $entityStore      The entity store.
+     * @param Transactions     $transactions     Runs a write and answers what it wrote.
      * @param ClockDates       $clockDates       The clock typing and the limits are held against.
      * @param ChatTable        $chatTable        The chats' types.
      * @param ChatMessageTable $chatMessageTable The messages' type.
      */
     public function __construct(
         private EntityStore $entityStore,
+        private Transactions $transactions,
         private ClockDates $clockDates,
         private ChatTable $chatTable = new ChatTable(),
         private ChatMessageTable $chatMessageTable = new ChatMessageTable(),
@@ -41,27 +44,34 @@ final readonly class ChatRepository
     }
 
     /**
-     * @param Closure(): void $work What to write together.
+     * @param Closure(): int $work What to write together, answering what it wrote.
      *
      * @throws Throwable When the work throws; the transaction is rolled back first.
+     *
+     * @return int What the work wrote, once committed: a chat's id, a message's seq, or 1 for an end; 0 for nothing.
      */
-    public function transaction(Closure $work): void
+    public function written(Closure $work): int
     {
-        $this->entityStore->transaction($work);
+        $chatWrite = $this->transactions->value(static fn (): ChatWrite => new ChatWrite($work()));
+
+        return $chatWrite instanceof ChatWrite
+            ? $chatWrite->written
+            : 0;
     }
 
     /**
      * Inserts a chat and its first message, the visitor's, as seq 1 and seen by the visitor. Called only inside
-     * `transaction()`.
+     * `written()`.
      *
-     * @param array<string, string|int|null> $values    The chat's car, visitor and member.
-     * @param string                         $body      The visitor's first message.
-     * @param ChatWrite                      $chatWrite Holds the new chat's id.
+     * @param array<string, string|int|null> $values The chat's car, visitor and member.
+     * @param string                         $body   The visitor's first message.
      *
      * @throws QueryException           When the tables cannot be written.
      * @throws InvalidArgumentException When a value does not fit its field.
+     *
+     * @return int The new chat's id.
      */
-    public function startLocked(array $values, string $body, ChatWrite $chatWrite): void
+    public function startLocked(array $values, string $body): int
     {
         $values['status'] = 'open';
         $values['last_seq'] = 1;
@@ -75,7 +85,8 @@ final readonly class ChatRepository
             'side' => ChatSide::Visitor->value,
             'staff_id' => null,
         ]);
-        $chatWrite->hold($id);
+
+        return $id;
     }
 
     /**

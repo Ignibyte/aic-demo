@@ -11,6 +11,7 @@ use App\Theme\Components\FilterBar\FilterBar;
 use App\Theme\Components\FormField\FormField;
 use App\Theme\Components\Notice\Notice;
 use App\Theme\Components\Notice\NoticeTone;
+use App\Theme\Components\Panel\Panel;
 use App\Theme\Components\RangeLinks\RangeLink;
 use App\Theme\Components\RangeLinks\RangeLinks;
 use InvalidArgumentException;
@@ -31,6 +32,22 @@ final readonly class RangeFilters
      * What the links and the form update.
      */
     private const string TARGET = 'content';
+
+    /**
+     * @param ReportRange          $reportRange The range shown.
+     * @param list<KeyedComponent> $body        What the panel holds: a refused range's warning, the export's line, the
+     *                                          presets and the dates.
+     *
+     * @throws InvalidArgumentException When the key is malformed.
+     *
+     * @return KeyedComponent The range's panel, wide, keyed `range`, its days as its description.
+     */
+    public function panel(ReportRange $reportRange, array $body): KeyedComponent
+    {
+        $description = $reportRange->from . ' to ' . $reportRange->until;
+
+        return new KeyedComponent('range', new Panel('report-range-panel', 'Range', $description, true, $body));
+    }
 
     /**
      * @param list<RangePreset> $presets     The presets, in order.

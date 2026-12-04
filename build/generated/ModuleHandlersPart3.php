@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Container\Exception\ContainerException;
 use AIC\Module\Application\HandlerContext;
 use Psr\Http\Server\RequestHandlerInterface;
+use RuntimeException;
 
 use function array_merge;
 
@@ -25,23 +25,25 @@ final readonly class ModuleHandlersPart3
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
+     * @throws RuntimeException When a called constructor or service fails.
      *
      * @return array<string, RequestHandlerInterface> The modules' handlers by id.
      */
     public function byId(): array
     {
         return array_merge(
-            (new DashboardHandlers($this->handlerContext))->byId(),
-            (new DownloadsHandlers($this->handlerContext))->byId(),
-            (new InboxHandlers($this->handlerContext))->byId(),
-            (new JobsHandlers($this->handlerContext))->byId(),
-            (new PanelsHandlers($this->handlerContext))->byId(),
-            (new ReportsHandlers($this->handlerContext))->byId(),
-            (new ReportsHandlersPart2($this->handlerContext))->byId(),
-            (new SiteHandlers($this->handlerContext))->byId(),
-            (new SiteHandlersPart2($this->handlerContext))->byId(),
-            (new SiteHandlersPart3($this->handlerContext))->byId(),
+            (new CustomersHandlersPart7($this->handlerContext))->byId(),
+            (new CustomersHandlersPart8($this->handlerContext))->byId(),
+            (new CustomersHandlersPart9($this->handlerContext))->byId(),
+            (new SettingsHandlers($this->handlerContext))->byId(),
+            (new SettingsHandlersPart2($this->handlerContext))->byId(),
+            (new SettingsHandlersPart3($this->handlerContext))->byId(),
+            (new SettingsHandlersPart4($this->handlerContext))->byId(),
+            (new SettingsHandlersPart5($this->handlerContext))->byId(),
+            (new SettingsHandlersPart6($this->handlerContext))->byId(),
+            (new SettingsHandlersPart7($this->handlerContext))->byId(),
+            (new SettingsHandlersPart8($this->handlerContext))->byId(),
+            (new ModuleHandlersPart4($this->handlerContext))->byId(),
         );
     }
 }

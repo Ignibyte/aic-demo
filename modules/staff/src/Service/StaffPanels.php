@@ -7,7 +7,7 @@ namespace App\Staff\Service;
 use AIC\Component\Contracts\Component;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Component\Domain\Link;
-use AIC\Controller\Domain\PageDocument;
+use App\Staff\Entity\PageOutcome;
 use App\Theme\Components\Notice\Notice;
 use App\Theme\Components\Notice\NoticeTone;
 use App\Theme\Components\Panel\Panel;
@@ -40,7 +40,7 @@ final readonly class StaffPanels
      *
      * @throws InvalidArgumentException When a key or the status does not fit the theme.
      *
-     * @return PageDocument The page.
+     * @return PageOutcome The page.
      */
     public function page(
         string $title,
@@ -49,7 +49,7 @@ final readonly class StaffPanels
         array $body,
         int $status,
         array $parts = [],
-    ): PageDocument {
+    ): PageOutcome {
         $keyed = [];
 
         foreach ($body as $key => $component) {
@@ -75,7 +75,7 @@ final readonly class StaffPanels
      *
      * @throws InvalidArgumentException When the status does not fit the theme.
      *
-     * @return PageDocument The page: the message as a warning, and the link.
+     * @return PageOutcome The page: the message as a warning, and the link.
      */
     public function warning(
         string $title,
@@ -84,7 +84,7 @@ final readonly class StaffPanels
         string $back,
         string $backHref,
         int $status,
-    ): PageDocument {
+    ): PageOutcome {
         $notice = new Notice($message, NoticeTone::Warning, $id);
 
         return $this->page($title, $title, 'Nothing was changed.', ['notice' => $notice, 'back' => new Link($back, $backHref)], $status);

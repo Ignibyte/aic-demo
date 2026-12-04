@@ -6,13 +6,12 @@ namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
 use AIC\Entity\Application\EntityStore;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Inventory\Repository\TodayRepository;
-use App\Sales\Controller\SaleCreatePost;
+use AIC\Session\Application\RequestSession;
 use App\Sales\Controller\SaleListPage;
 use App\Sales\Controller\SaleNewPage;
-use App\Sales\Repository\SaleChoiceRepository;
-use App\Sales\Repository\SaleRepository;
 use App\Sales\Service\SaleList;
 use App\Staff\Contracts\DealershipNames;
 use App\Staff\Service\StaffDealership;
@@ -41,18 +40,21 @@ final readonly class SalesHandlers
     public function byId(): array
     {
         $salesHandlerServices = new SalesHandlerServices($this->handlerContext);
+        $requestInputs = new RequestInputs();
+        $saleRepository = (new SalesExports())->saleRepository($this->handlerContext->database());
         $entityStore = new EntityStore($this->handlerContext->database());
-        $saleChoiceRepository = new SaleChoiceRepository($entityStore, new TodayRepository($salesHandlerServices->clockDates()));
         $staffDealership = new StaffDealership($entityStore, $this->handlerContext->tagged(DealershipNames::class));
-        $saleList = new SaleList(new SaleRepository($entityStore), $saleChoiceRepository, $staffDealership);
+        $saleList = new SaleList($saleRepository, $salesHandlerServices->saleChoiceRepository(), $staffDealership);
 
         return [
-            SaleCreatePost::class => $this->handlerContext->page(new SaleCreatePost($salesHandlerServices->saleSaves()), 'signed-in'),
             SaleListPage::class => $this->handlerContext->page(
-                new SaleListPage(new StaffPages($this->handlerContext->documents()), $saleList),
+                new SaleListPage($requestInputs, new RequestSession(), $this->handlerContext->documents(), new StaffPages(), $saleList),
                 'signed-in',
             ),
-            SaleNewPage::class => $this->handlerContext->page(new SaleNewPage($salesHandlerServices->saleSaves()), 'signed-in'),
+            SaleNewPage::class => $this->handlerContext->page(
+                new SaleNewPage($requestInputs, new FormTokens(), $this->handlerContext->documents(), $salesHandlerServices->saleSaves()),
+                'signed-in',
+            ),
         ];
     }
 }

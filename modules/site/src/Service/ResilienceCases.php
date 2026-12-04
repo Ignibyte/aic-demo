@@ -8,8 +8,7 @@ use AIC\Component\Contracts\Region;
 use AIC\Component\Contracts\Regions;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Component\Domain\Link;
-use AIC\Controller\Application\PageDocuments;
-use AIC\Controller\Domain\PageDocument;
+use App\Staff\Entity\PageOutcome;
 use App\Theme\Components\Notice\Notice;
 use App\Theme\Components\Notice\NoticeTone;
 use App\Theme\Components\Panel\Panel;
@@ -62,14 +61,6 @@ final readonly class ResilienceCases
     private const string TITLE = 'Resilience';
 
     /**
-     * @param PageDocuments $pageDocuments The theme's document around the page.
-     */
-    public function __construct(
-        private PageDocuments $pageDocuments,
-    ) {
-    }
-
-    /**
      * @throws InvalidArgumentException When a key is malformed.
      *
      * @return list<KeyedComponent> The guide's Resilience panel: a link to each case page.
@@ -96,7 +87,7 @@ final readonly class ResilienceCases
      *
      * @throws LogicException When a key is malformed, or the page's regions do not fit the theme.
      *
-     * @return PageDocument The case page.
+     * @return PageOutcome The case page's regions, status and title.
      */
     public function page(
         string $id,
@@ -105,13 +96,13 @@ final readonly class ResilienceCases
         string $line,
         array $body,
         int $status,
-    ): PageDocument {
+    ): PageOutcome {
         $back = new KeyedComponent('back', new Link('Back to the style guide', '/theme'));
         $panel = new KeyedComponent($id, new Panel($id, $title, $description, true, [...$body, $back]));
 
-        return $this->pageDocuments->page(new Regions([
+        return new PageOutcome($status, self::TITLE, '', new Regions([
             new Region('header', [new TopBar(self::TITLE)]),
             new Region('content', [new Notice($line, NoticeTone::Info, 'resilience-intro'), new PanelGrid([$panel])]),
-        ]), $status, self::TITLE);
+        ]));
     }
 }

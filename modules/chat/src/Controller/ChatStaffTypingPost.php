@@ -8,6 +8,8 @@ use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageUnchanged;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Chat\Service\ChatMarks;
 use LogicException;
 use Override;
@@ -21,9 +23,13 @@ use UnexpectedValueException;
 final readonly class ChatStaffTypingPost implements Page
 {
     /**
-     * @param ChatMarks $chatMarks Marks the member typing.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param ChatMarks      $chatMarks      Marks the member typing.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private RequestSession $requestSession,
         private ChatMarks $chatMarks,
     ) {
     }
@@ -40,7 +46,7 @@ final readonly class ChatStaffTypingPost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $this->chatMarks->staffTyping($serverRequest);
+        $this->chatMarks->staffTyping($this->requestInputs->read($serverRequest), $this->requestSession->read($serverRequest));
 
         return new PageUnchanged();
     }

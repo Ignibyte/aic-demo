@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
+use AIC\Session\Application\RequestSession;
 use App\Inventory\Controller\VehicleCreatePost;
-use App\Inventory\Controller\VehicleEditPage;
 use App\Inventory\Controller\VehicleNewPage;
-use App\Inventory\Controller\VehiclePage;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -33,22 +34,24 @@ final readonly class InventoryHandlers
      */
     public function byId(): array
     {
-        $inventoryHandlerServicesPart2 = new InventoryHandlerServicesPart2($this->handlerContext);
+        $inventoryHandlerServices = new InventoryHandlerServices($this->handlerContext);
+        $formTokens = new FormTokens();
 
         return [
             VehicleCreatePost::class => $this->handlerContext->page(
-                new VehicleCreatePost($inventoryHandlerServicesPart2->vehicleSaves()),
-                'signed-in',
-            ),
-            VehicleEditPage::class => $this->handlerContext->page(
-                new VehicleEditPage($inventoryHandlerServicesPart2->vehicleSaves()),
+                new VehicleCreatePost(
+                    new RequestInputs(),
+                    $formTokens,
+                    new RequestSession(),
+                    $this->handlerContext->documents(),
+                    $inventoryHandlerServices->vehicleSaves(),
+                ),
                 'signed-in',
             ),
             VehicleNewPage::class => $this->handlerContext->page(
-                new VehicleNewPage($inventoryHandlerServicesPart2->vehicleSaves()),
+                new VehicleNewPage($formTokens, $this->handlerContext->documents(), $inventoryHandlerServices->vehicleSaves()),
                 'signed-in',
             ),
-            VehiclePage::class => $this->handlerContext->page(new VehiclePage($inventoryHandlerServicesPart2->vehicleCards()), 'signed-in'),
         ];
     }
 }

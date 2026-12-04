@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Customers\Service;
 
-use AIC\Controller\Domain\PageDocument;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
 use App\Customers\Entity\Customer;
 use App\Customers\Repository\CustomerRecordRepository;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffPanels;
-use App\Staff\Service\StaffRequests;
 use InvalidArgumentException;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function preg_match;
 
@@ -24,26 +23,24 @@ final readonly class CustomerRecords
     /**
      * @param CustomerRecordRepository $customerRecordRepository Reads a customer by its id.
      * @param StaffPanels              $staffPanels              The customer pages' frame.
-     * @param StaffRequests            $staffRequests            Reads the route's id as text.
      */
     public function __construct(
         private CustomerRecordRepository $customerRecordRepository,
         private StaffPanels $staffPanels,
-        private StaffRequests $staffRequests = new StaffRequests(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request to a customer's route.
+     * @param InputValues $inputValues A request to a customer's route, as values.
      *
      * @throws QueryException           When the customer cannot be read.
      * @throws InvalidArgumentException When an entity type it goes through is malformed.
      *
      * @return Customer|null The customer its `id` names; null when that is not 1 to 999,999,999 or no customer has it.
      */
-    public function find(ServerRequestInterface $serverRequest): ?Customer
+    public function find(InputValues $inputValues): ?Customer
     {
-        $id = $this->staffRequests->attribute($serverRequest, 'id');
+        $id = $inputValues->route('id');
 
         if (preg_match('/^[1-9][0-9]{0,8}$/', $id) !== 1) {
             return null;
@@ -55,9 +52,9 @@ final readonly class CustomerRecords
     /**
      * @throws InvalidArgumentException When the status does not fit the theme.
      *
-     * @return PageDocument The page for an id no customer has, 404.
+     * @return PageOutcome The page for an id no customer has, 404.
      */
-    public function missing(): PageDocument
+    public function missing(): PageOutcome
     {
         $message = 'No customer has that record. It may have been deleted.';
 
@@ -67,10 +64,10 @@ final readonly class CustomerRecords
     /**
      * @throws InvalidArgumentException When the status does not fit the theme.
      *
-     * @return PageDocument The page for an edit or delete form whose envelope is missing, altered or another customer's,
-     *                      400.
+     * @return PageOutcome The page for an edit or delete form whose envelope is missing, altered or another customer's,
+     *                     400.
      */
-    public function refused(): PageDocument
+    public function refused(): PageOutcome
     {
         $message = 'This form was issued for another customer, or it changed on the way, so nothing was saved. Open the customer again.';
 

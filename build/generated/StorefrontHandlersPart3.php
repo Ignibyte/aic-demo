@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Storefront\Controller\CarListPage;
-use App\Storefront\Controller\ChatEndPost;
-use App\Storefront\Controller\ChatMessagePost;
-use App\Storefront\Controller\ChatPage;
+use AIC\Session\Application\RequestSession;
+use App\Storefront\Controller\CarTestDrivePost;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -33,21 +33,18 @@ final readonly class StorefrontHandlersPart3
      */
     public function byId(): array
     {
-        $storefrontHandlerServices = new StorefrontHandlerServices($this->handlerContext);
         $storefrontHandlerServicesPart2 = new StorefrontHandlerServicesPart2($this->handlerContext);
-        $storefrontHandlerServicesPart3 = new StorefrontHandlerServicesPart3($this->handlerContext);
 
         return [
-            CarListPage::class => $this->handlerContext->page(
-                new CarListPage(
-                    $storefrontHandlerServices->storePages(),
-                    $storefrontHandlerServicesPart3->carListing(),
-                    $storefrontHandlerServicesPart2->chatDesk(),
+            CarTestDrivePost::class => $this->handlerContext->page(
+                new CarTestDrivePost(
+                    new RequestInputs(),
+                    new FormTokens(),
+                    new RequestSession(),
+                    $this->handlerContext->documents(),
+                    $storefrontHandlerServicesPart2->carPages(),
                 ),
             ),
-            ChatEndPost::class => $this->handlerContext->page(new ChatEndPost($storefrontHandlerServicesPart3->chatAnswers())),
-            ChatMessagePost::class => $this->handlerContext->page(new ChatMessagePost($storefrontHandlerServicesPart3->chatAnswers())),
-            ChatPage::class => $this->handlerContext->page(new ChatPage($storefrontHandlerServicesPart3->chatAnswers())),
         ];
     }
 }

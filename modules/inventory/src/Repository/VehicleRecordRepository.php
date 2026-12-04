@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Inventory\Repository;
 
 use AIC\Clock\Application\ClockDates;
-use AIC\Clock\Application\SystemClock;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityStore;
@@ -13,7 +12,6 @@ use AIC\Entity\Domain\Comparison;
 use App\Inventory\Entity\Vehicle;
 use App\Inventory\Entity\VehicleTable;
 use App\Inventory\Enum\VehicleStatus;
-use App\Inventory\Service\VehicleRows;
 use InvalidArgumentException;
 use Throwable;
 use UnexpectedValueException;
@@ -26,21 +24,18 @@ use UnexpectedValueException;
 final readonly class VehicleRecordRepository
 {
     /**
-     * The clock's today, which a price change is dated by.
-     */
-    private TodayRepository $todayRepository;
-
-    /**
-     * @param EntityStore  $entityStore  The entity store.
-     * @param VehicleTable $vehicleTable The `vehicles` entity type.
-     * @param VehicleRows  $vehicleRows  Reads a row into a vehicle, and a vehicle into its values.
+     * @param EntityStore          $entityStore          The entity store.
+     * @param ClockDates           $clockDates           The clock's today, which a price change is dated by and the
+     *                                                   vehicle form counts from.
+     * @param VehicleRowRepository $vehicleRowRepository Reads a row into a vehicle, and a vehicle into its values.
+     * @param VehicleTable         $vehicleTable         The `vehicles` entity type.
      */
     public function __construct(
         private EntityStore $entityStore,
+        private ClockDates $clockDates,
+        private VehicleRowRepository $vehicleRowRepository,
         private VehicleTable $vehicleTable = new VehicleTable(),
-        private VehicleRows $vehicleRows = new VehicleRows(),
     ) {
-        $this->todayRepository = new TodayRepository(new ClockDates(new SystemClock()));
     }
 
     /**
@@ -57,7 +52,7 @@ final readonly class VehicleRecordRepository
         $row = $this->entityStore->query($this->vehicleTable->type())->where('vin', $vin)->limit(1)->first();
 
         return $row instanceof Row
-            ? $this->vehicleRows->vehicle($row)
+            ? $this->vehicleRowRepository->vehicle($row)
             : null;
     }
 
@@ -106,7 +101,9 @@ final readonly class VehicleRecordRepository
      */
     public function create(Vehicle $vehicle): bool
     {
-        return $this->entityStore->insertIfAbsent($this->vehicleTable->type(), $this->vehicleRows->values($vehicle), 'vin') !== null;
+        $values = $this->vehicleRowRepository->values($vehicle);
+
+        return $this->entityStore->insertIfAbsent($this->vehicleTable->type(), $values, 'vin') !== null;
     }
 
     /**
@@ -172,7 +169,7 @@ final readonly class VehicleRecordRepository
         $this->entityStore->query($this->vehicleTable->type())
             ->where('id', $vehicleId)
             ->changes()
-            ->update($this->vehicleRows->values($vehicle));
+            ->update($this->vehicleRowRepository->values($vehicle));
         $from = $row->int('list_price');
 
         if ($from === $vehicle->price->list) {
@@ -180,7 +177,7 @@ final readonly class VehicleRecordRepository
         }
 
         $this->entityStore->insert($this->vehicleTable->prices(), [
-            'changed_on' => $this->todayRepository->today(),
+            'changed_on' => $this->clockDates->today(),
             'from_price' => $from,
             'to_price' => $vehicle->price->list,
             'vehicle_id' => $vehicleId,
@@ -209,6 +206,6 @@ final readonly class VehicleRecordRepository
      */
     public function today(): string
     {
-        return $this->todayRepository->today();
+        return $this->clockDates->today();
     }
 }

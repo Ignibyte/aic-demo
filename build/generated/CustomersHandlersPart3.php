@@ -5,18 +5,10 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
-use AIC\Entity\Application\EntityStore;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Customers\Controller\CustomerListPage;
-use App\Customers\Controller\CustomerRowEditPage;
-use App\Customers\Controller\CustomerRowPage;
-use App\Customers\Form\CustomerRowForm;
-use App\Customers\Repository\CustomerRepository;
-use App\Customers\Service\CustomerList;
-use App\Staff\Contracts\DealershipNames;
-use App\Staff\Form\StaffSeals;
-use App\Staff\Service\StaffDealership;
-use App\Staff\Service\StaffPages;
+use App\Customers\Controller\CustomerEditPage;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -41,22 +33,15 @@ final readonly class CustomersHandlersPart3
     public function byId(): array
     {
         $customersHandlerServices = new CustomersHandlerServices($this->handlerContext);
-        $entityStore = new EntityStore($this->handlerContext->database());
-        $staffDealership = new StaffDealership($entityStore, $this->handlerContext->tagged(DealershipNames::class));
-        $staffSeals = new StaffSeals($this->handlerContext->envelopeCodec());
-        $customerList = new CustomerList(new CustomerRepository($entityStore), $staffDealership, new CustomerRowForm($staffSeals));
 
         return [
-            CustomerListPage::class => $this->handlerContext->page(
-                new CustomerListPage(new StaffPages($this->handlerContext->documents()), $customerList),
-                'signed-in',
-            ),
-            CustomerRowEditPage::class => $this->handlerContext->page(
-                new CustomerRowEditPage($customersHandlerServices->customerRowEdits()),
-                'signed-in',
-            ),
-            CustomerRowPage::class => $this->handlerContext->page(
-                new CustomerRowPage($customersHandlerServices->customerRowEdits()),
+            CustomerEditPage::class => $this->handlerContext->page(
+                new CustomerEditPage(
+                    new RequestInputs(),
+                    new FormTokens(),
+                    $this->handlerContext->documents(),
+                    $customersHandlerServices->customerSaves(),
+                ),
                 'signed-in',
             ),
         ];

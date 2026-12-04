@@ -12,7 +12,6 @@ use AIC\Entity\Domain\Comparison;
 use App\Chat\Entity\ChatMessage;
 use App\Chat\Entity\ChatMessageTable;
 use App\Chat\Entity\ChatTable;
-use App\Chat\Entity\ChatWrite;
 use App\Chat\Enum\ChatSide;
 use InvalidArgumentException;
 use UnexpectedValueException;
@@ -40,29 +39,29 @@ final readonly class ChatMessageRepository
     /**
      * Adds a message as the chat's next seq: it locks the chat's row first, so two sends at once take two seqs in
      * turn; it raises `last_seq`, marks the message seen by its sender and clears the sender's typing. A chat that is
-     * gone or has ended takes nothing. Called only inside `ChatRepository::transaction()`.
+     * gone or has ended takes nothing. Called only inside `ChatRepository::written()`.
      *
-     * @param int       $chatId    The chat's id.
-     * @param ChatSide  $chatSide  Who writes it.
-     * @param int       $staffId   The member who writes it; 0 for the visitor.
-     * @param string    $body      Its text, checked.
-     * @param ChatWrite $chatWrite Holds the new message's seq; it stays 0 when nothing was added.
+     * @param int      $chatId   The chat's id.
+     * @param ChatSide $chatSide Who writes it.
+     * @param int      $staffId  The member who writes it; 0 for the visitor.
+     * @param string   $body     Its text, checked.
      *
      * @throws QueryException           When the tables cannot be read or written.
      * @throws EntityNotFoundException  When the chat went between the lock and the write.
      * @throws InvalidArgumentException When a type or a value is malformed.
+     *
+     * @return int The new message's seq; 0 when nothing was added.
      */
     public function appendLocked(
         int $chatId,
         ChatSide $chatSide,
         int $staffId,
         string $body,
-        ChatWrite $chatWrite,
-    ): void {
+    ): int {
         $row = $this->entityStore->query($this->chatTable->type())->where('id', $chatId)->forUpdate()->first();
 
         if (!$row instanceof Row || $row->string('status') !== 'open') {
-            return;
+            return 0;
         }
 
         $seq = $row->int('last_seq') + 1;
@@ -78,7 +77,8 @@ final readonly class ChatMessageRepository
             $chatSide->typingColumn() => null,
             'last_seq' => $seq,
         ]);
-        $chatWrite->hold($seq);
+
+        return $seq;
     }
 
     /**

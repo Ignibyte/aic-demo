@@ -41,6 +41,7 @@ use App\Reports\Migration\CreateReportViews;
 use App\Reports\Migration\DropReportViews;
 use App\Reports\Service\ExportServices;
 use App\Reports\Service\ReportServices;
+use App\Reports\Service\ScheduledReports;
 
 return (new ModuleManifest('reports'))
     ->requires('staff')
@@ -55,6 +56,7 @@ return (new ModuleManifest('reports'))
     ->route(RouteMethod::Get, '/api/reports/sales', SalesReportApi::class)
     ->factory(ReportServices::class)
     ->factory(ExportServices::class)
+    ->factory(ScheduledReports::class)
     ->job('aged-stock', NotifyAgedStock::class)
     ->job('daily-digest', SendDailyDigest::class)
     ->job('report-export', WriteReportExport::class)

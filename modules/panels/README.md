@@ -4,7 +4,7 @@ The vehicle page's heavy parts, which load after the page (#31): its price histo
 
 ## How a panel reaches the page
 
-Each panel is a plugin of inventory's exported type `VehiclePanel`: `PriceHistoryPanel`, `SimilarVehiclesPanel` and `VehicleActivityPanel`, registered in the manifest and built by the generated provider with no arguments. `VehicleCards`, inventory's vehicle page, asks each for its part after the sale, so inventory never names this module.
+Each panel is a plugin of inventory's exported type `VehiclePanel`: `PriceHistoryPanel`, `SimilarVehiclesPanel` and `VehicleActivityPanel`, registered in the manifest and built by the generated provider with no arguments, as a plugin is built (each defaults the row readers it needs, inventory's `VehicleRowRepository` and leads' `LeadRowRepository`), and each builds the repositories it reads over the entity store it is handed, holds' `HoldTraceRepository` among them. `VehicleCards`, inventory's vehicle page, asks each for its part after the sale, so inventory never names this module.
 
 `PanelParts` builds every part the same way, under the panel's key and anchor, around the theme's `LazyPanel`:
 
@@ -25,7 +25,7 @@ What a panel shows comes from its sources (`sources()`), each an AIC `ComponentS
 | `GET /app/inventory/{vin}/similar` | `SimilarVehiclesPage` | Similar vehicles, anchored `vehicle-similar` |
 | `GET /app/inventory/{vin}/activity` | `VehicleActivityPage` | Leads and holds, anchored `vehicle-activity` |
 
-`PanelPages` is their one flow, in `DashboardPoll`'s order. The route's VIN is checked against the VIN alphabet before any query, and a VIN that is malformed or on no vehicle answers the vehicle pages' 404. The panel's props are opened by its anchor, and props altered on the way answer 400. Then the panel's version is read; a refresh of the panel alone whose props carry that version answers 204 (`PageUnchanged`) with nothing built. Otherwise the answer is the vehicle pages' frame (`StaffPanels` with the id `vehicle`) holding the panel alone, at the path the vehicle page gives it: AIC answers a Tessera request with that panel's fragment and a plain one with the page whole.
+`PanelPages` is their one flow, in `DashboardPoll`'s order. The route's VIN is checked against the VIN alphabet before any query, and a VIN that is malformed or on no vehicle answers the vehicle pages' 404. The panel's props are opened by its anchor, and props altered on the way answer 400. Then the panel's version is read; a refresh of the panel alone whose props carry that version answers nothing, which the route's controller answers 204 (`PageUnchanged`), with nothing built. The controller reads the request's values (`RequestInputs`) and Tessera's headers (`TesseraRequests`) and hands them to `PanelPages`, which answers a `PageOutcome` the controller puts in the theme's document. Otherwise the answer is the vehicle pages' frame (`StaffPanels` with the id `vehicle`) holding the panel alone, at the path the vehicle page gives it: AIC answers a Tessera request with that panel's fragment and a plain one with the page whole.
 
 ## Versions
 
@@ -33,7 +33,7 @@ What a panel shows comes from its sources (`sources()`), each an AIC `ComponentS
 |---|---|
 | Price history | the vehicle's price changes' count and newest id (`VehiclePriceRepository::version()`) |
 | Similar vehicles | the count and newest `updated_at` of the vehicles like it, and its own list price (`VehicleRepository::similarVersion()`) |
-| Leads and holds | its leads' count and newest id with their moves' count and newest id (`VehicleLeadRepository::version()`), then its holds' count, newest `updated_at` and how many active ones passed their time (`HoldRepository::version()`) |
+| Leads and holds | its leads' count and newest id with their moves' count and newest id (`VehicleLeadRepository::version()`), then its holds' count, newest `updated_at` and how many active ones passed their time (`HoldTraceRepository::version()`) |
 
 A version sits in the props alone, which gate:23 masks, so its ids and timestamps never reach a compared body.
 

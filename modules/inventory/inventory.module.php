@@ -28,7 +28,9 @@ declare(strict_types=1);
  * form or its row, and a photo added or deleted, queue the car's brochure (#44) through the brochures module, which
  * it requires; storefront's `car-brochure` job writes it. The XML feed for listing sites (#37) reads the cars for sale
  * as `FeedListing`s, each a `ListedVehicle` and its VIN with no cost, the one export a VIN leaves through for the
- * public side. The build reads it; nothing reads it at run time.
+ * public side. It exports the repository that reads a vehicle at a time by its VIN and the row reader the vehicle
+ * repositories take (#388), which the modules that find a vehicle or read the vehicles build them with. The build
+ * reads it; nothing reads it at run time.
  *
  * Its routes under /app need `signed-in` (#48): AIC 0.1.2 builds no route
  * under a protected prefix that does not say what it needs (AIC #304).
@@ -73,7 +75,9 @@ use App\Inventory\Migration\DropInventoryViews;
 use App\Inventory\Repository\ListedVehicleRepository;
 use App\Inventory\Repository\TodayRepository;
 use App\Inventory\Repository\VehiclePriceRepository;
+use App\Inventory\Repository\VehicleRecordRepository;
 use App\Inventory\Repository\VehicleRepository;
+use App\Inventory\Repository\VehicleRowRepository;
 use App\Inventory\Repository\VehicleStatusRepository;
 use App\Inventory\Service\SeedVehicles;
 use App\Inventory\Service\VehicleRecords;
@@ -116,6 +120,8 @@ return (new ModuleManifest('inventory'))
     ->export(VehicleLot::class)
     ->export(Vins::class)
     ->export(VehicleRepository::class)
+    ->export(VehicleRowRepository::class)
+    ->export(VehicleRecordRepository::class)
     ->export(VehicleStatusRepository::class)
     ->export(SeedVehicles::class)
     ->export(VehicleTable::class)

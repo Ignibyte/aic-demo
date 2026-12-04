@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Reports\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Reports\Service\ReportAccess;
 use App\Reports\Service\ReportPanels;
 use App\Staff\Entity\StaffMember;
@@ -22,10 +26,18 @@ use RuntimeException;
 final readonly class ReportsPage implements Page
 {
     /**
-     * @param ReportAccess $reportAccess Managers only.
-     * @param ReportPanels $reportPanels The reports' document.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param FormTokens     $formTokens     Issues the export forms' guard fields.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page.
+     * @param ReportAccess   $reportAccess   Managers only.
+     * @param ReportPanels   $reportPanels   The reports' panels.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
         private ReportAccess $reportAccess,
         private ReportPanels $reportPanels,
     ) {
@@ -42,8 +54,11 @@ final readonly class ReportsPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->reportAccess->manager($serverRequest) instanceof StaffMember
-            ? $this->reportPanels->page($serverRequest)
+        $session = $this->requestSession->read($serverRequest);
+        $pageOutcome = $this->reportAccess->manager($session) instanceof StaffMember
+            ? $this->reportPanels->page($this->requestInputs->read($serverRequest), $session, $this->formTokens->guard($serverRequest))
             : $this->reportAccess->refused();
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

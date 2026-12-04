@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace App\Jobs\Service;
 
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Component\Domain\SourcedComponent;
 use AIC\Database\Contracts\QueryException;
 use AIC\Form\Application\EnvelopeCodec;
-use AIC\Form\Application\FormTokens;
 use AIC\Queue\Application\QueueRecords;
 use JsonException;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function hash;
 use function implode;
@@ -37,12 +36,10 @@ final readonly class JobsLive
     /**
      * @param QueueRecords  $queueRecords  AIC's queue as typed records.
      * @param EnvelopeCodec $envelopeCodec Seals the part's props.
-     * @param FormTokens    $formTokens    Issues the visitor's guard fields.
      */
     public function __construct(
         private QueueRecords $queueRecords,
         private EnvelopeCodec $envelopeCodec,
-        private FormTokens $formTokens = new FormTokens(),
     ) {
     }
 
@@ -68,20 +65,19 @@ final readonly class JobsLive
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The jobs page's request, with its session.
-     * @param string                 $version       What the part shows now.
+     * @param GuardFields $guardFields The visitor's CSRF token and honeypot, for the failed jobs' forms.
+     * @param string      $version     What the part shows now.
      *
      * @throws JsonException  When the props cannot be sealed.
-     * @throws LogicException When the request carries no session, or the key, the anchor or the token breaks the
-     *                        grammar.
+     * @throws LogicException When the key, the anchor or the token breaks the grammar.
      *
      * @return KeyedComponent The part under its key and anchor, its version sealed in its props, built from the queue
      *                        when it is rendered.
      */
-    public function part(ServerRequestInterface $serverRequest, string $version): KeyedComponent
+    public function part(GuardFields $guardFields, string $version): KeyedComponent
     {
         $props = $this->envelopeCodec->seal(['version' => $version]);
-        $jobsSource = new JobsSource($this->queueRecords, $this->formTokens->guard($serverRequest));
+        $jobsSource = new JobsSource($this->queueRecords, $guardFields);
 
         return new KeyedComponent(self::KEY, new SourcedComponent($jobsSource), $props, self::ANCHOR);
     }

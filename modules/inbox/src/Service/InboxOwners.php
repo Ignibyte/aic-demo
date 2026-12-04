@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Inbox\Service;
 
 use AIC\Auth\Application\Authenticator;
-use AIC\Session\Application\RequestSession;
-use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
+use AIC\Session\Contracts\Session;
 
 /**
  * Whose inbox a request reads (#19): the signed-in member, as the user id `aic_notifications` keeps for them, their
@@ -21,22 +19,12 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class InboxOwners
 {
     /**
-     * @param RequestSession $requestSession Reads the session off the request.
-     */
-    public function __construct(
-        private RequestSession $requestSession = new RequestSession(),
-    ) {
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest A request, with its session.
-     *
-     * @throws LogicException When the request carries no session.
+     * @param Session $session A request's session.
      *
      * @return string The signed-in member's user id; empty for a visitor.
      */
-    public function userId(ServerRequestInterface $serverRequest): string
+    public function userId(Session $session): string
     {
-        return $this->requestSession->read($serverRequest)->get(Authenticator::USER) ?? '';
+        return $session->get(Authenticator::USER) ?? '';
     }
 }

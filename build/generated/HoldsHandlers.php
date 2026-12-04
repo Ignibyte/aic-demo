@@ -4,19 +4,13 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Clock\Application\ClockDates;
-use AIC\Clock\Application\SystemClock;
 use AIC\Container\Exception\ContainerException;
-use AIC\Entity\Application\EntityStore;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
+use AIC\Session\Application\RequestSession;
 use App\Holds\Controller\HoldCreatePost;
-use App\Holds\Controller\HoldListPage;
 use App\Holds\Controller\HoldNewPage;
-use App\Holds\Repository\HoldRepository;
-use App\Holds\Service\HoldList;
-use App\Holds\Service\HoldServices;
-use App\Inventory\Repository\VehicleStatusRepository;
-use App\Staff\Service\StaffPages;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -40,18 +34,25 @@ final readonly class HoldsHandlers
      */
     public function byId(): array
     {
-        $entityStore = new EntityStore($this->handlerContext->database());
-        $holdServices = new HoldServices($entityStore, $this->handlerContext->documents());
-        $holdSaves = $holdServices->holdSaves();
-        $holdRepository = new HoldRepository($entityStore, new VehicleStatusRepository($entityStore), new ClockDates(new SystemClock()));
+        $holdsHandlerServices = new HoldsHandlerServices($this->handlerContext);
+        $requestInputs = new RequestInputs();
+        $formTokens = new FormTokens();
 
         return [
-            HoldCreatePost::class => $this->handlerContext->page(new HoldCreatePost($holdSaves), 'signed-in'),
-            HoldListPage::class => $this->handlerContext->page(
-                new HoldListPage(new StaffPages($this->handlerContext->documents()), new HoldList($holdRepository)),
+            HoldCreatePost::class => $this->handlerContext->page(
+                new HoldCreatePost(
+                    $requestInputs,
+                    $formTokens,
+                    new RequestSession(),
+                    $this->handlerContext->documents(),
+                    $holdsHandlerServices->holdSaves(),
+                ),
                 'signed-in',
             ),
-            HoldNewPage::class => $this->handlerContext->page(new HoldNewPage($holdSaves), 'signed-in'),
+            HoldNewPage::class => $this->handlerContext->page(
+                new HoldNewPage($requestInputs, $formTokens, $this->handlerContext->documents(), $holdsHandlerServices->holdSaves()),
+                'signed-in',
+            ),
         ];
     }
 }

@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Storefront\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Chat\Service\ChatDesk;
+use App\Generated\ThemeLayoutName;
 use App\Storefront\Service\CarListing;
 use App\Storefront\Service\StorePages;
 use LogicException;
@@ -21,11 +26,19 @@ use UnexpectedValueException;
 final readonly class CarListPage implements Page
 {
     /**
-     * @param StorePages $storePages The public pages' document.
-     * @param CarListing $carListing The list's parts.
-     * @param ChatDesk   $chatDesk   The chat's dock (#32).
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param FormTokens     $formTokens     Issues the forms' guard fields.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page, in its `store` layout.
+     * @param StorePages     $storePages     The public pages' frame.
+     * @param CarListing     $carListing     The list.
+     * @param ChatDesk       $chatDesk       The chat's dock, which every store page carries (#32).
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private RequestSession $requestSession,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
         private StorePages $storePages,
         private CarListing $carListing,
         private ChatDesk $chatDesk,
@@ -44,8 +57,13 @@ final readonly class CarListPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $dock = $this->chatDesk->pageDock($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $session = $this->requestSession->read($serverRequest);
+        $dock = $this->chatDesk->chatting($session)
+            ? $this->chatDesk->pageDock($inputValues, $session, $this->formTokens->guard($serverRequest))
+            : null;
+        $pageOutcome = $this->storePages->page('Cars for sale', $this->carListing->parts($inputValues), 200, $dock);
 
-        return $this->storePages->page('Cars for sale', $this->carListing->parts($serverRequest), 200, $dock);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title, ThemeLayoutName::Store);
     }
 }

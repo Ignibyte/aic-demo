@@ -10,8 +10,9 @@ declare(strict_types=1);
  * /app/leads, which staff's protected prefix keeps to signed-in staff. It
  * exports LeadDesk, which storefront's car pages hand their lead forms to, with
  * the kind and the reply its methods take and give, and VehicleLeadRepository
- * with VehicleLead, a vehicle's leads for its page's panel (#31), and LeadTable,
- * the entity type reports counts the leads through (#50). It requires staff for who
+ * with VehicleLead, a vehicle's leads for its page's panel (#31), and the row
+ * reader LeadRowRepository it takes, and LeadTable, the entity type reports
+ * counts the leads through (#50). It requires staff for who
  * is signed in and the users, inventory for the vehicles and the database's
  * today, customers to link a lead by email, and settings for the dealership's
  * opening hours and name (#22). The board (#30) sits on the list's route, with
@@ -42,6 +43,7 @@ use App\Leads\Job\SendLeadWon;
 use App\Leads\Migration\AddLeadStage;
 use App\Leads\Migration\CreateLeadMovesTable;
 use App\Leads\Migration\CreateLeadsTable;
+use App\Leads\Repository\LeadRowRepository;
 use App\Leads\Repository\VehicleLeadRepository;
 use App\Leads\Service\LeadDesk;
 use App\Leads\Service\LeadServices;
@@ -69,4 +71,5 @@ return (new ModuleManifest('leads'))
     ->export(LeadReply::class)
     ->export(LeadTable::class)
     ->export(VehicleLeadRepository::class)
+    ->export(LeadRowRepository::class)
     ->export(VehicleLead::class);

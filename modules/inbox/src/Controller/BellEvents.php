@@ -8,6 +8,8 @@ use AIC\Controller\Contracts\Stream;
 use AIC\Controller\Contracts\StreamResponse;
 use AIC\Controller\Domain\EventStream;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Inbox\Service\BellStreams;
 use LogicException;
 use Override;
@@ -22,9 +24,13 @@ use UnexpectedValueException;
 final readonly class BellEvents implements Stream
 {
     /**
-     * @param BellStreams $bellStreams Builds the connection's source.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param BellStreams    $bellStreams    Builds the connection's source.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private RequestSession $requestSession,
         private BellStreams $bellStreams,
     ) {
     }
@@ -41,6 +47,12 @@ final readonly class BellEvents implements Stream
     #[Override]
     public function stream(ServerRequestInterface $serverRequest): StreamResponse
     {
-        return new EventStream($this->bellStreams->connection($serverRequest));
+        $eventSource = $this->bellStreams->connection(
+            $this->requestSession->read($serverRequest),
+            $serverRequest->getHeaderLine('Last-Event-ID'),
+            $this->requestInputs->read($serverRequest)->query('after'),
+        );
+
+        return new EventStream($eventSource);
     }
 }

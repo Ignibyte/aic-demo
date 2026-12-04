@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Sales\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use App\Sales\Form\SaleVoids;
 use LogicException;
 use Override;
@@ -18,9 +21,15 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class SaleVoidPage implements Page
 {
     /**
-     * @param SaleVoids $saleVoids The void's flows.
+     * @param RequestInputs $requestInputs Reads the request's values.
+     * @param FormTokens    $formTokens    Issues the form's guard fields.
+     * @param PageDocuments $pageDocuments The theme's document around the page.
+     * @param SaleVoids     $saleVoids     The void's flows.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
         private SaleVoids $saleVoids,
     ) {
     }
@@ -36,6 +45,9 @@ final readonly class SaleVoidPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->saleVoids->confirm($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $pageOutcome = $this->saleVoids->confirm($inputValues, $this->formTokens->guard($serverRequest));
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }
