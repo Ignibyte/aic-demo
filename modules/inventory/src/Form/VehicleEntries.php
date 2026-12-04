@@ -4,23 +4,20 @@ declare(strict_types=1);
 
 namespace App\Inventory\Form;
 
-use AIC\Form\Application\FormTokens;
-use AIC\Form\Application\PostedFields;
+use AIC\Component\Domain\GuardFields;
 use AIC\Form\Domain\SameOriginPath;
 use AIC\Http\Domain\InputParser;
+use AIC\Http\Domain\InputValues;
 use AIC\Http\Domain\MalformedInputException;
-use AIC\Tessera\Domain\TesseraRequest;
 use App\Inventory\Entity\BulkEdit;
 use App\Inventory\Entity\Vehicle;
 use App\Inventory\Enum\BulkAction;
 use App\Inventory\Enum\VehicleLocation;
 use App\Inventory\Enum\VehicleStatus;
 use App\Inventory\Service\VehicleStatuses;
-use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
-use function array_keys;
 use function array_slice;
+use function array_values;
 use function in_array;
 use function is_array;
 use function is_string;
@@ -38,41 +35,37 @@ use function substr;
 final readonly class VehicleEntries
 {
     /**
-     * @param PostedFields    $postedFields    Reads the posted fields.
      * @param VehicleStatuses $vehicleStatuses The statuses and the lot's locations a bulk edit may name (#29).
      * @param SameOriginPath  $sameOriginPath  Keeps a bulk edit's way back on this site, else the list.
-     * @param FormTokens      $formTokens      The visitor's form token, which a bulk edit's answer posts again.
      * @param InputParser     $inputParser     Reads the query of the list a bulk edit came from.
      */
     public function __construct(
-        private PostedFields $postedFields = new PostedFields(),
         private VehicleStatuses $vehicleStatuses = new VehicleStatuses(),
         private SameOriginPath $sameOriginPath = new SameOriginPath(Vehicle::PAGES),
-        private FormTokens $formTokens = new FormTokens(),
         private InputParser $inputParser = new InputParser(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted vehicle form.
+     * @param InputValues $inputValues A posted vehicle form, as values.
      *
      * @return VehicleEntry What it sent.
      */
-    public function posted(ServerRequestInterface $serverRequest): VehicleEntry
+    public function posted(InputValues $inputValues): VehicleEntry
     {
-        return $this->sent([], $serverRequest, VehicleEntry::FIELDS);
+        return $this->sent([], $inputValues, VehicleEntry::FIELDS);
     }
 
     /**
-     * @param Vehicle                $vehicle       The stored vehicle.
-     * @param ServerRequestInterface $serverRequest A list row's save (#28).
-     * @param list<string>           $names         The fields the row sends.
+     * @param Vehicle      $vehicle     The stored vehicle.
+     * @param InputValues  $inputValues A list row's save (#28), as values.
+     * @param list<string> $names       The fields the row sends.
      *
      * @return VehicleEntry The stored vehicle's values, with those fields as the row sent them.
      */
-    public function row(Vehicle $vehicle, ServerRequestInterface $serverRequest, array $names): VehicleEntry
+    public function row(Vehicle $vehicle, InputValues $inputValues, array $names): VehicleEntry
     {
-        return $this->sent($this->filled($vehicle)->values, $serverRequest, $names);
+        return $this->sent($this->filled($vehicle)->values, $inputValues, $names);
     }
 
     /**
@@ -101,34 +94,67 @@ final readonly class VehicleEntries
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A bulk edit of the inventory list, posted (#29).
-     *
-     * @throws LogicException When the request carries no session.
+     * @param InputValues  $inputValues A bulk edit of the inventory list, posted (#29), as values.
+     * @param GuardFields  $guardFields The visitor's guard fields, which its answer's action bar posts again.
+     * @param list<string> $ticked      The posted `vins[]`'s text values, in the order they came, which `InputValues`
+     *                                  does not keep: it holds single text values alone.
+     * @param list<string> $shown       The posted `page[]`'s text values, the VINs of the rows the page showed, in
+     *                                  order.
+     * @param bool         $enhanced    Whether Tessera sent it.
      *
      * @return BulkEdit What it asks: the choice read as an action and its status or location (none for a choice the
      *                  action bar does not offer), the ticked VINs once each, the page's VINs, the confirmation, the
      *                  list it came from (kept only when it is the list's path) and its query, whether Tessera sent it,
      *                  and the visitor's guard fields.
      */
-    public function bulk(ServerRequestInterface $serverRequest): BulkEdit
-    {
-        $choice = $this->postedFields->value($serverRequest, 'bulk');
+    public function bulk(
+        InputValues $inputValues,
+        GuardFields $guardFields,
+        array $ticked,
+        array $shown,
+        bool $enhanced,
+    ): BulkEdit {
+        $choice = $inputValues->posted('bulk');
         $vehicleStatus = $this->status($this->named($choice, BulkAction::Status));
         $vehicleLocation = $this->vehicleStatuses->location($this->named($choice, BulkAction::Location));
-        $back = $this->back($this->sameOriginPath->resolve($this->postedFields->value($serverRequest, 'return')));
+        $back = $this->back($this->sameOriginPath->resolve($inputValues->posted('return')));
 
         return new BulkEdit(
             $this->action($choice, $vehicleStatus, $vehicleLocation),
             $vehicleStatus,
             $vehicleLocation,
-            $this->vins($serverRequest, 'vins'),
-            array_slice($this->vins($serverRequest, 'page'), 0, BulkEdit::MOST),
-            $this->postedFields->value($serverRequest, 'confirmed') === 'yes',
+            $this->vins($ticked),
+            array_slice($this->vins($shown), 0, BulkEdit::MOST),
+            $inputValues->posted('confirmed') === 'yes',
             $back,
             $this->query($back),
-            $serverRequest->getHeaderLine(TesseraRequest::REQUEST) !== '',
-            $this->formTokens->guard($serverRequest),
+            $enhanced,
+            $guardFields,
         );
+    }
+
+    /**
+     * @param string $body A bulk edit's form body as posted, `&`-separated (Tessera and the browser send it
+     *                     urlencoded).
+     * @param string $name A list field's name, such as `vins` for `vins[]`.
+     *
+     * @return list<string> The list's values, in the order they came; none when the field is absent or a single value.
+     *                      `InputValues` holds single text values alone, so a bulk edit's posted lists are read here,
+     *                      with the parser AIC read the body with.
+     */
+    public function texts(string $body, string $name): array
+    {
+        try {
+            $fields = $this->inputParser->fields($body);
+        } catch (MalformedInputException) {
+            return [];
+        }
+
+        $list = $fields[$name] ?? [];
+
+        return is_array($list)
+            ? array_values($list)
+            : [];
     }
 
     /**
@@ -226,16 +252,15 @@ final readonly class VehicleEntries
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted bulk edit.
-     * @param string                 $name          A list field's name, without its `[]`.
+     * @param list<string> $values A posted list's values, in the order they came.
      *
-     * @return list<string> Its values that are VINs in form (17 capitals and digits), each once, in the order they came.
+     * @return list<string> Those that are VINs in form (17 capitals and digits), each once, in the order they came.
      */
-    private function vins(ServerRequestInterface $serverRequest, string $name): array
+    private function vins(array $values): array
     {
         $vins = [];
 
-        foreach ($this->listed($serverRequest, $name) as $value) {
+        foreach ($values as $value) {
             if (preg_match('/^[0-9A-Z]{17}$/', $value) !== 1 || in_array($value, $vins, true)) {
                 continue;
             }
@@ -244,35 +269,6 @@ final readonly class VehicleEntries
         }
 
         return $vins;
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest A posted form.
-     * @param string                 $name          A list field's name, without its `[]`.
-     *
-     * @return list<string> Its values in the order they came, each one that is not a string read as empty; none when it
-     *                      is absent or not a list.
-     */
-    private function listed(ServerRequestInterface $serverRequest, string $name): array
-    {
-        $body = $serverRequest->getParsedBody();
-        $posted = is_array($body)
-            ? $body[$name] ?? []
-            : [];
-        $values = [];
-
-        if (!is_array($posted)) {
-            return $values;
-        }
-
-        // By key, as AIC's own `ServerRequest::withQueryParams()` reads a list, so Psalm narrows each value it keeps.
-        foreach (array_keys($posted) as $key) {
-            $values[] = is_string($posted[$key])
-                ? $posted[$key]
-                : '';
-        }
-
-        return $values;
     }
 
     /**
@@ -292,16 +288,16 @@ final readonly class VehicleEntries
     }
 
     /**
-     * @param array<string, string>  $values        The values to start from.
-     * @param ServerRequestInterface $serverRequest A post.
-     * @param list<string>           $names         The fields it sends.
+     * @param array<string, string> $values      The values to start from.
+     * @param InputValues           $inputValues A post, as values.
+     * @param list<string>          $names       The fields it sends.
      *
      * @return VehicleEntry The values, each of those fields as posted.
      */
-    private function sent(array $values, ServerRequestInterface $serverRequest, array $names): VehicleEntry
+    private function sent(array $values, InputValues $inputValues, array $names): VehicleEntry
     {
         foreach ($names as $name) {
-            $values[$name] = $this->postedFields->value($serverRequest, $name);
+            $values[$name] = $inputValues->posted($name);
         }
 
         return new VehicleEntry($values);

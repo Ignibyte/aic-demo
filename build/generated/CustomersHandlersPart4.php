@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Customers\Controller\CustomerRowPut;
+use AIC\Session\Application\RequestSession;
+use App\Customers\Controller\CustomerUpdatePost;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -33,8 +36,15 @@ final readonly class CustomersHandlersPart4
         $customersHandlerServices = new CustomersHandlerServices($this->handlerContext);
 
         return [
-            CustomerRowPut::class => $this->handlerContext->page(
-                new CustomerRowPut($customersHandlerServices->customerRowEdits()),
+            CustomerUpdatePost::class => $this->handlerContext->page(
+                new CustomerUpdatePost(
+                    new RequestInputs(),
+                    new FormTokens(),
+                    new RequestSession(),
+                    $this->handlerContext->documents(),
+                    $customersHandlerServices->customerRecords(),
+                    $customersHandlerServices->customerSaves(),
+                ),
                 'signed-in',
             ),
         ];

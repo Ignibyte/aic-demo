@@ -8,6 +8,8 @@ use AIC\Controller\Contracts\Stream;
 use AIC\Controller\Contracts\StreamResponse;
 use AIC\Controller\Domain\EventStream;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Chat\Service\ChatStreams;
 use LogicException;
 use Override;
@@ -22,9 +24,13 @@ use UnexpectedValueException;
 final readonly class StaffChatEvents implements Stream
 {
     /**
-     * @param ChatStreams $chatStreams Builds the connection's source.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param ChatStreams    $chatStreams    Builds the connection's source.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private RequestSession $requestSession,
         private ChatStreams $chatStreams,
     ) {
     }
@@ -41,6 +47,12 @@ final readonly class StaffChatEvents implements Stream
     #[Override]
     public function stream(ServerRequestInterface $serverRequest): StreamResponse
     {
-        return new EventStream($this->chatStreams->staff($serverRequest));
+        $eventSource = $this->chatStreams->staff(
+            $this->requestInputs->read($serverRequest),
+            $this->requestSession->read($serverRequest),
+            $serverRequest->getHeaderLine('Last-Event-ID'),
+        );
+
+        return new EventStream($eventSource);
     }
 }

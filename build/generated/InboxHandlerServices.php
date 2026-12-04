@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Container\Exception\ContainerException;
 use AIC\Module\Application\HandlerContext;
 use AIC\Notification\Application\Inbox;
 use App\Inbox\Service\BellParts;
@@ -36,18 +35,14 @@ final readonly class InboxHandlerServices
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
-     *
      * @return StaffPanels A new one, for the part that asked.
      */
     public function staffPanels(): StaffPanels
     {
-        return (new InboxServices($this->handlerContext->documents()))->staffPanels();
+        return (new InboxServices())->staffPanels();
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
-     *
      * @return InboxMoves A new one, for the part that asked.
      */
     public function inboxMoves(): InboxMoves

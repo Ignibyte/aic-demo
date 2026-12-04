@@ -5,29 +5,16 @@ declare(strict_types=1);
 namespace App\Leads\Entity;
 
 /**
- * What recording a lead wrote (#18): `EntityStore::transaction()` runs a closure that returns nothing, so the new
- * lead's id comes back through this, as sales' `SaleWrite` does it.
+ * What recording a lead wrote (#18), as the value its transaction answers: `LeadRepository` runs the write in
+ * `Transactions::value()` (AIC #388), which commits and returns it.
  */
-final class LeadWrite
+final readonly class LeadWrite
 {
-    /**
-     * The new lead's id; 0 until it is written.
-     */
-    private int $id = 0;
-
     /**
      * @param int $id The new lead's id.
      */
-    public function hold(int $id): void
-    {
-        $this->id = $id;
-    }
-
-    /**
-     * @return int The new lead's id; 0 when nothing was written.
-     */
-    public function written(): int
-    {
-        return $this->id;
+    public function __construct(
+        public int $id,
+    ) {
     }
 }

@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Auth\Application\DatabasePasswordHasher;
-use AIC\Clock\Application\ClockDates;
-use AIC\Clock\Application\SystemClock;
-use AIC\Container\Exception\ContainerException;
 use AIC\Entity\Application\EntityStore;
+use AIC\Entity\Application\Transactions;
 use AIC\Module\Application\HandlerContext;
-use AIC\Queue\Application\PostgresQueue;
+use App\Settings\Repository\ProfileRepository;
+use App\Settings\Repository\ProfileSaveRepository;
 use App\Settings\Service\MemberMoves;
-use App\Settings\Service\MemberSaves;
 use App\Settings\Service\MemberServices;
 use App\Settings\Service\PasswordDesk;
+use App\Settings\Service\SettingsAccess;
+use App\Settings\Service\SettingsPanels;
 use App\Settings\Service\SettingsServices;
 use App\Staff\Repository\AccountRepository;
 use RuntimeException;
@@ -34,60 +33,60 @@ final readonly class SettingsHandlerServices
     }
 
     /**
-     * @return ClockDates A new one, for the part that asked.
-     */
-    public function clockDates(): ClockDates
-    {
-        return new ClockDates(new SystemClock());
-    }
-
-    /**
      * @return AccountRepository A new one, for the part that asked.
      */
     public function accountRepository(): AccountRepository
     {
-        return new AccountRepository(new EntityStore($this->handlerContext->database()), $this->clockDates());
+        return (new StaffExports())->accountRepository($this->handlerContext->database());
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
-     *
+     * @return ProfileRepository A new one, for the part that asked.
+     */
+    public function profileRepository(): ProfileRepository
+    {
+        return new ProfileRepository(new EntityStore($this->handlerContext->database()));
+    }
+
+    /**
+     * @return ProfileSaveRepository A new one, for the part that asked.
+     */
+    public function profileSaveRepository(): ProfileSaveRepository
+    {
+        return new ProfileSaveRepository(
+            new EntityStore($this->handlerContext->database()),
+            new Transactions($this->handlerContext->database()),
+            $this->profileRepository(),
+        );
+    }
+
+    /**
      * @return SettingsServices A new one, for the part that asked.
      */
     public function settingsServices(): SettingsServices
     {
         return new SettingsServices(
-            new EntityStore($this->handlerContext->database()),
             $this->handlerContext->envelopeCodec(),
-            $this->handlerContext->documents(),
             $this->accountRepository(),
+            $this->profileRepository(),
+            $this->profileSaveRepository(),
         );
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
-     *
+     * @return SettingsAccess A new one, for the part that asked.
+     */
+    public function settingsAccess(): SettingsAccess
+    {
+        return $this->settingsServices()->settingsAccess();
+    }
+
+    /**
      * @return MemberServices A new one, for the part that asked.
      */
     public function memberServices(): MemberServices
     {
-        return new MemberServices(
-            new DatabasePasswordHasher($this->handlerContext->database()),
-            $this->handlerContext->documents(),
-            $this->handlerContext->envelopeCodec(),
-            new EntityStore($this->handlerContext->database()),
-            new PostgresQueue($this->handlerContext->database()),
-        );
-    }
-
-    /**
-     * @throws RuntimeException When a called constructor or service fails.
-     *
-     * @return MemberSaves A new one, for the part that asked.
-     */
-    public function memberSaves(): MemberSaves
-    {
-        return $this->memberServices()->memberSaves();
+        return (new SettingsExportsPart2())->memberServices($this->handlerContext->database(), $this->handlerContext->envelopeCodec());
     }
 
     /**
@@ -101,12 +100,18 @@ final readonly class SettingsHandlerServices
     }
 
     /**
-     * @throws RuntimeException When a called constructor or service fails.
-     *
      * @return PasswordDesk A new one, for the part that asked.
      */
     public function passwordDesk(): PasswordDesk
     {
         return $this->memberServices()->passwordDesk();
+    }
+
+    /**
+     * @return SettingsPanels A new one, for the part that asked.
+     */
+    public function settingsPanels(): SettingsPanels
+    {
+        return $this->settingsServices()->settingsPanels();
     }
 }

@@ -5,17 +5,11 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
-use AIC\Entity\Application\EntityStore;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
+use AIC\Tessera\Application\TesseraRequests;
 use App\Panels\Controller\PriceHistoryPage;
-use App\Panels\Controller\SimilarVehiclesPage;
-use App\Panels\Controller\VehicleActivityPage;
-use App\Panels\Service\PanelPages;
 use App\Panels\Service\PriceHistoryPanel;
-use App\Panels\Service\SimilarVehiclesPanel;
-use App\Panels\Service\VehicleActivityPanel;
-use App\Staff\Form\StaffSeals;
-use App\Staff\Service\StaffPages;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -39,19 +33,17 @@ final readonly class PanelsHandlers
      */
     public function byId(): array
     {
-        $entityStore = new EntityStore($this->handlerContext->database());
-        $staffSeals = new StaffSeals($this->handlerContext->envelopeCodec());
-        $staffPages = new StaffPages($this->handlerContext->documents());
-        $panelPages = new PanelPages($entityStore, $staffSeals, $staffPages);
+        $panelsHandlerServices = new PanelsHandlerServices($this->handlerContext);
 
         return [
-            PriceHistoryPage::class => $this->handlerContext->page(new PriceHistoryPage($panelPages, new PriceHistoryPanel()), 'signed-in'),
-            SimilarVehiclesPage::class => $this->handlerContext->page(
-                new SimilarVehiclesPage($panelPages, new SimilarVehiclesPanel()),
-                'signed-in',
-            ),
-            VehicleActivityPage::class => $this->handlerContext->page(
-                new VehicleActivityPage($panelPages, new VehicleActivityPanel()),
+            PriceHistoryPage::class => $this->handlerContext->page(
+                new PriceHistoryPage(
+                    new RequestInputs(),
+                    new TesseraRequests(),
+                    $this->handlerContext->documents(),
+                    $panelsHandlerServices->panelPages(),
+                    new PriceHistoryPanel(),
+                ),
                 'signed-in',
             ),
         ];

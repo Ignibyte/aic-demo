@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Site\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
 use App\Site\Service\ResilienceWatches;
 use LogicException;
 use Override;
@@ -19,9 +21,13 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class ResilienceGatewayPage implements Page
 {
     /**
+     * @param FormTokens        $formTokens        Issues the forms' guard fields.
+     * @param PageDocuments     $pageDocuments     The theme's document around the page.
      * @param ResilienceWatches $resilienceWatches The watched cases.
      */
     public function __construct(
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
         private ResilienceWatches $resilienceWatches,
     ) {
     }
@@ -37,6 +43,8 @@ final readonly class ResilienceGatewayPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->resilienceWatches->gateway($serverRequest);
+        $pageOutcome = $this->resilienceWatches->gateway($this->formTokens->guard($serverRequest));
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

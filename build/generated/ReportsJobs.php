@@ -15,7 +15,7 @@ use App\Reports\Job\PruneReportExports;
 use App\Reports\Job\SendDailyDigest;
 use App\Reports\Job\WriteReportExport;
 use App\Reports\Service\ExportServices;
-use App\Settings\Service\DealershipProfiles;
+use App\Reports\Service\ScheduledReports;
 use LogicException;
 
 /**
@@ -42,11 +42,13 @@ final readonly class ReportsJobs
         $entityStore = new EntityStore($this->consoleContext->database());
         $postgresQueue = new PostgresQueue($this->consoleContext->database());
         $notifier = new Notifier($postgresQueue);
+        $settingsExports = new SettingsExports();
+        $dealershipProfiles = $settingsExports->dealershipProfiles($this->consoleContext->database());
+        $scheduledReports = new ScheduledReports($entityStore, $notifier, $dealershipProfiles);
+        $reportRepository = $scheduledReports->reportRepository();
+        $reportNotices = $scheduledReports->reportNotices();
         $privateFiles = new PrivateFiles($this->consoleContext->root());
-        $dealershipProfiles = new DealershipProfiles($entityStore);
-        $exportServices = new ExportServices($entityStore, $postgresQueue, $notifier, $privateFiles, $dealershipProfiles);
-        $reportRepository = $exportServices->reportRepository();
-        $reportNotices = $exportServices->reportNotices();
+        $exportServices = new ExportServices($entityStore, $notifier, $privateFiles);
         $exportWork = $exportServices->exportWork();
 
         return [

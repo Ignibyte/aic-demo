@@ -27,17 +27,17 @@ final readonly class FeedVehicle implements JsonSerializable
      * @param list<string> $photos         Its photos' paths, the main one first.
      */
     public function __construct(
-        private string $slug,
-        private string $path,
-        private int $year,
-        private string $make,
-        private string $model,
-        private string $trim,
-        private string $bodyStyle,
-        private int $mileage,
-        private string $exteriorColour,
-        private string $price,
-        private array $photos,
+        public string $slug,
+        public string $path,
+        public int $year,
+        public string $make,
+        public string $model,
+        public string $trim,
+        public string $bodyStyle,
+        public int $mileage,
+        public string $exteriorColour,
+        public string $price,
+        public array $photos,
     ) {
     }
 

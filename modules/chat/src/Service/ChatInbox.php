@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace App\Chat\Service;
 
-use AIC\Controller\Contracts\PageResponse;
-use AIC\Controller\Domain\PageDocument;
-use AIC\Controller\Domain\PageUnchanged;
+use AIC\Component\Domain\GuardFields;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
+use AIC\Tessera\Domain\TesseraRequest;
 use App\Chat\Entity\Chat;
-use App\Chat\Enum\ChatSide;
 use App\Chat\Form\ChatConversations;
 use App\Chat\Form\ChatLists;
-use App\Chat\Repository\ChatRepository;
 use App\Chat\Repository\ChatStaffRepository;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Form\StaffSeals;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use UnexpectedValueException;
 
 /**
@@ -32,8 +31,7 @@ final readonly class ChatInbox
     private const int SHOWN = 50;
 
     /**
-     * @param ChatAccess          $chatAccess          The member and the chat their route names.
-     * @param ChatRepository      $chatRepository      The seen mark.
+     * @param ChatAccess          $chatAccess          The member, the chat their route names, and its seen mark.
      * @param ChatStaffRepository $chatStaffRepository The list and its version.
      * @param ChatLists           $chatLists           The list's page.
      * @param ChatConversations   $chatConversations   The conversation's page, the 404 and the 403.
@@ -41,7 +39,6 @@ final readonly class ChatInbox
      */
     public function __construct(
         private ChatAccess $chatAccess,
-        private ChatRepository $chatRepository,
         private ChatStaffRepository $chatStaffRepository,
         private ChatLists $chatLists,
         private ChatConversations $chatConversations,
@@ -50,69 +47,71 @@ final readonly class ChatInbox
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The list's request, from a signed-in member, maybe its poll.
+     * @param Session        $session        The signed-in member's session.
+     * @param TesseraRequest $tesseraRequest What the request sent Tessera's way, maybe the list's poll.
      *
      * @throws QueryException           When the chats cannot be read.
-     * @throws LogicException           When the request carries no session, the version cannot be sealed, or a type, a
-     *                                  key or the status does not fit.
+     * @throws LogicException           When the version cannot be sealed, or a type, a key or the status does not fit.
      * @throws UnexpectedValueException When the kept role is no role.
      *
-     * @return PageResponse The list; 204 for its poll while nothing changed.
+     * @return PageOutcome|null The list; null for its poll while nothing changed, which the controller answers 204.
      */
-    public function list(ServerRequestInterface $serverRequest): PageResponse
+    public function list(Session $session, TesseraRequest $tesseraRequest): ?PageOutcome
     {
-        $summaries = $this->chatStaffRepository->listed($this->chatAccess->viewer($serverRequest), self::SHOWN);
+        $summaries = $this->chatStaffRepository->listed($this->chatAccess->viewer($session), self::SHOWN);
         $version = $this->chatStaffRepository->version($summaries);
 
-        if ($this->staffSeals->unchanged($serverRequest, 'chat-list', $version)) {
-            return new PageUnchanged();
+        if ($this->staffSeals->unchanged($tesseraRequest, 'chat-list', $version)) {
+            return null;
         }
 
-        return $this->chatLists->page($serverRequest, $summaries, $this->staffSeals->version($version));
+        return $this->chatLists->page($session, $summaries, $this->staffSeals->version($version));
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The conversation's request, routed with the chat's `id`.
+     * @param InputValues $inputValues The conversation's request, routed with the chat's `id`, as values.
+     * @param Session     $session     The member's session.
+     * @param GuardFields $guardFields Their form token and honeypot, which the send and close forms carry.
      *
      * @throws QueryException           When the chat or its messages cannot be read, or its seen mark written.
-     * @throws LogicException           When the request carries no session, or a type, a key or the status does not
-     *                                  fit.
+     * @throws LogicException           When a type, a key or the status does not fit.
      * @throws UnexpectedValueException When the kept role is no role, or a stored side is no side.
      *
-     * @return PageResponse The conversation; 404 or 403.
+     * @return PageOutcome The conversation; 404 or 403.
      */
-    public function view(ServerRequestInterface $serverRequest): PageResponse
+    public function view(InputValues $inputValues, Session $session, GuardFields $guardFields): PageOutcome
     {
-        $chat = $this->readable($serverRequest);
+        $chat = $this->readable($inputValues, $session);
 
-        if ($chat instanceof PageDocument) {
+        if ($chat instanceof PageOutcome) {
             return $chat;
         }
 
-        $this->chatRepository->see($chat->id, ChatSide::Staff, $chat->lastSeq);
+        $this->chatAccess->seen($chat);
 
-        return $this->chatConversations->page($serverRequest, $chat, null, 200);
+        return $this->chatConversations->page($guardFields, $chat, null, 200);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request routed with the chat's `id`.
+     * @param InputValues $inputValues A request routed with the chat's `id`, as values.
+     * @param Session     $session     The member's session.
      *
      * @throws QueryException           When the chat cannot be read.
-     * @throws LogicException           When the request carries no session, or a type or the status does not fit.
+     * @throws LogicException           When a type or the status does not fit.
      * @throws UnexpectedValueException When the kept role is no role.
      *
-     * @return Chat|PageDocument The chat the route names, as stored now, when the member may see it; else the 404 for
-     *                           no chat, or the 403 for one that went to another salesperson.
+     * @return Chat|PageOutcome The chat the route names, as stored now, when the member may see it; else the 404 for
+     *                          no chat, or the 403 for one that went to another salesperson.
      */
-    public function readable(ServerRequestInterface $serverRequest): Chat|PageDocument
+    public function readable(InputValues $inputValues, Session $session): Chat|PageOutcome
     {
-        $chat = $this->chatAccess->routed($serverRequest);
+        $chat = $this->chatAccess->routed($inputValues);
 
         if (!$chat instanceof Chat) {
             return $this->chatConversations->missing();
         }
 
-        return $this->chatAccess->viewer($serverRequest)->mayRead($chat)
+        return $this->chatAccess->viewer($session)->mayRead($chat)
             ? $chat
             : $this->chatConversations->refused();
     }

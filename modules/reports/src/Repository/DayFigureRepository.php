@@ -15,7 +15,6 @@ use AIC\Entity\Domain\Grouping;
 use App\Inventory\Entity\VehicleTable;
 use App\Leads\Entity\LeadTable;
 use App\Reports\Entity\DayFigures;
-use App\Reports\Service\RangeDays;
 use App\Sales\Entity\SaleTable;
 use InvalidArgumentException;
 
@@ -30,20 +29,20 @@ use function array_sum;
 final readonly class DayFigureRepository
 {
     /**
-     * @param EntityStore  $entityStore  The entity store.
-     * @param ClockDates   $clockDates   The clock's today.
-     * @param VehicleTable $vehicleTable The `vehicles` entity type, inventory's.
-     * @param SaleTable    $saleTable    The `sales` entity type, sales'.
-     * @param LeadTable    $leadTable    The `leads` entity type, leads'.
-     * @param RangeDays    $rangeDays    A day's instants.
+     * @param EntityStore        $entityStore        The entity store.
+     * @param ClockDates         $clockDates         The clock's today.
+     * @param RangeDayRepository $rangeDayRepository A day's instants.
+     * @param VehicleTable       $vehicleTable       The `vehicles` entity type, inventory's.
+     * @param SaleTable          $saleTable          The `sales` entity type, sales'.
+     * @param LeadTable          $leadTable          The `leads` entity type, leads'.
      */
     public function __construct(
         private EntityStore $entityStore,
         private ClockDates $clockDates,
+        private RangeDayRepository $rangeDayRepository,
         private VehicleTable $vehicleTable = new VehicleTable(),
         private SaleTable $saleTable = new SaleTable(),
         private LeadTable $leadTable = new LeadTable(),
-        private RangeDays $rangeDays = new RangeDays(),
     ) {
     }
 
@@ -91,8 +90,8 @@ final readonly class DayFigureRepository
     private function leadsOn(string $day): array
     {
         $rows = $this->entityStore->query($this->leadTable->type())
-            ->where('created_at', $this->rangeDays->start($day), Comparison::GreaterOrEqual)
-            ->where('created_at', $this->rangeDays->start($this->rangeDays->next($day)), Comparison::LessThan)
+            ->where('created_at', $this->rangeDayRepository->start($day), Comparison::GreaterOrEqual)
+            ->where('created_at', $this->rangeDayRepository->start($this->rangeDayRepository->next($day)), Comparison::LessThan)
             ->totals()
             ->report([new Grouping('kind', 'kind')], [new Aggregate('leads', AggregateFunction::Count)]);
         $leads = [];

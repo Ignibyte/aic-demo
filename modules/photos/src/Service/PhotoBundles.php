@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Photos\Service;
 
-use AIC\Controller\Domain\FileDownload;
 use AIC\Entity\Application\EntityStore;
 use AIC\Queue\Application\PostgresQueue;
-use AIC\Routing\Domain\RouteNotFoundException;
 use AIC\Storage\Application\PrivateFiles;
 use AIC\Storage\Application\PublicFiles;
 use App\Photos\Entity\VehiclePhoto;
@@ -16,7 +14,6 @@ use App\Photos\Repository\VehiclePhotoRepository;
 use InvalidArgumentException;
 use JsonException;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 
 use function count;
@@ -26,8 +23,9 @@ use function substr;
 
 /**
  * A vehicle's photos as one ZIP for staff (#36), its bundle: kept in AIC's private files at
- * `bundles/{vehicle id}.zip`, written by the `photo-bundle` job whenever its photos change, and served through
- * AIC's `FileDownload`, which answers its ETag, conditions and byte ranges. Each entry is a photo's stored file, named
+ * `bundles/{vehicle id}.zip`, written by the `photo-bundle` job whenever its photos change, and served by the
+ * controller that asks for it through AIC's `PrivateFiles::download()`, which answers its ETag, conditions and byte
+ * ranges. Each entry is a photo's stored file, named
  * `photo-{position}.{extension}`, in position order.
  *
  * @api
@@ -40,9 +38,9 @@ final readonly class PhotoBundles
     public const string JOB = 'photo-bundle';
 
     /**
-     * The bundle's media type.
+     * The bundle's media type, which its download is sent as.
      */
-    private const string ZIP = 'application/zip';
+    public const string ZIP = 'application/zip';
 
     /**
      * The photos' rows.
@@ -126,23 +124,13 @@ final readonly class PhotoBundles
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request for the bundle: its range and conditions.
-     * @param int                    $vehicleId     The vehicle's id.
-     * @param string                 $vin           Its VIN as stored, which names the download.
+     * @param int $vehicleId A vehicle's id.
      *
-     * @throws RuntimeException         When the bundle is not written (`RouteNotFoundException`, which AIC answers 404).
-     * @throws InvalidArgumentException When the key is not a storage key.
-     *
-     * @return FileDownload The bundle, saved as `{VIN}-photos.zip`; AIC sends its ETag and honours the request's
-     *                      conditions, `If-Range` and range.
+     * @return string Its bundle's key in the private files, which its download is sent from.
      */
-    public function download(ServerRequestInterface $serverRequest, int $vehicleId, string $vin): FileDownload
+    public function key(int $vehicleId): string
     {
-        if (!$this->exists($vehicleId)) {
-            throw new RouteNotFoundException($serverRequest->getUri()->getPath());
-        }
-
-        return $this->privateFiles->download($this->key($vehicleId), self::ZIP, $vin . '-photos.zip', $serverRequest);
+        return 'bundles/' . $vehicleId . '.zip';
     }
 
     /**
@@ -165,15 +153,5 @@ final readonly class PhotoBundles
         }
 
         return new ZipEntry('photo-' . $vehiclePhoto->position . substr($key, (int) strrpos($key, '.')), $contents);
-    }
-
-    /**
-     * @param int $vehicleId A vehicle's id.
-     *
-     * @return string Its bundle's key in the private files.
-     */
-    private function key(int $vehicleId): string
-    {
-        return 'bundles/' . $vehicleId . '.zip';
     }
 }

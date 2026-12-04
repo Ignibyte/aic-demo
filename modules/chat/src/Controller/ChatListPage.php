@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Chat\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Controller\Domain\PageUnchanged;
 use AIC\Database\Contracts\QueryException;
+use AIC\Session\Application\RequestSession;
+use AIC\Tessera\Application\TesseraRequests;
 use App\Chat\Service\ChatInbox;
+use App\Staff\Entity\PageOutcome;
 use LogicException;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -20,9 +25,15 @@ use UnexpectedValueException;
 final readonly class ChatListPage implements Page
 {
     /**
-     * @param ChatInbox $chatInbox The list.
+     * @param RequestSession  $requestSession  Reads the visitor's session.
+     * @param TesseraRequests $tesseraRequests Reads what Tessera sent.
+     * @param PageDocuments   $pageDocuments   The theme's document around the page.
+     * @param ChatInbox       $chatInbox       The list.
      */
     public function __construct(
+        private RequestSession $requestSession,
+        private TesseraRequests $tesseraRequests,
+        private PageDocuments $pageDocuments,
         private ChatInbox $chatInbox,
     ) {
     }
@@ -40,6 +51,13 @@ final readonly class ChatListPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->chatInbox->list($serverRequest);
+        $pageOutcome = $this->chatInbox->list(
+            $this->requestSession->read($serverRequest),
+            $this->tesseraRequests->read($serverRequest),
+        );
+
+        return $pageOutcome instanceof PageOutcome
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            : new PageUnchanged();
     }
 }

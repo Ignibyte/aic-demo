@@ -6,15 +6,13 @@ namespace App\Inventory\Repository;
 
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityStore;
+use AIC\Entity\Application\Transactions;
 use AIC\Entity\Domain\Comparison;
-use AIC\Storage\Application\PublicFiles;
 use App\Inventory\Entity\BulkEdit;
+use App\Inventory\Entity\BulkOutcome;
 use App\Inventory\Entity\Vehicle;
 use App\Inventory\Entity\VehicleTable;
 use App\Inventory\Enum\VehicleStatus;
-use App\Inventory\Service\VehicleRows;
-use App\Photos\Entity\VehiclePhoto;
-use App\Photos\Service\VehiclePhotos;
 use Closure;
 use InvalidArgumentException;
 use LogicException;
@@ -24,39 +22,42 @@ use Throwable;
 /**
  * The vehicles a bulk edit acts on (#29), by their VINs, through the entity store: one transaction around the batch,
  * the batch's vehicles read `FOR UPDATE` inside it, so no other write changes them between the checks and the change,
- * and each change made to all of them by one statement. It also reads them back after the change, for the answer, and
- * reads a delete's photos before it and forgets their files after it, as a single delete does (#16).
+ * and each change made to all of them by one statement; the transaction answers what its work found as a
+ * `BulkOutcome` (#388). It also reads them back after the change, for the answer, and gives their ids, by which the
+ * bulk edit reads a delete's photos before it and forgets their files after it, as a single delete does (#16).
  */
 final readonly class VehicleBatchRepository
 {
     /**
-     * The vehicles' photos, whose files a delete forgets once it has committed.
-     */
-    private VehiclePhotos $vehiclePhotos;
-
-    /**
-     * @param EntityStore  $entityStore  The entity store.
-     * @param PublicFiles  $publicFiles  AIC's public files, where the photos are kept.
-     * @param VehicleTable $vehicleTable The `vehicles` entity type.
-     * @param VehicleRows  $vehicleRows  Reads a row into a vehicle.
+     * @param EntityStore          $entityStore          The entity store.
+     * @param Transactions         $transactions         Runs the batch and answers what it found.
+     * @param VehicleRowRepository $vehicleRowRepository Reads a row into a vehicle.
+     * @param VehicleTable         $vehicleTable         The `vehicles` entity type.
      */
     public function __construct(
         private EntityStore $entityStore,
-        PublicFiles $publicFiles,
+        private Transactions $transactions,
+        private VehicleRowRepository $vehicleRowRepository,
         private VehicleTable $vehicleTable = new VehicleTable(),
-        private VehicleRows $vehicleRows = new VehicleRows(),
     ) {
-        $this->vehiclePhotos = new VehiclePhotos($entityStore, $publicFiles);
     }
 
     /**
-     * @param Closure(): void $work The batch's reads, checks and writes, made together or not at all.
+     * @param Closure(): BulkOutcome $work The batch's reads, checks and writes, made together or not at all.
      *
      * @throws Throwable Whatever the work throws, after the transaction is rolled back.
+     *
+     * @return BulkOutcome What the work found, once committed.
      */
-    public function transaction(Closure $work): void
+    public function transaction(Closure $work): BulkOutcome
     {
-        $this->entityStore->transaction($work);
+        $bulkOutcome = $this->transactions->value($work);
+
+        if (!$bulkOutcome instanceof BulkOutcome) {
+            throw new LogicException("A bulk edit's work answers a BulkOutcome.");
+        }
+
+        return $bulkOutcome;
     }
 
     /**
@@ -79,7 +80,7 @@ final readonly class VehicleBatchRepository
             ->rows();
 
         foreach ($rows as $row) {
-            $vehicles[] = $this->vehicleRows->vehicle($row);
+            $vehicles[] = $this->vehicleRowRepository->vehicle($row);
         }
 
         return $vehicles;
@@ -98,7 +99,7 @@ final readonly class VehicleBatchRepository
         $vehicles = [];
 
         foreach ($this->entityStore->query($this->vehicleTable->type())->whereIn('vin', $vins)->rows() as $row) {
-            $vehicles[] = $this->vehicleRows->vehicle($row);
+            $vehicles[] = $this->vehicleRowRepository->vehicle($row);
         }
 
         return $vehicles;
@@ -135,50 +136,12 @@ final readonly class VehicleBatchRepository
     /**
      * @param list<string> $vins The batch's VINs.
      *
-     * @throws LogicException   When an entity type is malformed.
-     * @throws RuntimeException When the vehicles or their photos cannot be read (`QueryException`).
-     *
-     * @return list<VehiclePhoto> Their vehicles' photos, read before a delete takes their rows by the foreign key.
-     */
-    public function photos(array $vins): array
-    {
-        $vehicleIds = $this->ids($vins);
-
-        if ($vehicleIds === []) {
-            return [];
-        }
-
-        $photos = [];
-
-        foreach ($this->vehiclePhotos->photosOf($vehicleIds) as $vehiclePhotos) {
-            foreach ($vehiclePhotos as $vehiclePhoto) {
-                $photos[] = $vehiclePhoto;
-            }
-        }
-
-        return $photos;
-    }
-
-    /**
-     * @param list<VehiclePhoto> $vehiclePhotos The deleted vehicles' photos.
-     *
-     * @throws LogicException   When their entity type is malformed.
-     * @throws RuntimeException When the photos holding a file's bytes cannot be counted.
-     */
-    public function forget(array $vehiclePhotos): void
-    {
-        $this->vehiclePhotos->forget($vehiclePhotos);
-    }
-
-    /**
-     * @param list<string> $vins The batch's VINs.
-     *
      * @throws QueryException           When the query fails.
      * @throws InvalidArgumentException When the entity type is malformed.
      *
      * @return list<int> The ids of the vehicles that have them, which their photos refer to.
      */
-    private function ids(array $vins): array
+    public function ids(array $vins): array
     {
         $vehicleIds = [];
 

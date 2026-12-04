@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Inventory\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Controller\Domain\PageRedirect;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Inventory\Form\VehiclePhotoForms;
 use LogicException;
 use Override;
@@ -20,9 +24,15 @@ use RuntimeException;
 final readonly class VehiclePhotoDeletePost implements Page
 {
     /**
+     * @param RequestInputs     $requestInputs     Reads the request's values.
+     * @param RequestSession    $requestSession    Reads the visitor's session.
+     * @param PageDocuments     $pageDocuments     The theme's document around the page.
      * @param VehiclePhotoForms $vehiclePhotoForms The photos' flows.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
         private VehiclePhotoForms $vehiclePhotoForms,
     ) {
     }
@@ -32,13 +42,18 @@ final readonly class VehiclePhotoDeletePost implements Page
      *
      * @throws LogicException   When the request has no session, or a status does not fit the theme.
      * @throws RuntimeException When the vehicle or its photos cannot be read or deleted, or a stored status or the
-     *                          member's role is not one.
+     *                          member's role is not one, or the bundle's or the brochure's job cannot be queued.
      *
      * @return PageResponse 303 to the vehicle, 400, 403 or 404.
      */
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->vehiclePhotoForms->remove($serverRequest);
+        $session = $this->requestSession->read($serverRequest);
+        $pageOutcome = $this->vehiclePhotoForms->remove($this->requestInputs->read($serverRequest), $session);
+
+        return $pageOutcome->path === ''
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            : new PageRedirect($pageOutcome->path);
     }
 }

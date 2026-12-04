@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace App\Settings\Service;
 
 use AIC\Component\Contracts\Component;
-use AIC\Controller\Domain\PageDocument;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Entity\StaffAccount;
 use App\Staff\Entity\StaffMember;
 use App\Staff\Enum\Role;
 use App\Staff\Repository\AccountRepository;
 use App\Staff\Service\StaffPanels;
-use App\Staff\Service\StaffRequests;
 use App\Staff\Service\StaffSession;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 
 use function preg_match;
@@ -44,27 +44,25 @@ final readonly class SettingsAccess
      * @param StaffPanels       $staffPanels       The staff pages' frame, as the panel `settings`.
      * @param AccountRepository $accountRepository The members.
      * @param StaffSession      $staffSession      Who is signed in.
-     * @param StaffRequests     $staffRequests     Reads the route's id.
      */
     public function __construct(
         private StaffPanels $staffPanels,
         private AccountRepository $accountRepository,
         private StaffSession $staffSession = new StaffSession(),
-        private StaffRequests $staffRequests = new StaffRequests(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request, with its session.
+     * @param Session $session A request's session.
      *
-     * @throws RuntimeException When the request carries no session, or the kept role is no role.
+     * @throws RuntimeException When the kept role is no role.
      * @throws LogicException   When the status does not fit the theme.
      *
-     * @return PageDocument|null Null for an admin, who may go on; the 403 page for anyone else.
+     * @return PageOutcome|null Null for an admin, who may go on; the 403 page for anyone else.
      */
-    public function guard(ServerRequestInterface $serverRequest): ?PageDocument
+    public function guard(Session $session): ?PageOutcome
     {
-        $staffMember = $this->staffSession->member($serverRequest);
+        $staffMember = $this->staffSession->member($session);
 
         return $staffMember instanceof StaffMember && $staffMember->role === Role::Admin
             ? null
@@ -72,19 +70,20 @@ final readonly class SettingsAccess
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request to a member's route, with its session.
+     * @param InputValues $inputValues A request to a member's route, as values.
+     * @param Session     $session     Its session.
      *
      * @throws RuntimeException When the member cannot be read, or a role is no role.
-     * @throws LogicException   When the request carries no session.
+     * @throws LogicException   When the status does not fit the theme.
      *
      * @return StaffAccount|null The member its `id` names, for an admin; null for anyone else, or when the id is not 1
      *                           to 999,999,999 or no member has it. `refusal()` then says which.
      */
-    public function member(ServerRequestInterface $serverRequest): ?StaffAccount
+    public function member(InputValues $inputValues, Session $session): ?StaffAccount
     {
-        $id = $this->staffRequests->attribute($serverRequest, 'id');
+        $id = $inputValues->route('id');
 
-        return $this->guard($serverRequest) === null && preg_match('/^[1-9][0-9]{0,8}$/', $id) === 1
+        return $this->guard($session) === null && preg_match('/^[1-9][0-9]{0,8}$/', $id) === 1
             ? $this->accountRepository->find((int) $id)
             : null;
     }
@@ -93,20 +92,16 @@ final readonly class SettingsAccess
      * Keeps signed in the session that set a member's password through a link, when it is the member's own: it takes
      * the new password's stamp, which `StaffStanding` holds every other session of theirs to, and signs those out.
      *
-     * @param ServerRequestInterface $serverRequest The post that set the password, with its session.
-     * @param StaffAccount           $staffAccount  The member.
-     * @param StaffMember|null       $staffMember   The member as the users table has them now, with the new stamp; null
-     *                                              when they are gone or deactivated.
+     * @param Session          $session      The session of the post that set the password.
+     * @param StaffAccount     $staffAccount The member.
+     * @param StaffMember|null $staffMember  The member as the users table has them now, with the new stamp; null when
+     *                                       they are gone or deactivated.
      *
-     * @throws RuntimeException When the session or the member cannot be read, or a role is no role.
-     * @throws LogicException   When the request carries no session, or an entity type is malformed.
+     * @throws RuntimeException When the kept role is no role.
      */
-    public function restamp(
-        ServerRequestInterface $serverRequest,
-        StaffAccount $staffAccount,
-        ?StaffMember $staffMember,
-    ): void {
-        $signedIn = $this->staffSession->member($serverRequest);
+    public function restamp(Session $session, StaffAccount $staffAccount, ?StaffMember $staffMember): void
+    {
+        $signedIn = $this->staffSession->member($session);
 
         if (!$signedIn instanceof StaffMember || $signedIn->email !== $staffAccount->email) {
             return;
@@ -116,20 +111,20 @@ final readonly class SettingsAccess
             return;
         }
 
-        $this->staffSession->remember($serverRequest, $staffMember);
+        $this->staffSession->remember($session, $staffMember);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request to a member's route that `member()` answered null.
+     * @param Session $session The session of a request to a member's route that `member()` answered null.
      *
-     * @throws RuntimeException When the session cannot be read, or the kept role is no role.
+     * @throws RuntimeException When the kept role is no role.
      * @throws LogicException   When the status does not fit the theme.
      *
-     * @return PageDocument 403 for anyone but an admin; else 404, as no member has the id.
+     * @return PageOutcome 403 for anyone but an admin; else 404, as no member has the id.
      */
-    public function refusal(ServerRequestInterface $serverRequest): PageDocument
+    public function refusal(Session $session): PageOutcome
     {
-        return $this->guard($serverRequest) ?? $this->missing();
+        return $this->guard($session) ?? $this->missing();
     }
 
     /**
@@ -140,9 +135,9 @@ final readonly class SettingsAccess
      *
      * @throws LogicException When a key or the status does not fit the theme.
      *
-     * @return PageDocument A page of one wide panel in the staff frame.
+     * @return PageOutcome A page of one wide panel in the staff frame.
      */
-    public function panel(string $title, string $description, array $body, int $status): PageDocument
+    public function panel(string $title, string $description, array $body, int $status): PageOutcome
     {
         return $this->staffPanels->page($title, $title, $description, $body, $status);
     }
@@ -150,9 +145,9 @@ final readonly class SettingsAccess
     /**
      * @throws LogicException When the status does not fit the theme.
      *
-     * @return PageDocument 404: no member of staff has the id.
+     * @return PageOutcome 404: no member of staff has the id.
      */
-    public function missing(): PageDocument
+    public function missing(): PageOutcome
     {
         $message = 'No member of staff has that number. They may have been removed.';
 
@@ -162,9 +157,9 @@ final readonly class SettingsAccess
     /**
      * @throws LogicException When the status does not fit the theme.
      *
-     * @return PageDocument 400: the form's envelope was altered, missing, or issued for another record.
+     * @return PageOutcome 400: the form's envelope was altered, missing, or issued for another record.
      */
-    public function altered(): PageDocument
+    public function altered(): PageOutcome
     {
         $message = 'This form was altered or belongs to another page, so it was not saved. Open the page again and save once more.';
 
@@ -174,9 +169,9 @@ final readonly class SettingsAccess
     /**
      * @throws LogicException When the status does not fit the theme.
      *
-     * @return PageDocument 400: a password link's token was altered.
+     * @return PageOutcome 400: a password link's token was altered.
      */
-    public function linkAltered(): PageDocument
+    public function linkAltered(): PageOutcome
     {
         $message = 'This link was altered, so it cannot set a password. Open the link as your mail gave it, or ask an admin for another.';
 
@@ -186,9 +181,9 @@ final readonly class SettingsAccess
     /**
      * @throws LogicException When the status does not fit the theme.
      *
-     * @return PageDocument 404: a password link was used, voided by a newer one, or is past its 24 hours.
+     * @return PageOutcome 404: a password link was used, voided by a newer one, or is past its 24 hours.
      */
-    public function linkSpent(): PageDocument
+    public function linkSpent(): PageOutcome
     {
         $message = 'This link has been used, replaced by a newer one, or is more than 24 hours old. Ask an admin to send you a new one.';
 
@@ -198,9 +193,9 @@ final readonly class SettingsAccess
     /**
      * @throws LogicException When the status does not fit the theme.
      *
-     * @return PageDocument 403: only an admin changes the settings.
+     * @return PageOutcome 403: only an admin changes the settings.
      */
-    private function refused(): PageDocument
+    private function refused(): PageOutcome
     {
         $message = 'Only an admin can change the settings and the staff.';
 

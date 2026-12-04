@@ -14,7 +14,6 @@ use App\Inventory\Entity\ListedVehicle;
 use App\Inventory\Entity\ListingQuery;
 use App\Inventory\Entity\VehicleTable;
 use App\Inventory\Enum\VehicleStatus;
-use App\Inventory\Service\VehicleRows;
 use InvalidArgumentException;
 use UnexpectedValueException;
 
@@ -34,14 +33,14 @@ use function substr;
 final readonly class ListedVehicleRepository
 {
     /**
-     * @param EntityStore  $entityStore  The entity store.
-     * @param VehicleTable $vehicleTable The `vehicles` entity type.
-     * @param VehicleRows  $vehicleRows  Reads a row into a vehicle.
+     * @param EntityStore          $entityStore          The entity store.
+     * @param VehicleRowRepository $vehicleRowRepository Reads a row into a vehicle.
+     * @param VehicleTable         $vehicleTable         The `vehicles` entity type.
      */
     public function __construct(
         private EntityStore $entityStore,
+        private VehicleRowRepository $vehicleRowRepository,
         private VehicleTable $vehicleTable = new VehicleTable(),
-        private VehicleRows $vehicleRows = new VehicleRows(),
     ) {
     }
 
@@ -280,7 +279,7 @@ final readonly class ListedVehicleRepository
     }
 
     /**
-     * Reads the row through `VehicleRows`, as the staff list does, then keeps what the public may see.
+     * Reads the row through `VehicleRowRepository`, as the staff list does, then keeps what the public may see.
      *
      * @param Row $row A row of the vehicles in stock.
      *
@@ -291,7 +290,7 @@ final readonly class ListedVehicleRepository
      */
     private function vehicle(Row $row): ListedVehicle
     {
-        $vehicle = $this->vehicleRows->vehicle($row);
+        $vehicle = $this->vehicleRowRepository->vehicle($row);
 
         return new ListedVehicle(
             $row->int('id'),

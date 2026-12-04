@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Site\Service;
 
 use AIC\Component\Contracts\Component;
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\KeyedComponent;
+use AIC\Http\Domain\InputValues;
 use App\Site\Form\ThemeEntry;
 use App\Theme\Components\Panel\Panel;
 use App\Theme\Components\PanelGrid\PanelGrid;
-use InvalidArgumentException;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The style guide's content: a line saying what it is, then every part of Lotline's theme with sample data in a
@@ -41,63 +41,73 @@ final readonly class ThemeSamples
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request: the list's query and the visitor's token.
-     * @param ThemeEntry             $themeEntry    The vehicle form's values; empty on a first visit.
-     * @param array<string, string>  $problems      What is wrong with them, by field name.
+     * @param InputValues           $inputValues The request, as values: the list's query.
+     * @param GuardFields           $guardFields The visitor's CSRF token and honeypot, for the sample forms.
+     * @param ThemeEntry            $themeEntry  The vehicle form's values; empty on a first visit.
+     * @param array<string, string> $problems    What is wrong with them, by field name.
      *
-     * @throws LogicException When a key is malformed, or the request carries no session.
+     * @throws LogicException When a key is malformed.
      *
      * @return list<Component> The `content` region's components.
      */
-    public function content(ServerRequestInterface $serverRequest, ThemeEntry $themeEntry, array $problems): array
-    {
+    public function content(
+        InputValues $inputValues,
+        GuardFields $guardFields,
+        ThemeEntry $themeEntry,
+        array $problems,
+    ): array {
         return [
             $this->themeSampleParts->intro(),
             new PanelGrid([
                 ...$this->themeSampleCharts->items(),
-                ...$this->panels($serverRequest, $themeEntry, $problems),
+                ...$this->panels($inputValues, $guardFields, $themeEntry, $problems),
             ]),
         ];
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request: the list's query and the visitor's token.
-     * @param ThemeEntry             $themeEntry    The vehicle form's values.
-     * @param array<string, string>  $problems      What is wrong with them, by field name.
+     * @param InputValues           $inputValues The request, as values: the list's query.
+     * @param GuardFields           $guardFields The visitor's CSRF token and honeypot.
+     * @param ThemeEntry            $themeEntry  The vehicle form's values.
+     * @param array<string, string> $problems    What is wrong with them, by field name.
      *
-     * @throws LogicException When a key is malformed, or the request carries no session.
+     * @throws LogicException When a key is malformed.
      *
      * @return list<KeyedComponent> The list, record, delete and form panels, then the smaller parts'.
      */
-    private function panels(ServerRequestInterface $serverRequest, ThemeEntry $themeEntry, array $problems): array
-    {
-        $vehicleForm = $this->themeSampleForms->vehicle($serverRequest, $themeEntry, $problems, '/theme');
+    private function panels(
+        InputValues $inputValues,
+        GuardFields $guardFields,
+        ThemeEntry $themeEntry,
+        array $problems,
+    ): array {
+        $vehicleForm = $this->themeSampleForms->vehicle($guardFields, $themeEntry, $problems, '/theme');
 
         return [
             $this->panel('inventory', 'Inventory', 'A list: filters, sortable heads, badges and pages', true, [
-                ...$this->themeSampleRecords->list($serverRequest),
+                ...$this->themeSampleRecords->list($inputValues),
             ]),
             $this->panel('vehicle', 'A record', 'Its facts, its status and what can be done', false, [
                 new KeyedComponent('card', $this->themeSampleParts->record()),
             ]),
             $this->panel('confirm', 'Before deleting', 'A question with its form and a way back', false, [
-                new KeyedComponent('card', $this->themeSampleActions->confirm($serverRequest)),
+                new KeyedComponent('card', $this->themeSampleActions->confirm($guardFields)),
             ]),
             $this->panel('form', 'A form', 'Fields in a grid, posted for real: leave it empty for the errors', true, [
                 new KeyedComponent('vehicle', $vehicleForm),
             ]),
-            ...$this->small($serverRequest),
+            ...$this->small($guardFields),
         ];
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, for the sign-out form's token.
+     * @param GuardFields $guardFields The visitor's CSRF token and honeypot, for the sign-out form.
      *
-     * @throws LogicException When a key is malformed, or the request carries no session.
+     * @throws LogicException When a key is malformed.
      *
      * @return list<KeyedComponent> The badge, notice, account and icon panels, then the guides' links.
      */
-    private function small(ServerRequestInterface $serverRequest): array
+    private function small(GuardFields $guardFields): array
     {
         $keyedComponent = new KeyedComponent('legend', $this->themeSampleParts->icons());
 
@@ -105,7 +115,7 @@ final readonly class ThemeSamples
             $this->panel('badges', 'Badges', "A record's status", false, $this->themeSampleParts->badges()),
             $this->panel('notices', 'Notices', 'Short messages', false, $this->themeSampleParts->notices()),
             $this->panel('account', 'Account menu', 'A sample staff member; nobody is signed in', false, [
-                new KeyedComponent('menu', $this->themeSampleActions->account($serverRequest)),
+                new KeyedComponent('menu', $this->themeSampleActions->account($guardFields)),
             ]),
             $this->panel('icons', 'Icons', 'Heroicons, 20 solid', false, [$keyedComponent]),
             ...$this->guides(),
@@ -113,7 +123,7 @@ final readonly class ThemeSamples
     }
 
     /**
-     * @throws InvalidArgumentException When a key is malformed.
+     * @throws LogicException When a key is malformed.
      *
      * @return list<KeyedComponent> The panels that link to the guide's other pages: the resilience cases (#34) and the
      *                              Coverage page (#38).
@@ -145,7 +155,7 @@ final readonly class ThemeSamples
      * @param bool                 $wide        Whether it spans the grid.
      * @param list<KeyedComponent> $body        What it shows.
      *
-     * @throws InvalidArgumentException When the key is malformed.
+     * @throws LogicException When the key is malformed.
      *
      * @return KeyedComponent The panel, keyed by its id.
      */

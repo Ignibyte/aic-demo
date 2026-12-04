@@ -8,7 +8,7 @@ declare(strict_types=1);
  * photos below it, and the same cars as JSON for listing partners at
  * /api/vehicles. It reads the vehicles for sale through inventory's exported
  * repository, which never gives a VIN or a cost, and their photos through
- * photos'; it requires staff only for its request helper. A car's page
+ * photos'; it requires staff only for PageOutcome. A car's page
  * carries two lead forms, a question and a test drive (#18), which post below
  * it and which leads' exported LeadDesk builds and records; the module's
  * factory builds the car's page for all three. Its pages use the
@@ -25,7 +25,7 @@ declare(strict_types=1);
  * when it changes the vehicle, renders it in the theme's brochure layout and
  * keeps it in AIC's private files under the brochures module's key, and two
  * Streams below the car serve it, inline and as an attachment; it requires
- * brochures for the key, the queue and the download. Listing sites read the
+ * brochures for the key, the queue and the media type. Listing sites read the
  * cars for sale as XML at /feeds/vehicles.xml (#37), each with its VIN, read
  * through inventory's exported `FeedListing`, which holds no cost: the one
  * public answer with a VIN; its URLs start with settings' exported site

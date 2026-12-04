@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Reports\Repository;
 
 use AIC\Database\Contracts\QueryException;
-use AIC\Entity\Application\EntityStore;
 use App\Reports\Entity\ReportFigure;
 use App\Reports\Entity\ReportRange;
 use App\Reports\Enum\ReportKind;
@@ -20,31 +19,17 @@ use InvalidArgumentException;
 final readonly class FigureRepository
 {
     /**
-     * The sales reports.
-     */
-    private SaleFigureRepository $saleFigureRepository;
-
-    /**
-     * The inventory-by-make report.
-     */
-    private MakeFigureRepository $makeFigureRepository;
-
-    /**
-     * The leads-by-kind report.
-     */
-    private LeadFigureRepository $leadFigureRepository;
-
-    /**
-     * @param EntityStore     $entityStore     The entity store.
-     * @param RangeRepository $rangeRepository Today, which a vehicle still on the lot is counted to.
+     * @param SaleFigureRepository $saleFigureRepository The sales reports.
+     * @param MakeFigureRepository $makeFigureRepository The inventory-by-make report.
+     * @param LeadFigureRepository $leadFigureRepository The leads-by-kind report.
+     * @param RangeRepository      $rangeRepository      Today, which a vehicle still on the lot is counted to.
      */
     public function __construct(
-        EntityStore $entityStore,
+        private SaleFigureRepository $saleFigureRepository,
+        private MakeFigureRepository $makeFigureRepository,
+        private LeadFigureRepository $leadFigureRepository,
         private RangeRepository $rangeRepository,
     ) {
-        $this->saleFigureRepository = new SaleFigureRepository($entityStore);
-        $this->makeFigureRepository = new MakeFigureRepository($entityStore);
-        $this->leadFigureRepository = new LeadFigureRepository($entityStore);
     }
 
     /**

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Holds\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use App\Holds\Service\HoldSaves;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,9 +21,15 @@ use Throwable;
 final readonly class HoldNewPage implements Page
 {
     /**
-     * @param HoldSaves $holdSaves The form's flows.
+     * @param RequestInputs $requestInputs Reads the request's values.
+     * @param FormTokens    $formTokens    Issues the form's guard fields.
+     * @param PageDocuments $pageDocuments The theme's document around the page.
+     * @param HoldSaves     $holdSaves     The form's flows.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
         private HoldSaves $holdSaves,
     ) {
     }
@@ -36,6 +45,9 @@ final readonly class HoldNewPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->holdSaves->start($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $pageOutcome = $this->holdSaves->start($inputValues, $this->formTokens->guard($serverRequest));
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

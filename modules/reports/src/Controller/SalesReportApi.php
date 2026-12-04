@@ -8,6 +8,8 @@ use AIC\Controller\Contracts\Api;
 use AIC\Controller\Contracts\ApiResponse;
 use AIC\Controller\Domain\JsonResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Reports\Entity\ApiMessage;
 use App\Reports\Entity\SalesReportJson;
 use App\Reports\Form\RangeChecks;
@@ -27,11 +29,15 @@ use UnexpectedValueException;
 final readonly class SalesReportApi implements Api
 {
     /**
+     * @param RequestInputs    $requestInputs    Reads the request's values.
+     * @param RequestSession   $requestSession   Reads the visitor's session.
      * @param ReportAccess     $reportAccess     Managers only.
      * @param RangeChecks      $rangeChecks      Reads the range.
      * @param FigureRepository $figureRepository The figures.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private RequestSession $requestSession,
         private ReportAccess $reportAccess,
         private RangeChecks $rangeChecks,
         private FigureRepository $figureRepository,
@@ -50,7 +56,7 @@ final readonly class SalesReportApi implements Api
     #[Override]
     public function api(ServerRequestInterface $serverRequest): ApiResponse
     {
-        $staffMember = $this->reportAccess->member($serverRequest);
+        $staffMember = $this->reportAccess->member($this->requestSession->read($serverRequest));
 
         if (!$staffMember instanceof StaffMember) {
             return new JsonResponse(new ApiMessage('Sign in to read the sales report.'), 401);
@@ -60,7 +66,7 @@ final readonly class SalesReportApi implements Api
             return new JsonResponse(new ApiMessage('Only a sales manager or an admin can read the sales report.'), 403);
         }
 
-        $rangeCheck = $this->rangeChecks->query($serverRequest);
+        $rangeCheck = $this->rangeChecks->query($this->requestInputs->read($serverRequest));
 
         if ($rangeCheck->refused()) {
             return new JsonResponse(new ApiMessage('That range cannot be reported on.', $rangeCheck->errors), 422);

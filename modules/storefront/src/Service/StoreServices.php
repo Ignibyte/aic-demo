@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Storefront\Service;
 
-use AIC\Entity\Application\EntityStore;
-use AIC\Storage\Application\PublicFiles;
 use App\Brochures\Service\Brochures;
 use App\Chat\Service\ChatDesk;
 use App\Inventory\Repository\ListedVehicleRepository;
@@ -20,20 +18,21 @@ use App\Photos\Service\VehiclePhotos;
 final readonly class StoreServices
 {
     /**
-     * @param EntityStore $entityStore The tables.
-     * @param StorePages  $storePages  The public pages' frame, the dealership's profile in its header and footer.
-     * @param LeadDesk    $leadDesk    The lead forms, and a sent one recorded.
-     * @param PublicFiles $publicFiles AIC's public files, where the photos are kept.
-     * @param ChatDesk    $chatDesk    A chat started on a car's page (#32).
-     * @param Brochures   $brochures   The cars' kept brochures, which the car's page links (#44).
+     * @param StorePages              $storePages              The public pages' frame, the dealership's profile in its
+     *                                                         header and footer.
+     * @param LeadDesk                $leadDesk                The lead forms, and a sent one recorded.
+     * @param ChatDesk                $chatDesk                A chat started on a car's page (#32).
+     * @param Brochures               $brochures               The cars' kept brochures, which the car's page links (#44).
+     * @param ListedVehicleRepository $listedVehicleRepository The vehicles for sale.
+     * @param VehiclePhotos           $vehiclePhotos           Their photos.
      */
     public function __construct(
-        private EntityStore $entityStore,
         private StorePages $storePages,
         private LeadDesk $leadDesk,
-        private PublicFiles $publicFiles,
         private ChatDesk $chatDesk,
         private Brochures $brochures,
+        private ListedVehicleRepository $listedVehicleRepository,
+        private VehiclePhotos $vehiclePhotos,
     ) {
     }
 
@@ -42,9 +41,8 @@ final readonly class StoreServices
      */
     public function carPages(): CarPages
     {
-        $vehiclePhotos = new VehiclePhotos($this->entityStore, $this->publicFiles);
-        $carFinder = new CarFinder(new ListedVehicleRepository($this->entityStore), $vehiclePhotos, $this->brochures);
-        $carProfiles = new CarProfiles($vehiclePhotos);
+        $carFinder = new CarFinder($this->listedVehicleRepository, $this->vehiclePhotos, $this->brochures);
+        $carProfiles = new CarProfiles($this->vehiclePhotos);
 
         return new CarPages($this->storePages, $carFinder, $carProfiles, $this->leadDesk, $this->chatDesk);
     }

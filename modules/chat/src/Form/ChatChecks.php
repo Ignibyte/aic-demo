@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Chat\Form;
 
-use AIC\Form\Application\PostedFields;
 use AIC\Form\Domain\SameOriginPath;
-use Psr\Http\Message\ServerRequestInterface;
+use AIC\Http\Domain\InputValues;
 
 use function mb_strlen;
 use function preg_match;
@@ -38,53 +37,45 @@ final readonly class ChatChecks
     public const string TOO_MANY = 'You have started three chats this hour. Wait a while, then start another.';
 
     /**
-     * @param PostedFields $postedFields Reads a posted field.
-     */
-    public function __construct(
-        private PostedFields $postedFields = new PostedFields(),
-    ) {
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest A posted chat form.
+     * @param InputValues $inputValues A posted chat form, as values.
      *
      * @return string Its message, trimmed, each line break as one line feed; empty when it is missing or not text.
      */
-    public function message(ServerRequestInterface $serverRequest): string
+    public function message(InputValues $inputValues): string
     {
-        return trim(str_replace("\r", "\n", str_replace("\r\n", "\n", $this->postedFields->value($serverRequest, 'message'))));
+        return trim(str_replace("\r", "\n", str_replace("\r\n", "\n", $inputValues->posted('message'))));
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted start form.
+     * @param InputValues $inputValues A posted start form, as values.
      *
      * @return string The name as typed, trimmed.
      */
-    public function name(ServerRequestInterface $serverRequest): string
+    public function name(InputValues $inputValues): string
     {
-        return trim($this->postedFields->value($serverRequest, 'name'));
+        return trim($inputValues->posted('name'));
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted start form.
+     * @param InputValues $inputValues A posted start form, as values.
      *
      * @return string The email as typed, trimmed and lower case.
      */
-    public function email(ServerRequestInterface $serverRequest): string
+    public function email(InputValues $inputValues): string
     {
-        return strtolower(trim($this->postedFields->value($serverRequest, 'email')));
+        return strtolower(trim($inputValues->posted('email')));
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted chat form.
-     * @param string                 $otherwise     Where to go when `back` names no store page.
+     * @param InputValues $inputValues A posted chat form, as values.
+     * @param string      $otherwise   Where to go when `back` names no store page.
      *
      * @return string Its `back` when it is a storefront page (`/cars`, below it, or `/chat`) on this site, by AIC's own
      *                same-origin rule; else `$otherwise`.
      */
-    public function back(ServerRequestInterface $serverRequest, string $otherwise): string
+    public function back(InputValues $inputValues, string $otherwise): string
     {
-        $back = $this->postedFields->value($serverRequest, 'back');
+        $back = $inputValues->posted('back');
         $store = preg_match('#^/(cars|chat)([/?]|$)#', $back) === 1 && preg_match(SameOriginPath::PATTERN, $back) === 1;
 
         return $store

@@ -5,13 +5,8 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Controller\Contracts\Job;
-use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\ConsoleContext;
-use AIC\Queue\Application\PostgresQueue;
-use AIC\Storage\Application\PrivateFiles;
-use AIC\Storage\Application\PublicFiles;
 use App\Photos\Job\WritePhotoBundle;
-use App\Photos\Service\PhotoBundles;
 use LogicException;
 
 /**
@@ -35,12 +30,7 @@ final readonly class PhotosJobs
      */
     public function byName(): array
     {
-        $photoBundles = new PhotoBundles(
-            new EntityStore($this->consoleContext->database()),
-            new PublicFiles($this->consoleContext->root()),
-            new PrivateFiles($this->consoleContext->root()),
-            new PostgresQueue($this->consoleContext->database()),
-        );
+        $photoBundles = (new PhotosExports())->photoBundles($this->consoleContext->database(), $this->consoleContext->root());
 
         return [
             'photo-bundle' => new WritePhotoBundle($photoBundles),

@@ -4,8 +4,16 @@ declare(strict_types=1);
 
 namespace App\Storefront\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Controller\Contracts\SignalPatch;
+use AIC\Controller\Domain\PageRedirect;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
+use AIC\Tessera\Application\TesseraRequests;
+use App\Generated\ThemeLayoutName;
 use App\Storefront\Form\ChatAnswers;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -19,9 +27,19 @@ use Throwable;
 final readonly class ChatMessagePost implements Page
 {
     /**
-     * @param ChatAnswers $chatAnswers The chat's store pages.
+     * @param RequestInputs   $requestInputs   Reads the request's values.
+     * @param FormTokens      $formTokens      Issues the forms' guard fields.
+     * @param RequestSession  $requestSession  Reads the visitor's session.
+     * @param TesseraRequests $tesseraRequests Reads what Tessera sent.
+     * @param PageDocuments   $pageDocuments   The theme's document around the page, in its `store` layout.
+     * @param ChatAnswers     $chatAnswers     The visitor's chat.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private RequestSession $requestSession,
+        private TesseraRequests $tesseraRequests,
+        private PageDocuments $pageDocuments,
         private ChatAnswers $chatAnswers,
     ) {
     }
@@ -37,6 +55,21 @@ final readonly class ChatMessagePost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->chatAnswers->send($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $session = $this->requestSession->read($serverRequest);
+        $chatReply = $this->chatAnswers->send($inputValues, $session);
+        $taken = $chatReply->isTaken();
+
+        if ($taken && !$this->tesseraRequests->read($serverRequest)->isTessera()) {
+            return new PageRedirect($this->chatAnswers->back($inputValues));
+        }
+
+        $pageOutcome = $this->chatAnswers->page($session, $this->formTokens->guard($serverRequest), $taken ? null : $chatReply);
+        $regions = $pageOutcome->regions;
+        $pageDocument = $this->pageDocuments->page($regions, $pageOutcome->status, $pageOutcome->title, ThemeLayoutName::Store);
+
+        return $taken
+            ? $pageDocument->withSignalPatch(new SignalPatch('@chat-send', '{"chatSent": ' . $chatReply->sent . '}', false))
+            : $pageDocument;
     }
 }

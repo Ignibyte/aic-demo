@@ -28,31 +28,23 @@ use function implode;
 final readonly class DashboardRepository
 {
     /**
-     * The vehicles' figures.
-     */
-    private StockFigureRepository $stockFigureRepository;
-
-    /**
-     * The sales' figures.
-     */
-    private SalesFigureRepository $salesFigureRepository;
-
-    /**
-     * @param EntityStore     $entityStore     The entity store.
-     * @param SaleRepository  $saleRepository  The sales, sales'.
-     * @param TodayRepository $todayRepository The clock's today, inventory's.
-     * @param VehicleTable    $vehicleTable    The `vehicles` entity type, inventory's.
-     * @param CustomerTable   $customerTable   The `customers` entity type, customers'.
+     * @param EntityStore           $entityStore           The entity store.
+     * @param SaleRepository        $saleRepository        The sales, sales'.
+     * @param TodayRepository       $todayRepository       The clock's today, inventory's.
+     * @param StockFigureRepository $stockFigureRepository The vehicles' figures.
+     * @param SalesFigureRepository $salesFigureRepository The sales' figures.
+     * @param VehicleTable          $vehicleTable          The `vehicles` entity type, inventory's.
+     * @param CustomerTable         $customerTable         The `customers` entity type, customers'.
      */
     public function __construct(
         private EntityStore $entityStore,
         private SaleRepository $saleRepository,
         private TodayRepository $todayRepository,
+        private StockFigureRepository $stockFigureRepository,
+        private SalesFigureRepository $salesFigureRepository,
         private VehicleTable $vehicleTable = new VehicleTable(),
         private CustomerTable $customerTable = new CustomerTable(),
     ) {
-        $this->stockFigureRepository = new StockFigureRepository($entityStore);
-        $this->salesFigureRepository = new SalesFigureRepository($entityStore);
     }
 
     /**

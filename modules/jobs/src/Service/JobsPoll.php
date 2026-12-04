@@ -4,71 +4,80 @@ declare(strict_types=1);
 
 namespace App\Jobs\Service;
 
-use AIC\Controller\Contracts\PageResponse;
-use AIC\Controller\Domain\PageUnchanged;
-use AIC\Form\Exception\InvalidEnvelope;
-use AIC\Tessera\Application\TesseraProps;
-use AIC\Tessera\Application\TesseraRequests;
-use InvalidArgumentException;
-use Psr\Http\Message\ServerRequestInterface;
+use AIC\Component\Domain\GuardFields;
+use AIC\Database\Contracts\QueryException;
+use AIC\Session\Contracts\Session;
+use AIC\Tessera\Domain\TesseraRequest;
+use App\Staff\Entity\PageOutcome;
+use App\Staff\Form\StaffSeals;
+use App\Staff\Service\StaffPages;
+use JsonException;
+use LogicException;
+use UnexpectedValueException;
 
 /**
- * A refresh of the jobs page's live part (#35), as the dashboard's `DashboardPoll` answers one (#14, AIC #193): a
- * refresh of `@jobs-live` alone whose props carry the version the queue has now answers 204 before the part is
- * built, and one whose props were altered answers 400. Tessera sends the part's anchor after its props (protocol 2,
- * AIC #194), so the props are read by the anchor wherever the page places the part.
+ * The jobs page and a refresh of its live part (#35), as the dashboard's `DashboardPoll` answers one (#14, AIC #193):
+ * an admin's request whose props for `@jobs-live` were altered gets 400; a refresh of `@jobs-live` alone whose props
+ * carry the version the queue has now is answered before the part is built, with nothing (204); any other gets the
+ * page. Tessera sends the part's anchor after its props (protocol 2, AIC #194), so the props are read by the anchor
+ * wherever the page places the part.
  */
 final readonly class JobsPoll
 {
     /**
-     * @param JobsAccess      $jobsAccess      The 400 page.
-     * @param TesseraProps    $tesseraProps    Opens a refresh's props.
-     * @param TesseraRequests $tesseraRequests Reads what a request refreshes (AIC #268).
+     * @param JobsAccess $jobsAccess Admins only, and the 400 page.
+     * @param JobsLive   $jobsLive   The live part and its version.
+     * @param StaffSeals $staffSeals Opens a refresh's props.
+     * @param StaffPages $staffPages The staff pages' regions.
+     * @param JobsIntro  $jobsIntro  The intro panel.
      */
     public function __construct(
         private JobsAccess $jobsAccess,
-        private TesseraProps $tesseraProps,
-        private TesseraRequests $tesseraRequests = new TesseraRequests(),
+        private JobsLive $jobsLive,
+        private StaffSeals $staffSeals,
+        private StaffPages $staffPages,
+        private JobsIntro $jobsIntro = new JobsIntro(),
     ) {
     }
 
     /**
-     * Asked before the page builds anything, so the props are verified where a refusal can still answer 400: any
-     * request that sends a token for the part has it opened, and only a refresh of the part alone may answer 204.
+     * The notice is taken only when the whole page is built: a refresh of the part alone, answered with the part
+     * alone, gets the intro without it, and the notice waits in the session for the next whole page.
      *
-     * @param ServerRequestInterface $serverRequest The jobs page's request.
-     * @param string                 $version       What the part shows now (`JobsLive::version()`).
+     * @param Session        $session        The visitor's session.
+     * @param TesseraRequest $tesseraRequest What the request sent through Tessera, maybe the live part's props.
+     * @param GuardFields    $guardFields    The visitor's CSRF token and honeypot, for the failed jobs' forms.
      *
-     * @throws InvalidArgumentException When the refusal's page does not fit the theme.
+     * @throws QueryException           When the queue cannot be read.
+     * @throws JsonException            When the live part's props cannot be sealed.
+     * @throws LogicException           When a key or the status does not fit the theme.
+     * @throws UnexpectedValueException When the kept role is no role.
      *
-     * @return PageResponse|null 204 for a refresh of the part alone whose props carry that version; 400 when a request
-     *                           sends altered props for the part; null when the page is to be built.
+     * @return PageOutcome|null The jobs page; 400 when the props were altered; 403 for anyone but an admin; null for a
+     *                          refresh of the live part alone whose version holds, which 204 answers.
      */
-    public function answer(ServerRequestInterface $serverRequest, string $version): ?PageResponse
+    public function answer(Session $session, TesseraRequest $tesseraRequest, GuardFields $guardFields): ?PageOutcome
     {
-        $target = '@' . JobsLive::ANCHOR;
+        $refused = $this->jobsAccess->guard($session);
 
-        try {
-            $this->tesseraProps->forTarget($serverRequest, $target);
+        if ($refused instanceof PageOutcome) {
+            return $refused;
+        }
 
-            return $this->tesseraProps->unchanged($serverRequest, $target, $version)
-                ? new PageUnchanged()
-                : null;
-        } catch (InvalidEnvelope) {
+        if (!$this->staffSeals->propsHold($tesseraRequest, JobsLive::ANCHOR)) {
             return $this->jobsAccess->altered();
         }
-    }
 
-    /**
-     * A refresh of the part alone is answered with the part alone, so the page built for it shows nothing outside the
-     * part: the intro is built for it without the notice, which waits in the session for the next whole page.
-     *
-     * @param ServerRequestInterface $serverRequest The jobs page's request.
-     *
-     * @return bool Whether it is a refresh, in AIC's protocol, of `@jobs-live` alone, the one request a 204 may answer.
-     */
-    public function partAlone(ServerRequestInterface $serverRequest): bool
-    {
-        return $this->tesseraRequests->read($serverRequest)->refreshesOnly('@' . JobsLive::ANCHOR);
+        $version = $this->jobsLive->version();
+
+        if ($this->staffSeals->unchanged($tesseraRequest, JobsLive::ANCHOR, $version)) {
+            return null;
+        }
+
+        $intro = $tesseraRequest->refreshesOnly('@' . JobsLive::ANCHOR)
+            ? $this->jobsIntro->withoutNotice()
+            : $this->jobsIntro->panel($session);
+
+        return $this->staffPages->page('Jobs', [$intro, $this->jobsLive->part($guardFields, $version)], 200);
     }
 }

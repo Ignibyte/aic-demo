@@ -83,6 +83,7 @@ none
 
 | Class | File |
 | --- | --- |
+| `App\Dashboard\Repository\DashboardMonthRepository` | [modules/dashboard/src/Repository/DashboardMonthRepository.php](../../../modules/dashboard/src/Repository/DashboardMonthRepository.php) |
 | `App\Dashboard\Repository\DashboardRepository` | [modules/dashboard/src/Repository/DashboardRepository.php](../../../modules/dashboard/src/Repository/DashboardRepository.php) |
 | `App\Dashboard\Repository\SalesFigureRepository` | [modules/dashboard/src/Repository/SalesFigureRepository.php](../../../modules/dashboard/src/Repository/SalesFigureRepository.php) |
 | `App\Dashboard\Repository\StockFigureRepository` | [modules/dashboard/src/Repository/StockFigureRepository.php](../../../modules/dashboard/src/Repository/StockFigureRepository.php) |
@@ -96,7 +97,6 @@ none
 | `App\Dashboard\Service\DashboardCharts` | [modules/dashboard/src/Service/DashboardCharts.php](../../../modules/dashboard/src/Service/DashboardCharts.php) |
 | `App\Dashboard\Service\DashboardFeed` | [modules/dashboard/src/Service/DashboardFeed.php](../../../modules/dashboard/src/Service/DashboardFeed.php) |
 | `App\Dashboard\Service\DashboardLive` | [modules/dashboard/src/Service/DashboardLive.php](../../../modules/dashboard/src/Service/DashboardLive.php) |
-| `App\Dashboard\Service\DashboardMonths` | [modules/dashboard/src/Service/DashboardMonths.php](../../../modules/dashboard/src/Service/DashboardMonths.php) |
 | `App\Dashboard\Service\DashboardPoll` | [modules/dashboard/src/Service/DashboardPoll.php](../../../modules/dashboard/src/Service/DashboardPoll.php) |
 | `App\Dashboard\Service\DashboardTiles` | [modules/dashboard/src/Service/DashboardTiles.php](../../../modules/dashboard/src/Service/DashboardTiles.php) |
 | `App\Dashboard\Service\DashboardWords` | [modules/dashboard/src/Service/DashboardWords.php](../../../modules/dashboard/src/Service/DashboardWords.php) |
@@ -109,9 +109,9 @@ none
 - [AIC\Controller](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Database](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Entity](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
-- [AIC\Form](../../../vendor/ignibyte/aic-framework/docs/systems.md#8-form-security)
 - [AIC\Module](../../../vendor/ignibyte/aic-framework/docs/systems.md#2-wiring-and-modules)
 - [AIC\Schema](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
+- [AIC\Session](../../../vendor/ignibyte/aic-framework/docs/systems.md#8-form-security)
 - [AIC\Tessera](../../../vendor/ignibyte/aic-framework/docs/systems.md#7-the-browser-runtime)
 
 ### Other modules
@@ -121,7 +121,7 @@ none
 | [customers](customers.md) | `App\Customers\Entity\CustomerTable` |
 | [inventory](inventory.md) | `App\Inventory\Entity\VehicleTable`, `App\Inventory\Enum\VehicleStatus`, `App\Inventory\Repository\TodayRepository` |
 | [sales](sales.md) | `App\Sales\Entity\Sale`, `App\Sales\Entity\SaleTable`, `App\Sales\Repository\SaleRepository` |
-| [staff](staff.md) | `App\Staff\Service\StaffDealership`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffSession` |
+| [staff](staff.md) | `App\Staff\Entity\PageOutcome`, `App\Staff\Entity\StaffMember`, `App\Staff\Form\StaffSeals`, `App\Staff\Service\StaffDealership`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffSession` |
 
 ## Used by
 

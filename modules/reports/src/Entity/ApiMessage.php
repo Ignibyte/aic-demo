@@ -17,8 +17,8 @@ final readonly class ApiMessage implements JsonSerializable
      * @param array<string, string> $fields Each refused field's error, by its name; empty for none.
      */
     public function __construct(
-        private string $error,
-        private array $fields = [],
+        public string $error,
+        public array $fields = [],
     ) {
     }
 

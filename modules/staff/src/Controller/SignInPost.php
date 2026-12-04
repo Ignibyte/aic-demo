@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Staff\Controller;
 
 use AIC\Auth\Application\Authenticator;
-use AIC\Auth\Domain\SignedInUser;
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageFullVisit;
-use AIC\Form\Application\PostedFields;
+use AIC\Form\Application\FormTokens;
 use AIC\Form\Domain\SameOriginPath;
-use App\Staff\Entity\StaffMember;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Staff\Form\SignInForm;
 use App\Staff\Repository\StaffRepository;
 use App\Staff\Service\StaffDealership;
@@ -33,20 +34,26 @@ final readonly class SignInPost implements Page
     private const string REFUSED = 'Wrong email or password.';
 
     /**
-     * @param SignInForm      $signInForm      The sign-in page, shown again on a refusal.
+     * @param RequestInputs   $requestInputs   Reads the posted fields.
+     * @param RequestSession  $requestSession  Reads the visitor's session.
+     * @param PageDocuments   $pageDocuments   The theme's document around the form shown again.
+     * @param StaffDealership $staffDealership The dealership's name, for the panel's line.
+     * @param FormTokens      $formTokens      Issues the visitor's guard fields.
      * @param Authenticator   $authenticator   Signs the member in.
      * @param StaffRepository $staffRepository Reads who signed in.
-     * @param StaffDealership $staffDealership The dealership's name, for the panel's line.
      * @param StaffSession    $staffSession    Keeps them in the session.
-     * @param PostedFields    $postedFields    Reads the posted fields.
+     * @param SignInForm      $signInForm      The sign-in page, shown again on a refusal.
      */
     public function __construct(
-        private SignInForm $signInForm,
+        private RequestInputs $requestInputs,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
+        private StaffDealership $staffDealership,
+        private FormTokens $formTokens,
         private Authenticator $authenticator,
         private StaffRepository $staffRepository,
-        private StaffDealership $staffDealership,
-        private StaffSession $staffSession = new StaffSession(),
-        private PostedFields $postedFields = new PostedFields(),
+        private StaffSession $staffSession,
+        private SignInForm $signInForm,
     ) {
     }
 
@@ -62,21 +69,44 @@ final readonly class SignInPost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $email = $this->postedFields->value($serverRequest, 'email');
-        $next = $this->postedFields->value($serverRequest, 'next');
-        $password = $this->postedFields->value($serverRequest, 'password');
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $email = $inputValues->posted('email');
+        $next = $inputValues->posted('next');
         // login() hands back what StaffRepository read with the credentials (AIC #238), so the member is read once.
-        $signedIn = $this->authenticator->login($serverRequest, $email, $password);
-        $staffMember = $signedIn instanceof SignedInUser
-            ? $this->staffRepository->signedIn($signedIn)
-            : null;
+        $signedIn = $this->authenticator->login($serverRequest, $email, $inputValues->posted('password'));
+        $staffMember = $this->staffRepository->signedIn($signedIn);
 
-        if (!$staffMember instanceof StaffMember) {
-            return $this->signInForm->page($serverRequest, $email, $next, self::REFUSED, 422, $this->staffDealership->name());
+        if ($staffMember === null) {
+            return $this->refused($serverRequest, $email, $next);
         }
 
-        $this->staffSession->remember($serverRequest, $staffMember);
+        $this->staffSession->remember($this->requestSession->read($serverRequest), $staffMember);
 
         return new PageFullVisit((new SameOriginPath('/app'))->resolve($next));
+    }
+
+    /**
+     * @param ServerRequestInterface $serverRequest The refused post, with its session.
+     * @param string                 $email         The email to show again.
+     * @param string                 $next          Where to go after signing in.
+     *
+     * @throws RuntimeException When the dealership's name cannot be read.
+     * @throws LogicException   When the page does not fit the theme, or the request carries no session.
+     *
+     * @return PageResponse The form again, 422, saying the email or password was wrong.
+     */
+    private function refused(ServerRequestInterface $serverRequest, string $email, string $next): PageResponse
+    {
+        $pageOutcome = $this->signInForm->page(
+            $this->requestSession->read($serverRequest),
+            $this->formTokens->guard($serverRequest),
+            $email,
+            $next,
+            self::REFUSED,
+            422,
+            $this->staffDealership->name(),
+        );
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

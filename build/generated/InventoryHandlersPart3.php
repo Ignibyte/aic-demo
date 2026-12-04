@@ -5,15 +5,10 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
-use AIC\Entity\Application\EntityStore;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Inventory\Controller\InventoryListPage;
-use App\Inventory\Controller\VehicleDeletePage;
-use App\Inventory\Controller\VehicleDeletePost;
-use App\Inventory\Form\VehicleRowForm;
-use App\Inventory\Repository\VehicleRepository;
-use App\Inventory\Service\InventoryList;
-use App\Staff\Service\StaffPages;
+use App\Inventory\Controller\VehicleEditPage;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -38,20 +33,15 @@ final readonly class InventoryHandlersPart3
     public function byId(): array
     {
         $inventoryHandlerServices = new InventoryHandlerServices($this->handlerContext);
-        $entityStore = new EntityStore($this->handlerContext->database());
-        $inventoryList = new InventoryList(new VehicleRepository($entityStore), new VehicleRowForm($this->handlerContext->envelopeCodec()));
 
         return [
-            InventoryListPage::class => $this->handlerContext->page(
-                new InventoryListPage(new StaffPages($this->handlerContext->documents()), $inventoryList),
-                'signed-in',
-            ),
-            VehicleDeletePage::class => $this->handlerContext->page(
-                new VehicleDeletePage($inventoryHandlerServices->vehicleServices()),
-                'signed-in',
-            ),
-            VehicleDeletePost::class => $this->handlerContext->page(
-                new VehicleDeletePost($inventoryHandlerServices->vehicleServices()),
+            VehicleEditPage::class => $this->handlerContext->page(
+                new VehicleEditPage(
+                    new RequestInputs(),
+                    new FormTokens(),
+                    $this->handlerContext->documents(),
+                    $inventoryHandlerServices->vehicleSaves(),
+                ),
                 'signed-in',
             ),
         ];

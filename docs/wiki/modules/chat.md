@@ -164,6 +164,7 @@ none
 - [AIC\Database](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Entity](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Form](../../../vendor/ignibyte/aic-framework/docs/systems.md#8-form-security)
+- [AIC\Http](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Module](../../../vendor/ignibyte/aic-framework/docs/systems.md#2-wiring-and-modules)
 - [AIC\Notification](../../../vendor/ignibyte/aic-framework/docs/systems.md#10-background-work)
 - [AIC\Queue](../../../vendor/ignibyte/aic-framework/docs/systems.md#10-background-work)
@@ -176,9 +177,9 @@ none
 | Module | Classes it uses |
 | --- | --- |
 | [inventory](inventory.md) | `App\Inventory\Entity\ListedVehicle`, `App\Inventory\Entity\VehicleTable` |
-| [leads](leads.md) | `App\Leads\Repository\VehicleLeadRepository` |
+| [leads](leads.md) | `App\Leads\Repository\LeadRowRepository`, `App\Leads\Repository\VehicleLeadRepository` |
 | [settings](settings.md) | `App\Settings\Service\DealershipProfiles` |
-| [staff](staff.md) | `App\Staff\Entity\StaffMember`, `App\Staff\Entity\StaffTable`, `App\Staff\Enum\Role`, `App\Staff\Form\StaffSeals`, `App\Staff\Service\StaffNotices`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffRequests`, `App\Staff\Service\StaffSession` |
+| [staff](staff.md) | `App\Staff\Entity\PageOutcome`, `App\Staff\Entity\StaffMember`, `App\Staff\Entity\StaffTable`, `App\Staff\Enum\Role`, `App\Staff\Form\StaffSeals`, `App\Staff\Service\StaffNotices`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffSession` |
 
 ## Used by
 

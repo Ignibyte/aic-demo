@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Chat\Service;
 
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Chat\Entity\Chat;
 use App\Chat\Enum\ChatSide;
 use App\Chat\Repository\ChatRepository;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use UnexpectedValueException;
 
 use function array_key_exists;
@@ -38,17 +39,18 @@ final readonly class ChatMarks
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The member's typing post, routed with the chat's `id`.
+     * @param InputValues $inputValues The member's typing post, routed with the chat's `id`, as values.
+     * @param Session     $session     The member's session.
      *
      * @throws QueryException           When the chat cannot be read or written.
-     * @throws LogicException           When the request carries no session, or a type is malformed.
+     * @throws LogicException           When a type is malformed.
      * @throws UnexpectedValueException When the kept role is no role.
      */
-    public function staffTyping(ServerRequestInterface $serverRequest): void
+    public function staffTyping(InputValues $inputValues, Session $session): void
     {
-        $chat = $this->chatAccess->routed($serverRequest);
+        $chat = $this->chatAccess->routed($inputValues);
 
-        if (!$chat instanceof Chat || !$chat->open || !$this->chatAccess->viewer($serverRequest)->mayRead($chat)) {
+        if (!$chat instanceof Chat || !$chat->open || !$this->chatAccess->viewer($session)->mayRead($chat)) {
             return;
         }
 
@@ -56,14 +58,14 @@ final readonly class ChatMarks
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The visitor's typing post, with its session.
+     * @param Session $session The visitor's session.
      *
      * @throws QueryException When the chat cannot be read or written.
-     * @throws LogicException When the request carries no session, or a type is malformed.
+     * @throws LogicException When a type is malformed.
      */
-    public function typing(ServerRequestInterface $serverRequest): void
+    public function typing(Session $session): void
     {
-        $chat = $this->openChat($serverRequest);
+        $chat = $this->openChat($session);
 
         if (!$chat instanceof Chat) {
             return;
@@ -78,20 +80,22 @@ final readonly class ChatMarks
      * the dock showed when it was sent, never what the chat holds when it lands (#49). A read that names no seq writes
      * nothing.
      *
-     * @param ServerRequestInterface $serverRequest The visitor's read post, with its session and the dock's signals.
+     * @param Session $session The visitor's session.
+     * @param string  $signals The read post's `Tessera-Signals` header: the signals of its element's scopes as one
+     *                         JSON object; empty for none.
      *
      * @throws QueryException When the chat cannot be read or written.
-     * @throws LogicException When the request carries no session, or a type is malformed.
+     * @throws LogicException When a type is malformed.
      */
-    public function read(ServerRequestInterface $serverRequest): void
+    public function read(Session $session, string $signals): void
     {
-        $shown = $this->shown($serverRequest);
+        $shown = $this->shown($signals);
 
         if ($shown < 1) {
             return;
         }
 
-        $chat = $this->openChat($serverRequest);
+        $chat = $this->openChat($session);
 
         if (!$chat instanceof Chat) {
             return;
@@ -101,15 +105,15 @@ final readonly class ChatMarks
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A Tessera action, whose `Tessera-Signals` header carries the
-     *                                              signals of its element's scopes as one JSON object.
+     * @param string $header A Tessera action's `Tessera-Signals` header: the signals of its element's scopes as one
+     *                       JSON object.
      *
      * @return int The `chatShown` signal: the seq of the newest message the dock showed; 0 when there is none, or it
      *             is not an integer.
      */
-    private function shown(ServerRequestInterface $serverRequest): int
+    private function shown(string $header): int
     {
-        $signals = json_decode($serverRequest->getHeaderLine('Tessera-Signals'), true);
+        $signals = json_decode($header, true);
 
         if (!is_array($signals) || !array_key_exists('chatShown', $signals) || !is_int($signals['chatShown'])) {
             return 0;
@@ -119,16 +123,16 @@ final readonly class ChatMarks
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request, with its session.
+     * @param Session $session A visitor's session.
      *
      * @throws QueryException When the chats cannot be read.
-     * @throws LogicException When the request carries no session, or a type is malformed.
+     * @throws LogicException When a type is malformed.
      *
      * @return Chat|null The open chat the session's envelope names, when its key is the visitor's; null otherwise.
      */
-    private function openChat(ServerRequestInterface $serverRequest): ?Chat
+    private function openChat(Session $session): ?Chat
     {
-        $chatVisitor = $this->chatVisitors->visitor($serverRequest);
+        $chatVisitor = $this->chatVisitors->visitor($session);
 
         return $this->chatRepository->visitorsOpen($chatVisitor->chatId, $chatVisitor->key);
     }

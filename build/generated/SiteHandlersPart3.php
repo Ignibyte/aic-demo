@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Site\Controller\ResilienceFullVisitPage;
-use App\Site\Controller\ResilienceFullVisitPost;
-use App\Site\Controller\ResilienceProtocolPage;
+use App\Site\Controller\ResilienceRefusedPost;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -32,15 +32,16 @@ final readonly class SiteHandlersPart3
      */
     public function byId(): array
     {
-        $siteHandlerServices = new SiteHandlerServices($this->handlerContext);
+        $siteHandlerServices = new SiteHandlerServices();
 
         return [
-            ResilienceFullVisitPage::class => $this->handlerContext->page(
-                new ResilienceFullVisitPage($siteHandlerServices->resilienceSamples()),
-            ),
-            ResilienceFullVisitPost::class => $this->handlerContext->page(new ResilienceFullVisitPost()),
-            ResilienceProtocolPage::class => $this->handlerContext->page(
-                new ResilienceProtocolPage($siteHandlerServices->resilienceSamples()),
+            ResilienceRefusedPost::class => $this->handlerContext->page(
+                new ResilienceRefusedPost(
+                    new RequestInputs(),
+                    new FormTokens(),
+                    $this->handlerContext->documents(),
+                    $siteHandlerServices->resilienceSamples(),
+                ),
             ),
         ];
     }

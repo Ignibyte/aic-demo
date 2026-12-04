@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Chat\Form;
 
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Controller\Domain\PageDocument;
+use AIC\Session\Contracts\Session;
 use App\Chat\Entity\ChatSummary;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffNotices;
 use App\Staff\Service\StaffPages;
 use App\Theme\Components\ChatList\ChatList;
 use App\Theme\Components\ChatList\ChatRow;
 use App\Theme\Components\Panel\Panel;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The staff's chat list page (#32): a close's notice when one waits, then the list, keyed `chats` and anchored
@@ -22,7 +22,7 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class ChatLists
 {
     /**
-     * @param StaffPages   $staffPages   The staff pages' document.
+     * @param StaffPages   $staffPages   The staff pages' regions.
      * @param StaffNotices $staffNotices A close's notice.
      */
     public function __construct(
@@ -32,19 +32,19 @@ final readonly class ChatLists
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The list's request, with its session.
-     * @param list<ChatSummary>      $summaries     The chats the member sees.
-     * @param string                 $props         The list's sealed version.
+     * @param Session           $session   The member's session, which holds a close's notice.
+     * @param list<ChatSummary> $summaries The chats the member sees.
+     * @param string            $props     The list's sealed version.
      *
-     * @throws LogicException When the request carries no session, or a key, the token or the status does not fit.
+     * @throws LogicException When a key, the token or the status does not fit.
      *
-     * @return PageDocument The list's page.
+     * @return PageOutcome The list's page.
      */
-    public function page(ServerRequestInterface $serverRequest, array $summaries, string $props): PageDocument
+    public function page(Session $session, array $summaries, string $props): PageOutcome
     {
         $body = [];
 
-        foreach ($this->staffNotices->take($serverRequest, 'chats-notice') as $key => $notice) {
+        foreach ($this->staffNotices->take($session, 'chats-notice') as $key => $notice) {
             $body[] = new KeyedComponent($key, $notice);
         }
 

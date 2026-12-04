@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Site\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
 use App\Site\Service\ResilienceSamples;
 use LogicException;
 use Override;
@@ -18,9 +20,13 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class ResilienceFullVisitPage implements Page
 {
     /**
+     * @param FormTokens        $formTokens        Issues the forms' guard fields.
+     * @param PageDocuments     $pageDocuments     The theme's document around the page.
      * @param ResilienceSamples $resilienceSamples The unwatched cases.
      */
     public function __construct(
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
         private ResilienceSamples $resilienceSamples,
     ) {
     }
@@ -36,6 +42,8 @@ final readonly class ResilienceFullVisitPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->resilienceSamples->fullVisit($serverRequest);
+        $pageOutcome = $this->resilienceSamples->fullVisit($this->formTokens->guard($serverRequest));
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

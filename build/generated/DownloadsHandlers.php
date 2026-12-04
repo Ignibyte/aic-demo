@@ -4,16 +4,12 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Container\Exception\ContainerException;
-use AIC\Entity\Application\EntityStore;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use AIC\Queue\Application\PostgresQueue;
+use AIC\Session\Application\RequestSession;
 use AIC\Storage\Application\PrivateFiles;
-use AIC\Storage\Application\PublicFiles;
 use App\Downloads\Controller\PhotoBundleStream;
 use App\Downloads\Service\PhotoBundleDownloads;
-use App\Photos\Service\PhotoBundles;
-use App\Staff\Service\StaffPages;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -31,23 +27,24 @@ final readonly class DownloadsHandlers
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
-     *
      * @return array<string, RequestHandlerInterface> The module's handlers by id.
      */
     public function byId(): array
     {
-        $entityStore = new EntityStore($this->handlerContext->database());
-        $photoBundles = new PhotoBundles(
-            $entityStore,
-            new PublicFiles($this->handlerContext->roots()->root()),
-            new PrivateFiles($this->handlerContext->roots()->root()),
-            new PostgresQueue($this->handlerContext->database()),
-        );
-        $photoBundleDownloads = new PhotoBundleDownloads($entityStore, new StaffPages($this->handlerContext->documents()), $photoBundles);
+        $vehicleRecordRepository = (new InventoryExports())->vehicleRecordRepository($this->handlerContext->database());
+        $photoBundles = (new PhotosExports())->photoBundles($this->handlerContext->database(), $this->handlerContext->roots()->root());
+        $photoBundleDownloads = new PhotoBundleDownloads($vehicleRecordRepository, $photoBundles);
 
         return [
-            PhotoBundleStream::class => $this->handlerContext->stream(new PhotoBundleStream($photoBundleDownloads), 'signed-in'),
+            PhotoBundleStream::class => $this->handlerContext->stream(
+                new PhotoBundleStream(
+                    new RequestInputs(),
+                    new RequestSession(),
+                    new PrivateFiles($this->handlerContext->roots()->root()),
+                    $photoBundleDownloads,
+                ),
+                'signed-in',
+            ),
         ];
     }
 }

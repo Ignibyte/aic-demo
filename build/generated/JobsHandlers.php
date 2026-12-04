@@ -5,17 +5,15 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
 use AIC\Module\Application\HandlerContext;
-use AIC\Queue\Application\PostgresQueue;
 use AIC\Queue\Application\QueueRecords;
-use AIC\Tessera\Application\TesseraProps;
-use App\Jobs\Controller\FailedDiscardPost;
-use App\Jobs\Controller\FailedRetryPost;
+use AIC\Session\Application\RequestSession;
+use AIC\Tessera\Application\TesseraRequests;
 use App\Jobs\Controller\JobsPage;
-use App\Jobs\Service\FailedMoves;
-use App\Jobs\Service\JobsAccess;
 use App\Jobs\Service\JobsLive;
 use App\Jobs\Service\JobsPoll;
+use App\Staff\Form\StaffSeals;
 use App\Staff\Service\StaffPages;
 use Psr\Http\Server\RequestHandlerInterface;
 
@@ -40,17 +38,21 @@ final readonly class JobsHandlers
      */
     public function byId(): array
     {
-        $staffPages = new StaffPages($this->handlerContext->documents());
-        $jobsAccess = new JobsAccess($staffPages);
+        $jobsHandlerServices = new JobsHandlerServices($this->handlerContext);
         $jobsLive = new JobsLive(new QueueRecords($this->handlerContext->database()), $this->handlerContext->envelopeCodec());
-        $jobsPoll = new JobsPoll($jobsAccess, new TesseraProps($this->handlerContext->envelopeCodec()));
-        $postgresQueue = new PostgresQueue($this->handlerContext->database());
-        $failedMoves = new FailedMoves($jobsAccess, $postgresQueue);
+        $staffPages = new StaffPages();
+        $jobsPoll = new JobsPoll(
+            $jobsHandlerServices->jobsAccess(),
+            $jobsLive,
+            new StaffSeals($this->handlerContext->envelopeCodec()),
+            $staffPages,
+        );
 
         return [
-            FailedDiscardPost::class => $this->handlerContext->page(new FailedDiscardPost($failedMoves), 'signed-in'),
-            FailedRetryPost::class => $this->handlerContext->page(new FailedRetryPost($failedMoves), 'signed-in'),
-            JobsPage::class => $this->handlerContext->page(new JobsPage($staffPages, $jobsAccess, $jobsLive, $jobsPoll), 'signed-in'),
+            JobsPage::class => $this->handlerContext->page(
+                new JobsPage(new RequestSession(), new TesseraRequests(), new FormTokens(), $this->handlerContext->documents(), $jobsPoll),
+                'signed-in',
+            ),
         ];
     }
 }

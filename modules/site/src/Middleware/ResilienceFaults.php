@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Site\Middleware;
 
 use AIC\Http\Application\ResponseBuilder;
+use AIC\Session\Application\RequestSession;
 use AIC\Tessera\Domain\TesseraRequest;
 use App\Site\Service\ResilienceCases;
 use App\Site\Service\ResilienceOutage;
@@ -39,10 +40,12 @@ final readonly class ResilienceFaults implements MiddlewareInterface
     /**
      * @param ResponseBuilder  $responseBuilder  Makes the answers.
      * @param ResilienceOutage $resilienceOutage The feed's outage.
+     * @param RequestSession   $requestSession   Reads the visitor's session, where the outage is kept.
      */
     public function __construct(
         private ResponseBuilder $responseBuilder,
         private ResilienceOutage $resilienceOutage = new ResilienceOutage(),
+        private RequestSession $requestSession = new RequestSession(),
     ) {
     }
 
@@ -119,7 +122,7 @@ final readonly class ResilienceFaults implements MiddlewareInterface
             return null;
         }
 
-        return $this->resilienceOutage->fails($serverRequest)
+        return $this->resilienceOutage->fails($this->requestSession->read($serverRequest))
             ? $this->responseBuilder->create(503, self::TEXT, "The feed is down.\n")
             : null;
     }

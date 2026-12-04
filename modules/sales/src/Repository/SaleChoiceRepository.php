@@ -223,7 +223,7 @@ final readonly class SaleChoiceRepository
     }
 
     /**
-     * Reads the row through a native `Row` parameter, as `SaleRows::sale()` does; so do the two below.
+     * Reads the row through a native `Row` parameter, as `SaleRowRepository::sale()` does; so do the two below.
      *
      * @param Row $row A row of the vehicles.
      *

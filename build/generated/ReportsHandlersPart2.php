@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Reports\Controller\SalesReportApi;
+use AIC\Session\Application\RequestSession;
+use AIC\Storage\Application\PrivateFiles;
+use App\Reports\Controller\ReportExportPost;
+use App\Reports\Controller\ReportExportStream;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -30,15 +34,24 @@ final readonly class ReportsHandlersPart2
      */
     public function byId(): array
     {
-        $reportsHandlerServices = new ReportsHandlerServices($this->handlerContext);
+        $reportsHandlerServicesPart2 = new ReportsHandlerServicesPart2($this->handlerContext);
+        $requestInputs = new RequestInputs();
+        $requestSession = new RequestSession();
+        $privateFiles = new PrivateFiles($this->handlerContext->roots()->root());
 
         return [
-            SalesReportApi::class => $this->handlerContext->api(
-                new SalesReportApi(
-                    $reportsHandlerServices->reportAccess(),
-                    $reportsHandlerServices->rangeChecks(),
-                    $reportsHandlerServices->figureRepository(),
+            ReportExportPost::class => $this->handlerContext->page(
+                new ReportExportPost(
+                    $requestInputs,
+                    $requestSession,
+                    $this->handlerContext->documents(),
+                    $reportsHandlerServicesPart2->exportPosts(),
                 ),
+                'signed-in',
+            ),
+            ReportExportStream::class => $this->handlerContext->stream(
+                new ReportExportStream($requestInputs, $requestSession, $privateFiles, $reportsHandlerServicesPart2->exportDesk()),
+                'signed-in',
             ),
         ];
     }

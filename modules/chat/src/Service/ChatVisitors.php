@@ -6,12 +6,11 @@ namespace App\Chat\Service;
 
 use AIC\Form\Application\EnvelopeCodec;
 use AIC\Form\Exception\InvalidEnvelope;
-use AIC\Session\Application\RequestSession;
+use AIC\Session\Contracts\Session;
 use AIC\Session\Domain\RandomTokens;
 use App\Chat\Entity\ChatVisitor;
 use JsonException;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function ctype_digit;
 use function preg_match;
@@ -36,27 +35,23 @@ final readonly class ChatVisitors
     private const int KEY_LENGTH = 32;
 
     /**
-     * @param EnvelopeCodec  $envelopeCodec  Seals and opens the envelope.
-     * @param RequestSession $requestSession Reads the session off the request.
-     * @param RandomTokens   $randomTokens   Makes the visitor's key, as AIC makes its session ids.
+     * @param EnvelopeCodec $envelopeCodec Seals and opens the envelope.
+     * @param RandomTokens  $randomTokens  Makes the visitor's key, as AIC makes its session ids.
      */
     public function __construct(
         private EnvelopeCodec $envelopeCodec,
-        private RequestSession $requestSession = new RequestSession(),
         private RandomTokens $randomTokens = new RandomTokens(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request, with its session.
-     *
-     * @throws LogicException When the request carries no session.
+     * @param Session $session A visitor's session.
      *
      * @return ChatVisitor The chat and key the session's envelope holds; chat 0 and no key when it holds none.
      */
-    public function visitor(ServerRequestInterface $serverRequest): ChatVisitor
+    public function visitor(Session $session): ChatVisitor
     {
-        $values = $this->opened($this->requestSession->read($serverRequest)->get(self::SESSION_KEY) ?? '');
+        $values = $this->opened($session->get(self::SESSION_KEY) ?? '');
         $chat = $values['chat'] ?? '';
         $key = $values['key'] ?? '';
 
@@ -70,13 +65,13 @@ final readonly class ChatVisitors
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request, with its session.
-     * @param int                    $chatId        The visitor's open chat; 0 for none.
-     * @param string                 $key           The visitor's key.
+     * @param Session $session The visitor's session.
+     * @param int     $chatId  The visitor's open chat; 0 for none.
+     * @param string  $key     The visitor's key.
      *
-     * @throws LogicException When the request carries no session, or the values cannot be sealed.
+     * @throws LogicException When the values cannot be sealed.
      */
-    public function keep(ServerRequestInterface $serverRequest, int $chatId, string $key): void
+    public function keep(Session $session, int $chatId, string $key): void
     {
         $chat = $chatId > 0
             ? (string) $chatId
@@ -88,7 +83,7 @@ final readonly class ChatVisitors
             throw new LogicException('A chat visitor cannot be sealed.', 0, $jsonException);
         }
 
-        $this->requestSession->read($serverRequest)->set(self::SESSION_KEY, $token);
+        $session->set(self::SESSION_KEY, $token);
     }
 
     /**

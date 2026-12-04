@@ -7,6 +7,7 @@ namespace App\Site\Controller;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageRedirect;
+use AIC\Session\Application\RequestSession;
 use App\Site\Service\ResilienceCases;
 use App\Site\Service\ResilienceOutage;
 use LogicException;
@@ -21,9 +22,11 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class ResilienceFeedPost implements Page
 {
     /**
+     * @param RequestSession   $requestSession   Reads the visitor's session.
      * @param ResilienceOutage $resilienceOutage The feed's outage.
      */
     public function __construct(
+        private RequestSession $requestSession,
         private ResilienceOutage $resilienceOutage = new ResilienceOutage(),
     ) {
     }
@@ -38,7 +41,7 @@ final readonly class ResilienceFeedPost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $this->resilienceOutage->start($serverRequest);
+        $this->resilienceOutage->start($this->requestSession->read($serverRequest));
 
         return new PageRedirect(ResilienceCases::FEED);
     }

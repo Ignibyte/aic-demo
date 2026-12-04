@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Settings\Service;
 
 use AIC\Component\Domain\KeyedComponent;
+use AIC\Session\Contracts\Session;
 use App\Staff\Entity\StaffAccount;
 use App\Staff\Entity\StaffMember;
 use App\Staff\Repository\AccountRepository;
@@ -16,7 +17,6 @@ use App\Theme\Components\TableRow\TableCell;
 use App\Theme\Components\TableRow\TableRow;
 use InvalidArgumentException;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 
 use function count;
@@ -45,16 +45,16 @@ final readonly class MemberTable
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The page's request, with its session.
+     * @param Session $session The page's session.
      *
      * @throws RuntimeException When the members cannot be read, or a stored role is no role.
-     * @throws LogicException   When the request has no session, or a key is malformed.
+     * @throws LogicException   When a key is malformed.
      *
      * @return DataTable The table.
      */
-    public function table(ServerRequestInterface $serverRequest): DataTable
+    public function table(Session $session): DataTable
     {
-        $staffMember = $this->staffSession->member($serverRequest);
+        $staffMember = $this->staffSession->member($session);
         $email = $staffMember instanceof StaffMember
             ? $staffMember->email
             : '';

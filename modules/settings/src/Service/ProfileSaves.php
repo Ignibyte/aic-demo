@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace App\Settings\Service;
 
-use AIC\Controller\Contracts\PageResponse;
-use AIC\Controller\Domain\PageRedirect;
+use AIC\Component\Domain\GuardFields;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Settings\Entity\SettingsWrite;
 use App\Settings\Form\ProfileChecks;
 use App\Settings\Form\ProfileEntry;
 use App\Settings\Form\ProfileFields;
 use App\Settings\Form\SettingsSeals;
-use App\Settings\Repository\ProfileRepository;
+use App\Settings\Repository\ProfileSaveRepository;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffNotices;
-use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
@@ -40,19 +41,19 @@ final readonly class ProfileSaves
     ];
 
     /**
-     * @param SettingsAccess    $settingsAccess    Admins only; the 400 page.
-     * @param SettingsPanels    $settingsPanels    The settings page.
-     * @param ProfileRepository $profileRepository Saves the profile.
-     * @param ProfileFields     $profileFields     The profile form.
-     * @param SettingsSeals     $settingsSeals     Opens the form's envelope.
-     * @param ProfileChecks     $profileChecks     Reads and checks the post.
-     * @param ChangeLines       $changeLines       What a 409 says.
-     * @param StaffNotices      $staffNotices      Keeps the save's notice.
+     * @param SettingsAccess        $settingsAccess        The 400 page.
+     * @param SettingsPanels        $settingsPanels        The settings page.
+     * @param ProfileSaveRepository $profileSaveRepository Reads and saves the profile.
+     * @param ProfileFields         $profileFields         The profile form.
+     * @param SettingsSeals         $settingsSeals         Opens the form's envelope.
+     * @param ProfileChecks         $profileChecks         Reads and checks the post.
+     * @param ChangeLines           $changeLines           What a 409 says.
+     * @param StaffNotices          $staffNotices          Keeps the save's notice.
      */
     public function __construct(
         private SettingsAccess $settingsAccess,
         private SettingsPanels $settingsPanels,
-        private ProfileRepository $profileRepository,
+        private ProfileSaveRepository $profileSaveRepository,
         private ProfileFields $profileFields,
         private SettingsSeals $settingsSeals,
         private ProfileChecks $profileChecks = new ProfileChecks(),
@@ -62,74 +63,80 @@ final readonly class ProfileSaves
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted profile form, with its session.
+     * An admin's post: `ProfilePost` refuses anyone else first.
+     *
+     * @param InputValues $inputValues The posted profile form, as values.
+     * @param GuardFields $guardFields The visitor's CSRF token and honeypot.
+     * @param Session     $session     The visitor's session.
      *
      * @throws Throwable When the profile cannot be read or written; a failed save is rolled back.
      *
-     * @return PageResponse 303 to the settings; the page again as 422 or 409; 400; 403 for anyone but an admin.
+     * @return PageOutcome 303 to the settings; the page again as 422 or 409; 400.
      */
-    public function save(ServerRequestInterface $serverRequest): PageResponse
+    public function save(InputValues $inputValues, GuardFields $guardFields, Session $session): PageOutcome
     {
-        $refusal = $this->settingsAccess->guard($serverRequest);
-
-        if ($refusal !== null) {
-            return $refusal;
-        }
-
-        $shown = $this->settingsSeals->shown($serverRequest, ProfileFields::ACTION);
+        $shown = $this->settingsSeals->shown($inputValues, ProfileFields::ACTION);
 
         return $shown === null
             ? $this->settingsAccess->altered()
-            : $this->checked($serverRequest, $shown);
+            : $this->checked($inputValues, $guardFields, $session, $shown);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted profile form, with its session.
-     * @param array<string, string>  $shown         The values the form showed, its envelope whole.
+     * @param InputValues           $inputValues The posted profile form, as values.
+     * @param GuardFields           $guardFields The visitor's CSRF token and honeypot.
+     * @param Session               $session     The visitor's session.
+     * @param array<string, string> $shown       The values the form showed, its envelope whole.
      *
      * @throws Throwable When the profile cannot be read or written; a failed save is rolled back.
      *
-     * @return PageResponse 303 to the settings; the page again as 422 or 409.
+     * @return PageOutcome 303 to the settings; the page again as 422 or 409.
      */
-    private function checked(ServerRequestInterface $serverRequest, array $shown): PageResponse
-    {
-        $profileEntry = $this->profileChecks->posted($serverRequest);
+    private function checked(
+        InputValues $inputValues,
+        GuardFields $guardFields,
+        Session $session,
+        array $shown,
+    ): PageOutcome {
+        $profileEntry = $this->profileChecks->posted($inputValues);
         $errors = $this->profileChecks->errors($profileEntry);
 
         if ($errors !== []) {
-            $form = $this->profileFields->form($serverRequest, $profileEntry, $errors, $shown, '');
+            $form = $this->profileFields->form($guardFields, $profileEntry, $errors, $shown, '');
 
-            return $this->settingsPanels->withProfile($serverRequest, $form, 422);
+            return $this->settingsPanels->withProfile($guardFields, $session, $form, 422);
         }
 
-        if ($this->profileRepository->save($shown, $this->profileChecks->profile($profileEntry)) === SettingsWrite::STALE) {
-            return $this->stale($serverRequest, $profileEntry, $shown);
+        if ($this->profileSaveRepository->save($shown, $this->profileChecks->profile($profileEntry)) === SettingsWrite::STALE) {
+            return $this->stale($guardFields, $session, $profileEntry, $shown);
         }
 
-        $this->staffNotices->keep($serverRequest, "Saved the dealership's profile.");
+        $this->staffNotices->keep($session, "Saved the dealership's profile.");
 
-        return new PageRedirect(SettingsAccess::PAGE);
+        return new PageOutcome(303, 'Saved', SettingsAccess::PAGE);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted profile form, with its session.
-     * @param ProfileEntry           $profileEntry  What was typed, found valid.
-     * @param array<string, string>  $shown         The values the form showed.
+     * @param GuardFields           $guardFields  The visitor's CSRF token and honeypot.
+     * @param Session               $session      The visitor's session.
+     * @param ProfileEntry          $profileEntry What was typed, found valid.
+     * @param array<string, string> $shown        The values the form showed.
      *
      * @throws Throwable When the profile cannot be read, or the page cannot be built.
      *
-     * @return PageResponse The page as 409: what changed, the typed values, the stored ones sealed.
+     * @return PageOutcome The page as 409: what changed, the typed values, the stored ones sealed.
      */
     private function stale(
-        ServerRequestInterface $serverRequest,
+        GuardFields $guardFields,
+        Session $session,
         ProfileEntry $profileEntry,
         array $shown,
-    ): PageResponse {
-        $dealershipProfile = $this->profileRepository->profile();
+    ): PageOutcome {
+        $dealershipProfile = $this->profileSaveRepository->profile();
         $then = $this->profileChecks->profile(new ProfileEntry($shown));
         $message = $this->changeLines->message('the profile', self::LABELS, $then->shown(), $dealershipProfile->shown());
-        $form = $this->profileFields->form($serverRequest, $profileEntry, [], $dealershipProfile->values(), $message);
+        $form = $this->profileFields->form($guardFields, $profileEntry, [], $dealershipProfile->values(), $message);
 
-        return $this->settingsPanels->withProfile($serverRequest, $form, 409);
+        return $this->settingsPanels->withProfile($guardFields, $session, $form, 409);
     }
 }

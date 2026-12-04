@@ -7,14 +7,13 @@ namespace App\Inventory\Form;
 use AIC\Component\Domain\Alert;
 use AIC\Component\Domain\AlertSeverity;
 use AIC\Component\Domain\Form;
-use AIC\Controller\Domain\PageDocument;
-use AIC\Form\Application\FormTokens;
+use AIC\Component\Domain\GuardFields;
 use App\Inventory\Entity\Vehicle;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Form\StaffSeals;
 use App\Staff\Service\StaffPanels;
 use App\Theme\Components\FormActions\FormActions;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The vehicle form's page, to add a vehicle or to edit one: AIC's Form around the grid of fields, an alert above them
@@ -26,34 +25,32 @@ final readonly class VehicleForm
      * @param StaffPanels   $staffPanels   The vehicle pages' frame.
      * @param StaffSeals    $staffSeals    Seals the edited vehicle's path.
      * @param VehicleFields $vehicleFields The grid of fields.
-     * @param FormTokens    $formTokens    Issues the visitor's guard fields.
      */
     public function __construct(
         private StaffPanels $staffPanels,
         private StaffSeals $staffSeals,
         private VehicleFields $vehicleFields = new VehicleFields(),
-        private FormTokens $formTokens = new FormTokens(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
-     * @param VehicleEntry           $vehicleEntry  The values to show.
-     * @param array<string, string>  $errors        Why each refused field is refused, by name.
-     * @param string                 $vin           The edited vehicle's VIN as stored; empty to add a vehicle.
-     * @param int                    $status        200, or 422 after a refusal.
+     * @param GuardFields           $guardFields  The visitor's CSRF token and the honeypot, which the form posts.
+     * @param VehicleEntry          $vehicleEntry The values to show.
+     * @param array<string, string> $errors       Why each refused field is refused, by name.
+     * @param string                $vin          The edited vehicle's VIN as stored; empty to add a vehicle.
+     * @param int                   $status       200, or 422 after a refusal.
      *
-     * @throws LogicException When the request has no session, the envelope cannot be sealed, or a key does not fit the theme.
+     * @throws LogicException When the envelope cannot be sealed, or a key does not fit the theme.
      *
-     * @return PageDocument The form's page: it posts to the list to add, or to the vehicle to edit, and Cancel goes there.
+     * @return PageOutcome The form's page: it posts to the list to add, or to the vehicle to edit, and Cancel goes there.
      */
     public function page(
-        ServerRequestInterface $serverRequest,
+        GuardFields $guardFields,
         VehicleEntry $vehicleEntry,
         array $errors,
         string $vin,
         int $status,
-    ): PageDocument {
+    ): PageOutcome {
         $editing = $vin !== '';
         $path = $editing
             ? Vehicle::PAGES . '/' . $vin
@@ -70,7 +67,7 @@ final readonly class VehicleForm
             ? [$this->staffSeals->field($path)]
             : [];
         $fields = [...$alerts, ...$seal, $grid, $formActions];
-        $form = new Form('vehicle-form', $path, $fields, $this->formTokens->guard($serverRequest));
+        $form = new Form('vehicle-form', $path, $fields, $guardFields);
         $description = "Prices are whole dollars. The cost stays off the vehicle's page.";
 
         return $this->staffPanels->page($title, $title, $description, ['form' => $form], $status);

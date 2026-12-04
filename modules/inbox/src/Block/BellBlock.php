@@ -9,6 +9,7 @@ use AIC\Block\Contracts\Placement;
 use AIC\Component\Contracts\Component;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Component\Domain\SourcedComponent;
+use AIC\Session\Application\RequestSession;
 use App\Inbox\Service\BellPart;
 use App\Inbox\Service\BellParts;
 use App\Inbox\Service\InboxOwners;
@@ -24,12 +25,14 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class BellBlock implements Block
 {
     /**
-     * @param InboxOwners $inboxOwners Whose bell it is.
-     * @param BellParts   $bellParts   Builds it.
+     * @param InboxOwners    $inboxOwners    Whose bell it is.
+     * @param BellParts      $bellParts      Builds it.
+     * @param RequestSession $requestSession Reads the visitor's session.
      */
     public function __construct(
         private InboxOwners $inboxOwners,
         private BellParts $bellParts,
+        private RequestSession $requestSession = new RequestSession(),
     ) {
     }
 
@@ -52,7 +55,7 @@ final readonly class BellBlock implements Block
     #[Override]
     public function component(ServerRequestInterface $serverRequest): Component
     {
-        $bellPart = new BellPart($this->bellParts, $this->inboxOwners->userId($serverRequest));
+        $bellPart = new BellPart($this->bellParts, $this->inboxOwners->userId($this->requestSession->read($serverRequest)));
 
         return new KeyedComponent('bell', new SourcedComponent($bellPart));
     }

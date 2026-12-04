@@ -9,8 +9,10 @@ declare(strict_types=1);
  * its own with JavaScript off. It requires storefront for that frame, the
  * slugs and the figures as written; inventory for the cars, which it reads by
  * their slugs' keys; photos for their main photos; finance for the payment;
- * chat for the dock every store page carries; and settings, whose profile
- * service the store frame is built with. Its factory builds the comparison.
+ * chat for the dock every store page carries; settings, whose profile
+ * service the store frame is built with; and staff for `PageOutcome`, the
+ * regions, status and title the comparison answers, which its controller
+ * places in the store layout. Its factory builds the comparison.
  * The route is /compare, not
  * under /cars, so storefront's /cars/{slug} never catches it. The build reads
  * it; nothing reads it at run time.
@@ -28,5 +30,6 @@ return (new ModuleManifest('compare'))
     ->requires('finance')
     ->requires('chat')
     ->requires('settings')
+    ->requires('staff')
     ->route(RouteMethod::Get, '/compare', ComparePage::class)
     ->factory(CompareServices::class);

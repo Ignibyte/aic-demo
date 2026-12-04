@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Inventory\Service;
 
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Component\Domain\Link;
 use AIC\Component\Domain\SourcedComponent;
 use AIC\Database\Contracts\QueryException;
-use App\Inventory\Entity\Vehicle;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Inventory\Form\VehicleRowForm;
 use App\Inventory\Repository\VehicleRepository;
 use App\Staff\Service\StaffNotices;
 use App\Theme\Components\Panel\Panel;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The inventory list's panel: the notice a delete or a bulk edit left, a link to add a vehicle, the filter bar and the
@@ -22,7 +22,7 @@ use Psr\Http\Message\ServerRequestInterface;
  * their source, `InventoryResults`, which reads the vehicles only when the results are rendered (#14), so a refresh of
  * them alone reads the makes the query is checked against and their own vehicles, and nothing more. A row's own answer
  * (#28) and a bulk edit's (#29) build the panel under the same key, title and results' key, holding their rows alone.
- * The results' action bar posts the visitor's form token, which the results issue from the request.
+ * The results' action bar posts the visitor's form token, which the controller issues.
  */
 final readonly class InventoryList
 {
@@ -65,31 +65,33 @@ final readonly class InventoryList
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The list's request, with its query parameters.
+     * @param InputValues $inputValues The list's request, with its query parameters, as values.
+     * @param Session     $session     Its session, which keeps the last delete's or bulk edit's notice.
+     * @param GuardFields $guardFields The visitor's CSRF token and the honeypot, which the action bar posts (#29).
      *
      * @throws QueryException When the makes cannot be read.
-     * @throws LogicException When the request carries no session, or a key is malformed.
+     * @throws LogicException When a key is malformed.
      *
      * @return Panel The list, in a wide panel.
      */
-    public function panel(ServerRequestInterface $serverRequest): Panel
+    public function panel(InputValues $inputValues, Session $session, GuardFields $guardFields): Panel
     {
         $makes = $this->vehicleRepository->makes();
-        $inventoryQuery = $this->inventoryQueries->read($serverRequest, $makes);
+        $inventoryQuery = $this->inventoryQueries->read($inputValues, $makes);
         $body = [];
 
-        foreach ($this->staffNotices->take($serverRequest, 'inventory-notice') as $key => $notice) {
+        foreach ($this->staffNotices->take($session, 'inventory-notice') as $key => $notice) {
             $body[] = new KeyedComponent($key, $notice);
         }
 
-        $body[] = new KeyedComponent('add', new Link('Add a vehicle', Vehicle::PAGES . '/new'));
+        $body[] = new KeyedComponent('add', $this->inventoryFilters->addLink());
         $body[] = new KeyedComponent('filters', $this->inventoryFilters->filterBar($inventoryQuery, $makes));
         $inventoryResults = new InventoryResults(
             $this->vehicleRepository,
             $this->inventoryTable,
             $inventoryQuery,
             $this->vehicleRowForm,
-            $serverRequest,
+            $guardFields,
         );
         $body[] = new KeyedComponent(self::RESULTS, new SourcedComponent($inventoryResults), '', InventoryTable::ANCHOR);
 

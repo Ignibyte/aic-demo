@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace App\Leads\Form;
 
 use AIC\Component\Domain\Form;
-use AIC\Form\Application\FormTokens;
+use AIC\Component\Domain\GuardFields;
 use App\Leads\Entity\Lead;
 use App\Leads\Entity\Seller;
 use App\Theme\Components\SelectField\SelectField;
 use App\Theme\Components\SelectField\SelectOption;
 use App\Theme\Components\SubmitButton\SubmitButton;
-use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The forms on an open lead's page for someone who may move it (#18): reassign it to another salesperson, named by
@@ -21,24 +19,14 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class LeadActions
 {
     /**
-     * @param FormTokens $formTokens Issues the guard fields.
-     */
-    public function __construct(
-        private FormTokens $formTokens = new FormTokens(),
-    ) {
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The page's request, with its session.
-     * @param Lead                   $lead          The lead.
-     * @param list<Seller>           $sellers       The salespeople.
-     * @param string                 $error         Why the last reassign was refused; empty when none was.
-     *
-     * @throws LogicException When the request carries no session.
+     * @param GuardFields  $guardFields The viewer's form token and honeypot.
+     * @param Lead         $lead        The lead.
+     * @param list<Seller> $sellers     The salespeople.
+     * @param string       $error       Why the last reassign was refused; empty when none was.
      *
      * @return Form Reassign: the salespeople, the lead's own chosen.
      */
-    public function assign(ServerRequestInterface $serverRequest, Lead $lead, array $sellers, string $error): Form
+    public function assign(GuardFields $guardFields, Lead $lead, array $sellers, string $error): Form
     {
         $seller = $lead->seller;
         $current = $seller instanceof Seller
@@ -53,21 +41,19 @@ final readonly class LeadActions
         $selectField = new SelectField('lead-salesperson', 'salesperson', 'Salesperson', 'Choose a salesperson', $options, $error, false);
         $fields = [$selectField, new SubmitButton('Reassign', 'lead-assign', '')];
 
-        return new Form('lead-assign-form', $lead->path() . '/assign', $fields, $this->formTokens->guard($serverRequest));
+        return new Form('lead-assign-form', $lead->path() . '/assign', $fields, $guardFields);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The page's request, with its session.
-     * @param Lead                   $lead          The lead.
-     *
-     * @throws LogicException When the request carries no session.
+     * @param GuardFields $guardFields The viewer's form token and honeypot.
+     * @param Lead        $lead        The lead.
      *
      * @return Form Close: one button.
      */
-    public function close(ServerRequestInterface $serverRequest, Lead $lead): Form
+    public function close(GuardFields $guardFields, Lead $lead): Form
     {
         $fields = [new SubmitButton('Close this lead', 'lead-close', '')];
 
-        return new Form('lead-close-form', $lead->path() . '/close', $fields, $this->formTokens->guard($serverRequest));
+        return new Form('lead-close-form', $lead->path() . '/close', $fields, $guardFields);
     }
 }

@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
 use AIC\Notification\Application\Inbox;
-use App\Inbox\Controller\BellEvents;
+use AIC\Session\Application\RequestSession;
 use App\Inbox\Controller\InboxPage;
-use App\Inbox\Controller\InboxReadAllPost;
-use App\Inbox\Controller\NotificationPage;
-use App\Inbox\Service\BellStreams;
 use App\Inbox\Service\InboxList;
 use App\Inbox\Service\InboxOwners;
 use App\Inbox\Service\InboxRows;
@@ -41,18 +40,20 @@ final readonly class InboxHandlers
     {
         $inboxHandlerServices = new InboxHandlerServices($this->handlerContext);
         $inbox = new Inbox($this->handlerContext->database());
-        $inboxOwners = new InboxOwners();
-        $inboxList = new InboxList($inbox, $inboxOwners, new InboxRows($inboxHandlerServices->bellParts()));
-        $bellStreams = new BellStreams($inboxOwners, $inbox, $inboxHandlerServices->bellParts());
+        $inboxList = new InboxList($inbox, new InboxOwners(), new InboxRows($inboxHandlerServices->bellParts()));
 
         return [
-            BellEvents::class => $this->handlerContext->stream(new BellEvents($bellStreams), 'signed-in'),
             InboxPage::class => $this->handlerContext->page(
-                new InboxPage(new StaffPages($this->handlerContext->documents()), $inboxList),
+                new InboxPage(
+                    new RequestInputs(),
+                    new RequestSession(),
+                    new FormTokens(),
+                    $this->handlerContext->documents(),
+                    new StaffPages(),
+                    $inboxList,
+                ),
                 'signed-in',
             ),
-            InboxReadAllPost::class => $this->handlerContext->page(new InboxReadAllPost($inboxHandlerServices->inboxMoves()), 'signed-in'),
-            NotificationPage::class => $this->handlerContext->page(new NotificationPage($inboxHandlerServices->inboxMoves()), 'signed-in'),
         ];
     }
 }

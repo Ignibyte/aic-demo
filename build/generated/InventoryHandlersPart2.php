@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Inventory\Controller\VehiclePhotoDeletePost;
-use App\Inventory\Controller\VehiclePhotoPost;
-use App\Inventory\Controller\VehiclePhotoStream;
-use App\Inventory\Controller\VehicleUpdatePost;
+use AIC\Session\Application\RequestSession;
+use App\Inventory\Controller\VehiclePage;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -33,23 +33,17 @@ final readonly class InventoryHandlersPart2
      */
     public function byId(): array
     {
-        $inventoryHandlerServicesPart2 = new InventoryHandlerServicesPart2($this->handlerContext);
+        $inventoryHandlerServicesPart3 = new InventoryHandlerServicesPart3($this->handlerContext);
 
         return [
-            VehiclePhotoDeletePost::class => $this->handlerContext->page(
-                new VehiclePhotoDeletePost($inventoryHandlerServicesPart2->vehiclePhotoForms()),
-                'signed-in',
-            ),
-            VehiclePhotoPost::class => $this->handlerContext->page(
-                new VehiclePhotoPost($inventoryHandlerServicesPart2->vehiclePhotoForms()),
-                'signed-in',
-            ),
-            VehiclePhotoStream::class => $this->handlerContext->stream(
-                new VehiclePhotoStream($inventoryHandlerServicesPart2->vehiclePhotoForms()),
-                'signed-in',
-            ),
-            VehicleUpdatePost::class => $this->handlerContext->page(
-                new VehicleUpdatePost($inventoryHandlerServicesPart2->vehicleSaves()),
+            VehiclePage::class => $this->handlerContext->page(
+                new VehiclePage(
+                    new RequestInputs(),
+                    new FormTokens(),
+                    new RequestSession(),
+                    $this->handlerContext->documents(),
+                    $inventoryHandlerServicesPart3->vehicleCards(),
+                ),
                 'signed-in',
             ),
         ];

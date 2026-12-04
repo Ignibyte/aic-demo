@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Customers\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Application\RequestInputs;
 use App\Customers\Form\CustomerRowEdits;
 use LogicException;
 use Override;
@@ -19,9 +21,13 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class CustomerRowPage implements Page
 {
     /**
+     * @param RequestInputs    $requestInputs    Reads the request's values.
+     * @param PageDocuments    $pageDocuments    The theme's document around the page.
      * @param CustomerRowEdits $customerRowEdits The row's flows.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private PageDocuments $pageDocuments,
         private CustomerRowEdits $customerRowEdits,
     ) {
     }
@@ -37,6 +43,9 @@ final readonly class CustomerRowPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->customerRowEdits->shown($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $pageOutcome = $this->customerRowEdits->shown($inputValues);
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

@@ -16,7 +16,6 @@ use AIC\Entity\Domain\DateBucket;
 use AIC\Entity\Domain\Grouping;
 use App\Dashboard\Entity\Figure;
 use App\Dashboard\Entity\MonthSales;
-use App\Dashboard\Service\DashboardMonths;
 use App\Sales\Entity\SaleTable;
 use InvalidArgumentException;
 
@@ -31,14 +30,14 @@ use function usort;
 final readonly class SalesFigureRepository
 {
     /**
-     * @param EntityStore     $entityStore     The entity store.
-     * @param SaleTable       $saleTable       The `sales` entity type, sales'.
-     * @param DashboardMonths $dashboardMonths The months, from today.
+     * @param EntityStore              $entityStore              The entity store.
+     * @param DashboardMonthRepository $dashboardMonthRepository The months, from today.
+     * @param SaleTable                $saleTable                The `sales` entity type, sales'.
      */
     public function __construct(
         private EntityStore $entityStore,
+        private DashboardMonthRepository $dashboardMonthRepository,
         private SaleTable $saleTable = new SaleTable(),
-        private DashboardMonths $dashboardMonths = new DashboardMonths(),
     ) {
     }
 
@@ -78,7 +77,7 @@ final readonly class SalesFigureRepository
      */
     public function months(string $today): array
     {
-        $firstDay = $this->dashboardMonths->firstDay($today);
+        $firstDay = $this->dashboardMonthRepository->firstDay($today);
         $rows = $this->entityStore->query($this->saleTable->type())
             ->where('sold_on', $firstDay, Comparison::GreaterOrEqual)
             ->totals()
@@ -105,7 +104,7 @@ final readonly class SalesFigureRepository
     {
         $rows = $this->entityStore->query($this->saleTable->type())
             ->with('salesperson_id', 'u')
-            ->where('sold_on', $this->dashboardMonths->firstDay($today), Comparison::GreaterOrEqual)
+            ->where('sold_on', $this->dashboardMonthRepository->firstDay($today), Comparison::GreaterOrEqual)
             ->totals()
             ->report(
                 [new Grouping('name', 'u.name'), new Grouping('salesperson_id', 'salesperson_id')],
@@ -131,8 +130,8 @@ final readonly class SalesFigureRepository
     private function month(string $today, int $back): array
     {
         return [
-            new Condition('sold_on', $this->dashboardMonths->key($today, $back) . '-01', Comparison::GreaterOrEqual),
-            new Condition('sold_on', $this->dashboardMonths->key($today, $back - 1) . '-01', Comparison::LessThan),
+            new Condition('sold_on', $this->dashboardMonthRepository->key($today, $back) . '-01', Comparison::GreaterOrEqual),
+            new Condition('sold_on', $this->dashboardMonthRepository->key($today, $back - 1) . '-01', Comparison::LessThan),
         ];
     }
 
@@ -149,6 +148,6 @@ final readonly class SalesFigureRepository
      */
     private function monthSales(Row $row, bool $first): MonthSales
     {
-        return $this->dashboardMonths->month($row->string('month'), $first, $row->int('sales'));
+        return $this->dashboardMonthRepository->month($row->string('month'), $first, $row->int('sales'));
     }
 }

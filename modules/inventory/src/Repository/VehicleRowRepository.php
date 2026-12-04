@@ -2,29 +2,25 @@
 
 declare(strict_types=1);
 
-namespace App\Inventory\Service;
+namespace App\Inventory\Repository;
 
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use App\Inventory\Entity\Vehicle;
 use App\Inventory\Entity\VehicleLot;
 use App\Inventory\Entity\VehiclePrice;
+use App\Inventory\Enum\VehicleLocation;
+use App\Inventory\Enum\VehicleStatus;
 use UnexpectedValueException;
 
 /**
- * A row of `vehicles` read into a `Vehicle`, and a `Vehicle` as the values the entity store saves by field, for both
- * repositories: the list's and the one that writes a vehicle at a time.
+ * A row of `vehicles` read into a `Vehicle`, and a `Vehicle` as the values the entity store saves by field, for the
+ * repositories that read and write vehicles: the list's, the batch's, the public side's and the one that writes a
+ * vehicle at a time. A repository of its own, so they take it as #388 asks (a Repository takes repositories, not
+ * Services); it reads a stored status and location by matching their values, as `VehicleStatuses` does for the pages.
  */
-final readonly class VehicleRows
+final readonly class VehicleRowRepository
 {
-    /**
-     * @param VehicleStatuses $vehicleStatuses Reads a stored status.
-     */
-    public function __construct(
-        private VehicleStatuses $vehicleStatuses = new VehicleStatuses(),
-    ) {
-    }
-
     /**
      * @param Row $row A row of the `vehicles` entity type.
      *
@@ -45,8 +41,8 @@ final readonly class VehicleRows
             $row->int('mileage'),
             $row->string('exterior_colour'),
             new VehiclePrice($row->int('list_price'), $row->int('cost')),
-            $this->vehicleStatuses->stored($row->string('status')),
-            new VehicleLot($row->string('added_on'), $this->vehicleStatuses->location($row->stringOrNull('location') ?? '')),
+            $this->status($row->string('status')),
+            new VehicleLot($row->string('added_on'), $this->location($row->stringOrNull('location') ?? '')),
         );
     }
 
@@ -72,5 +68,38 @@ final readonly class VehicleRows
             'vin' => $vehicle->vin,
             'year' => $vehicle->year,
         ];
+    }
+
+    /**
+     * @param string $value A status as `vehicles.status` stores it.
+     *
+     * @throws UnexpectedValueException When it is no status's value.
+     *
+     * @return VehicleStatus The status.
+     */
+    private function status(string $value): VehicleStatus
+    {
+        return match ($value) {
+            VehicleStatus::InStock->value => VehicleStatus::InStock,
+            VehicleStatus::OnHold->value => VehicleStatus::OnHold,
+            VehicleStatus::Sold->value => VehicleStatus::Sold,
+            default => throw new UnexpectedValueException('No vehicle status is stored as "' . $value . '".'),
+        };
+    }
+
+    /**
+     * @param string $value A location as `vehicles.location` stores it; empty for none.
+     *
+     * @return VehicleLocation|null The location; null for none, or for a value that is no location's.
+     */
+    private function location(string $value): ?VehicleLocation
+    {
+        return match ($value) {
+            VehicleLocation::FrontRow->value => VehicleLocation::FrontRow,
+            VehicleLocation::Showroom->value => VehicleLocation::Showroom,
+            VehicleLocation::BackLot->value => VehicleLocation::BackLot,
+            VehicleLocation::ServiceBay->value => VehicleLocation::ServiceBay,
+            default => null,
+        };
     }
 }

@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Customers\Service;
 
-use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Session\Contracts\Session;
 use App\Customers\Entity\Customer;
 use App\Customers\Entity\Purchase;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffDealership;
 use App\Staff\Service\StaffNotices;
 use App\Staff\Service\StaffPanels;
@@ -16,7 +17,6 @@ use App\Theme\Components\DetailCard\ButtonTone;
 use App\Theme\Components\DetailCard\DetailCard;
 use App\Theme\Components\DetailCard\Fact;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * A customer's page: the notice its last save left, its card with what staff keep on it, a badge counting what it
@@ -43,18 +43,18 @@ final readonly class CustomerCards
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request for a customer's page, with its session.
+     * @param Customer|null $customer The customer the route names; null when none has its id.
+     * @param Session       $session  The visitor's session, for the last save's notice.
      *
      * @throws QueryException When the customer or its purchases cannot be read.
-     * @throws LogicException When the request has no session, or a key does not fit the theme.
+     * @throws LogicException When a key does not fit the theme.
      *
-     * @return PageResponse The customer's page, or 404.
+     * @return PageOutcome The customer's page, or 404.
      */
-    public function page(ServerRequestInterface $serverRequest): PageResponse
+    public function page(?Customer $customer, Session $session): PageOutcome
     {
         // The notice is taken first, so a save whose customer went before its 303 landed leaves nothing behind.
-        $body = $this->staffNotices->take($serverRequest, 'customer-notice');
-        $customer = $this->customerRecords->find($serverRequest);
+        $body = $this->staffNotices->take($session, 'customer-notice');
 
         if (!$customer instanceof Customer) {
             return $this->customerRecords->missing();

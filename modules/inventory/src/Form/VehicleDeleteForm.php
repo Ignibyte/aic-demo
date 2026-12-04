@@ -6,17 +6,16 @@ namespace App\Inventory\Form;
 
 use AIC\Component\Domain\Button;
 use AIC\Component\Domain\Form;
-use AIC\Controller\Domain\PageDocument;
-use AIC\Form\Application\FormTokens;
+use AIC\Component\Domain\GuardFields;
 use App\Inventory\Entity\Vehicle;
 use App\Inventory\Enum\VehicleStatus;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Form\StaffSeals;
 use App\Staff\Service\StaffPanels;
 use App\Theme\Components\ConfirmCard\ConfirmCard;
 use App\Theme\Components\DetailCard\ButtonLink;
 use App\Theme\Components\DetailCard\ButtonTone;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * A vehicle's delete page: the question, with the form that deletes it (its envelope sealing the vehicle's path) and
@@ -27,25 +26,23 @@ final readonly class VehicleDeleteForm
     /**
      * @param StaffPanels $staffPanels The vehicle pages' frame.
      * @param StaffSeals  $staffSeals  Seals the vehicle's path.
-     * @param FormTokens  $formTokens  Issues the visitor's guard fields.
      */
     public function __construct(
         private StaffPanels $staffPanels,
         private StaffSeals $staffSeals,
-        private FormTokens $formTokens = new FormTokens(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
-     * @param Vehicle                $vehicle       The vehicle.
-     * @param int                    $status        200, or 422 after a refused delete.
+     * @param GuardFields $guardFields The visitor's CSRF token and the honeypot, which the form posts.
+     * @param Vehicle     $vehicle     The vehicle.
+     * @param int         $status      200, or 422 after a refused delete.
      *
-     * @throws LogicException When the request has no session, the envelope cannot be sealed, or a key does not fit the theme.
+     * @throws LogicException When the envelope cannot be sealed, or a key does not fit the theme.
      *
-     * @return PageDocument The page.
+     * @return PageOutcome The page.
      */
-    public function page(ServerRequestInterface $serverRequest, Vehicle $vehicle, int $status): PageDocument
+    public function page(GuardFields $guardFields, Vehicle $vehicle, int $status): PageOutcome
     {
         $title = 'Delete the ' . $vehicle->title();
 
@@ -58,26 +55,26 @@ final readonly class VehicleDeleteForm
         $description = 'A deleted vehicle is gone from the lot for good.';
 
         return $this->staffPanels->page($title, 'Delete a vehicle', $description, [
-            'confirm' => $this->confirmCard($serverRequest, $vehicle, $title),
+            'confirm' => $this->confirmCard($guardFields, $vehicle, $title),
         ], $status);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
-     * @param Vehicle                $vehicle       A vehicle that is not sold.
-     * @param string                 $title         The question's start, `Delete the …`.
+     * @param GuardFields $guardFields The visitor's CSRF token and the honeypot, which the form posts.
+     * @param Vehicle     $vehicle     A vehicle that is not sold.
+     * @param string      $title       The question's start, `Delete the …`.
      *
-     * @throws LogicException When the request carries no session, or the envelope cannot be sealed.
+     * @throws LogicException When the envelope cannot be sealed.
      *
      * @return ConfirmCard The question, the form that deletes it, and Keep it, back to its page.
      */
-    private function confirmCard(ServerRequestInterface $serverRequest, Vehicle $vehicle, string $title): ConfirmCard
+    private function confirmCard(GuardFields $guardFields, Vehicle $vehicle, string $title): ConfirmCard
     {
         $path = $vehicle->path();
         $form = new Form('vehicle-delete-form', $path . '/delete', [
             $this->staffSeals->field($path),
             new Button('Delete', 'submit', 'vehicle-delete-confirm'),
-        ], $this->formTokens->guard($serverRequest));
+        ], $guardFields);
 
         return new ConfirmCard(
             $title . '?',

@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Inventory\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
+use AIC\Tessera\Application\TesseraRequests;
 use App\Inventory\Form\VehicleRowEdits;
 use LogicException;
 use Override;
@@ -21,9 +25,17 @@ use UnexpectedValueException;
 final readonly class VehicleRowPut implements Page
 {
     /**
+     * @param RequestInputs   $requestInputs   Reads the request's values.
+     * @param FormTokens      $formTokens      Issues the form's guard fields.
+     * @param TesseraRequests $tesseraRequests Reads what Tessera sent.
+     * @param PageDocuments   $pageDocuments   The theme's document around the page.
      * @param VehicleRowEdits $vehicleRowEdits The row's flows.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private TesseraRequests $tesseraRequests,
+        private PageDocuments $pageDocuments,
         private VehicleRowEdits $vehicleRowEdits,
     ) {
     }
@@ -31,7 +43,7 @@ final readonly class VehicleRowPut implements Page
     /**
      * @param ServerRequestInterface $serverRequest The row's save, with its fields, props and session.
      *
-     * @throws QueryException           When the vehicle cannot be read or written.
+     * @throws QueryException           When the vehicle cannot be read or written, or the brochure's job cannot be queued.
      * @throws UnexpectedValueException When a status is no status.
      * @throws LogicException           When the request has no session, a key or a value does not fit, or a region does not fit the theme.
      *
@@ -40,6 +52,11 @@ final readonly class VehicleRowPut implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->vehicleRowEdits->save($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $tesseraRequest = $this->tesseraRequests->read($serverRequest);
+        $guardFields = $this->formTokens->guard($serverRequest);
+        $pageOutcome = $this->vehicleRowEdits->save($inputValues, $tesseraRequest, $guardFields);
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

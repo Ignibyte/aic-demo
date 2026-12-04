@@ -7,7 +7,7 @@ namespace App\Generated;
 use AIC\Clock\Application\ClockDates;
 use AIC\Clock\Application\SystemClock;
 use AIC\Entity\Application\EntityStore;
-use AIC\Form\Application\FormTokens;
+use AIC\Entity\Application\Transactions;
 use AIC\Module\Application\HandlerContext;
 use App\Chat\Form\ChatForms;
 use App\Chat\Repository\ChatMessageRepository;
@@ -47,7 +47,11 @@ final readonly class ChatHandlerServices
      */
     public function chatRepository(): ChatRepository
     {
-        return new ChatRepository(new EntityStore($this->handlerContext->database()), $this->clockDates());
+        return new ChatRepository(
+            new EntityStore($this->handlerContext->database()),
+            new Transactions($this->handlerContext->database()),
+            $this->clockDates(),
+        );
     }
 
     /**
@@ -59,19 +63,11 @@ final readonly class ChatHandlerServices
     }
 
     /**
-     * @return ChatForms A new one, for the part that asked.
-     */
-    public function chatForms(): ChatForms
-    {
-        return new ChatForms(new FormTokens());
-    }
-
-    /**
      * @return ChatParts A new one, for the part that asked.
      */
     public function chatParts(): ChatParts
     {
-        return new ChatParts($this->chatMessageRepository(), $this->chatForms());
+        return new ChatParts($this->chatMessageRepository(), new ChatForms());
     }
 
     /**

@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Container\Exception\ContainerException;
 use AIC\Entity\Application\EntityStore;
+use AIC\Entity\Application\Transactions;
 use AIC\Module\Application\HandlerContext;
 use AIC\Queue\Application\PostgresQueue;
 use App\Leads\Form\StageMoves;
 use App\Leads\Repository\LeadMoveRepository;
 use App\Leads\Repository\LeadRepository;
+use App\Leads\Repository\LeadRowRepository;
 use App\Leads\Repository\SellerRepository;
 use App\Leads\Service\LeadBoard;
 use App\Leads\Service\LeadCards;
+use App\Leads\Service\LeadMoves;
 use App\Leads\Service\LeadServices;
 use App\Staff\Service\StaffPanels;
 
@@ -32,14 +34,6 @@ final readonly class LeadsHandlerServices
     }
 
     /**
-     * @return LeadRepository A new one, for the part that asked.
-     */
-    public function leadRepository(): LeadRepository
-    {
-        return new LeadRepository(new EntityStore($this->handlerContext->database()));
-    }
-
-    /**
      * @return SellerRepository A new one, for the part that asked.
      */
     public function sellerRepository(): SellerRepository
@@ -48,18 +42,27 @@ final readonly class LeadsHandlerServices
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
-     *
+     * @return LeadRepository A new one, for the part that asked.
+     */
+    public function leadRepository(): LeadRepository
+    {
+        return new LeadRepository(
+            new EntityStore($this->handlerContext->database()),
+            new Transactions($this->handlerContext->database()),
+            $this->sellerRepository(),
+            new LeadRowRepository(),
+        );
+    }
+
+    /**
      * @return StaffPanels A new one, for the part that asked.
      */
     public function staffPanels(): StaffPanels
     {
-        return (new LeadServices($this->handlerContext->documents()))->staffPanels();
+        return (new LeadServices())->staffPanels();
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
-     *
      * @return LeadCards A new one, for the part that asked.
      */
     public function leadCards(): LeadCards
@@ -68,26 +71,22 @@ final readonly class LeadsHandlerServices
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
-     *
-     * @return LeadBoard A new one, for the part that asked.
-     */
-    public function leadBoard(): LeadBoard
-    {
-        return new LeadBoard($this->handlerContext->documents(), $this->leadRepository());
-    }
-
-    /**
      * @return LeadMoveRepository A new one, for the part that asked.
      */
     public function leadMoveRepository(): LeadMoveRepository
     {
-        return new LeadMoveRepository(new EntityStore($this->handlerContext->database()));
+        return new LeadMoveRepository(new EntityStore($this->handlerContext->database()), new LeadRowRepository());
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
-     *
+     * @return LeadBoard A new one, for the part that asked.
+     */
+    public function leadBoard(): LeadBoard
+    {
+        return new LeadBoard($this->leadRepository());
+    }
+
+    /**
      * @return StageMoves A new one, for the part that asked.
      */
     public function stageMoves(): StageMoves
@@ -98,5 +97,13 @@ final readonly class LeadsHandlerServices
             new PostgresQueue($this->handlerContext->database()),
             $this->leadCards(),
         );
+    }
+
+    /**
+     * @return LeadMoves A new one, for the part that asked.
+     */
+    public function leadMoves(): LeadMoves
+    {
+        return new LeadMoves($this->leadMoveRepository(), $this->sellerRepository(), $this->leadCards());
     }
 }

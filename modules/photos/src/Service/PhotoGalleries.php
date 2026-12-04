@@ -6,7 +6,7 @@ namespace App\Photos\Service;
 
 use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Form\Application\FormTokens;
+use AIC\Session\Contracts\Session;
 use App\Photos\Entity\VehiclePhoto;
 use App\Photos\Form\PhotoForms;
 use App\Staff\Form\StaffSeals;
@@ -14,7 +14,6 @@ use App\Theme\Components\DownloadLink\DownloadLink;
 use App\Theme\Components\PhotoGallery\GalleryPhoto;
 use App\Theme\Components\PhotoGallery\PhotoGallery;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 
 use function count;
@@ -39,48 +38,48 @@ final readonly class PhotoGalleries
      * @param VehiclePhotos $vehiclePhotos The vehicle's photos, and who may change them.
      * @param StaffSeals    $staffSeals    Seals the photo a delete form is for.
      * @param PhotoBundles  $photoBundles  Whether the vehicle's photos are bundled as a ZIP.
-     * @param FormTokens    $formTokens    Issues the visitor's guard fields.
      */
     public function __construct(
         private VehiclePhotos $vehiclePhotos,
         StaffSeals $staffSeals,
         private PhotoBundles $photoBundles,
-        private FormTokens $formTokens = new FormTokens(),
     ) {
         $this->photoForms = new PhotoForms($staffSeals);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The vehicle page's request, with its session.
-     * @param int                    $vehicleId     The vehicle's id.
-     * @param string                 $vehiclePath   Its page, `/app/inventory/{VIN}`.
-     * @param string                 $vehicleTitle  What staff call it, for the photos' `alt`.
-     * @param string                 $refusal       Why an upload was refused; empty when none was.
+     * @param Session     $session      The vehicle page's session, which says who is signed in.
+     * @param GuardFields $guardFields  The visitor's CSRF token and the honeypot, which the forms post.
+     * @param int         $vehicleId    The vehicle's id.
+     * @param string      $vehiclePath  Its page, `/app/inventory/{VIN}`.
+     * @param string      $vehicleTitle What staff call it, for the photos' `alt`.
+     * @param string      $refusal      Why an upload was refused; empty when none was.
      *
-     * @throws LogicException   When the request has no session, or an envelope or a key cannot be made.
+     * @throws LogicException   When an envelope or a key cannot be made.
      * @throws RuntimeException When the photos cannot be read, or the signed-in member's kept role is no role.
      *
-     * @return PhotoGallery The gallery.
+     * @return PhotoGallery The gallery, with its forms for a member who may change the photos.
      */
     public function gallery(
-        ServerRequestInterface $serverRequest,
+        Session $session,
+        GuardFields $guardFields,
         int $vehicleId,
         string $vehiclePath,
         string $vehicleTitle,
         string $refusal,
     ): PhotoGallery {
-        $guardFields = $this->vehiclePhotos->mayChange($serverRequest)
-            ? $this->formTokens->guard($serverRequest)
+        $formFields = $this->vehiclePhotos->mayChange($session)
+            ? $guardFields
             : null;
         $vehiclePhotos = $this->vehiclePhotos->photos($vehicleId);
         $photos = [];
 
         foreach ($vehiclePhotos as $vehiclePhoto) {
             $alt = $vehicleTitle . ', photo ' . $vehiclePhoto->position . ' of ' . count($vehiclePhotos);
-            $photos[] = $this->galleryPhoto($vehiclePhoto, $vehiclePath, $alt, $guardFields);
+            $photos[] = $this->galleryPhoto($vehiclePhoto, $vehiclePath, $alt, $formFields);
         }
 
-        $controls = $this->controls($vehicleId, $vehiclePath, $refusal, $guardFields);
+        $controls = $this->controls($vehicleId, $vehiclePath, $refusal, $formFields);
         $strip = $this->strip($vehiclePath, $vehiclePhotos);
 
         return new PhotoGallery('vehicle-photos', 'Photos', 'No photos of this vehicle yet.', $photos, $controls, $strip);

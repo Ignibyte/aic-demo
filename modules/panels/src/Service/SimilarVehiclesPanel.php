@@ -9,6 +9,7 @@ use AIC\Entity\Application\EntityStore;
 use App\Inventory\Contracts\VehiclePanel;
 use App\Inventory\Entity\Vehicle;
 use App\Inventory\Repository\VehicleRepository;
+use App\Inventory\Repository\VehicleRowRepository;
 use App\Staff\Form\StaffSeals;
 use LogicException;
 use Override;
@@ -17,14 +18,16 @@ use RuntimeException;
 /**
  * Inventory's `VehiclePanel` plugin for the vehicles like one (#31): not sold, of its make and body style, nearest its
  * list price. Its version is their count, the newest change among them and its own list price. The generated provider
- * builds it with no arguments.
+ * builds it with inventory's row reader, which the vehicles' repository takes.
  */
 final readonly class SimilarVehiclesPanel implements VehiclePanel
 {
     /**
-     * @param PanelParts $panelParts Builds its part.
+     * @param VehicleRowRepository $vehicleRowRepository Reads a vehicle's row, inventory's.
+     * @param PanelParts           $panelParts           Builds its part.
      */
     public function __construct(
+        private VehicleRowRepository $vehicleRowRepository = new VehicleRowRepository(),
         private PanelParts $panelParts = new PanelParts(),
     ) {
     }
@@ -68,7 +71,7 @@ final readonly class SimilarVehiclesPanel implements VehiclePanel
     #[Override]
     public function version(EntityStore $entityStore, Vehicle $vehicle): string
     {
-        return (new VehicleRepository($entityStore))->similarVersion($vehicle);
+        return $this->vehicles($entityStore)->similarVersion($vehicle);
     }
 
     /**
@@ -80,7 +83,7 @@ final readonly class SimilarVehiclesPanel implements VehiclePanel
     #[Override]
     public function sources(EntityStore $entityStore, Vehicle $vehicle): array
     {
-        return ['table' => new SimilarVehiclesSource(new VehicleRepository($entityStore), $vehicle)];
+        return ['table' => new SimilarVehiclesSource($this->vehicles($entityStore), $vehicle)];
     }
 
     /**
@@ -102,5 +105,15 @@ final readonly class SimilarVehiclesPanel implements VehiclePanel
         bool $lazy,
     ): KeyedComponent {
         return $this->panelParts->part($this, $entityStore, $staffSeals, $vehicle, $lazy);
+    }
+
+    /**
+     * @param EntityStore $entityStore The entity store.
+     *
+     * @return VehicleRepository The vehicles, inventory's.
+     */
+    private function vehicles(EntityStore $entityStore): VehicleRepository
+    {
+        return new VehicleRepository($entityStore, $this->vehicleRowRepository);
     }
 }

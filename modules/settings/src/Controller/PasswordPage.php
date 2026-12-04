@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Settings\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use App\Settings\Service\PasswordDesk;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,9 +21,15 @@ use Throwable;
 final readonly class PasswordPage implements Page
 {
     /**
-     * @param PasswordDesk $passwordDesk The set-password page and post.
+     * @param RequestInputs $requestInputs Reads the request's values.
+     * @param FormTokens    $formTokens    Issues the forms' guard fields.
+     * @param PageDocuments $pageDocuments The theme's document around the page.
+     * @param PasswordDesk  $passwordDesk  The set-password page and post.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
         private PasswordDesk $passwordDesk,
     ) {
     }
@@ -35,6 +44,10 @@ final readonly class PasswordPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->passwordDesk->page($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $guardFields = $this->formTokens->guard($serverRequest);
+        $pageOutcome = $this->passwordDesk->page($inputValues, $guardFields);
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

@@ -8,6 +8,7 @@ use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageUnchanged;
 use AIC\Database\Contracts\QueryException;
+use AIC\Session\Application\RequestSession;
 use App\Chat\Service\ChatMarks;
 use LogicException;
 use Override;
@@ -20,9 +21,11 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class ChatTypingPost implements Page
 {
     /**
-     * @param ChatMarks $chatMarks Marks the visitor typing.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param ChatMarks      $chatMarks      Marks the visitor typing.
      */
     public function __construct(
+        private RequestSession $requestSession,
         private ChatMarks $chatMarks,
     ) {
     }
@@ -38,7 +41,7 @@ final readonly class ChatTypingPost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $this->chatMarks->typing($serverRequest);
+        $this->chatMarks->typing($this->requestSession->read($serverRequest));
 
         return new PageUnchanged();
     }

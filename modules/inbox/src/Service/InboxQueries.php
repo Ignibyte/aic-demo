@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Inbox\Service;
 
-use App\Staff\Service\StaffRequests;
-use Psr\Http\Message\ServerRequestInterface;
+use AIC\Http\Domain\InputValues;
 
 use function ctype_digit;
 use function preg_match;
@@ -28,22 +27,14 @@ final readonly class InboxQueries
     private const int PAST_EVERY_PAGE = 999_999_999;
 
     /**
-     * @param StaffRequests $staffRequests Reads the query and the route.
-     */
-    public function __construct(
-        private StaffRequests $staffRequests = new StaffRequests(),
-    ) {
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The list's request.
+     * @param InputValues $inputValues The list's request, as values.
      *
      * @return int The page asked for; 1 for none or a malformed one. A number too long to read is past every page, so
      *             the list, which shows the nearest page, shows its last.
      */
-    public function page(ServerRequestInterface $serverRequest): int
+    public function page(InputValues $inputValues): int
     {
-        $page = $this->staffRequests->query($serverRequest, 'page');
+        $page = $inputValues->query('page');
 
         if (preg_match('/^[1-9][0-9]*$/', $page) !== 1) {
             return 1;
@@ -55,13 +46,13 @@ final readonly class InboxQueries
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A routed request with an `{id:int}`.
+     * @param InputValues $inputValues A routed request with an `{id:int}`, as values.
      *
      * @return int The id; 0 when it is no id.
      */
-    public function notificationId(ServerRequestInterface $serverRequest): int
+    public function notificationId(InputValues $inputValues): int
     {
-        $id = $this->staffRequests->attribute($serverRequest, 'id');
+        $id = $inputValues->route('id');
 
         return $id !== '' && strlen($id) <= 18 && ctype_digit($id)
             ? (int) $id

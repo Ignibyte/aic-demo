@@ -7,6 +7,8 @@ namespace App\Sales\Service;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Component\Domain\Link;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Sales\Entity\Sale;
 use App\Sales\Repository\SaleChoiceRepository;
 use App\Sales\Repository\SaleRepository;
@@ -14,7 +16,6 @@ use App\Staff\Service\StaffDealership;
 use App\Staff\Service\StaffNotices;
 use App\Theme\Components\Panel\Panel;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function intdiv;
 
@@ -51,25 +52,26 @@ final readonly class SaleList
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The list's request, with its query parameters and session.
+     * @param InputValues $inputValues The list's request, with its query parameters.
+     * @param Session     $session     The visitor's session, which may keep a save's notice.
      *
      * @throws QueryException When the sales cannot be read.
-     * @throws LogicException When the request carries no session, or a key is malformed.
+     * @throws LogicException When a key is malformed.
      *
      * @return Panel The list, in a wide panel.
      */
-    public function panel(ServerRequestInterface $serverRequest): Panel
+    public function panel(InputValues $inputValues, Session $session): Panel
     {
         $months = $this->saleRepository->months();
         $staff = $this->saleChoiceRepository->staff();
-        $saleQuery = $this->saleQueries->read($serverRequest, $months, $staff);
+        $saleQuery = $this->saleQueries->read($inputValues, $months, $staff);
         $saleTotals = $this->saleRepository->totals($saleQuery);
         $pages = intdiv($saleTotals->count + self::PAGE - 1, self::PAGE);
         $page = $this->shown($saleQuery->page, $pages);
         $sales = $this->saleRepository->page($saleQuery, self::PAGE, ($page - 1) * self::PAGE);
         $body = [];
 
-        foreach ($this->staffNotices->take($serverRequest, 'sales-notice') as $key => $notice) {
+        foreach ($this->staffNotices->take($session, 'sales-notice') as $key => $notice) {
             $body[] = new KeyedComponent($key, $notice);
         }
 

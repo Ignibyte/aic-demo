@@ -1193,9 +1193,9 @@
                 "App\\Staff\\Service\\StaffPanels",
                 "App\\Staff\\Service\\StaffNotices",
                 "App\\Staff\\Form\\StaffSeals",
-                "App\\Staff\\Service\\StaffRequests",
                 "App\\Staff\\Entity\\StaffTable",
                 "App\\Staff\\Entity\\StaffMember",
+                "App\\Staff\\Entity\\PageOutcome",
                 "App\\Staff\\Enum\\Role",
                 "App\\Staff\\Service\\Roles",
                 "App\\Staff\\Repository\\AccountRepository",
@@ -1287,6 +1287,8 @@
                 "App\\Inventory\\Entity\\VehicleLot",
                 "App\\Inventory\\Service\\Vins",
                 "App\\Inventory\\Repository\\VehicleRepository",
+                "App\\Inventory\\Repository\\VehicleRowRepository",
+                "App\\Inventory\\Repository\\VehicleRecordRepository",
                 "App\\Inventory\\Repository\\VehicleStatusRepository",
                 "App\\Inventory\\Service\\SeedVehicles",
                 "App\\Inventory\\Entity\\VehicleTable",
@@ -1399,6 +1401,7 @@
                 "App\\Leads\\Entity\\LeadReply",
                 "App\\Leads\\Entity\\LeadTable",
                 "App\\Leads\\Repository\\VehicleLeadRepository",
+                "App\\Leads\\Repository\\LeadRowRepository",
                 "App\\Leads\\Entity\\VehicleLead"
             ],
             "factories": [
@@ -1499,7 +1502,8 @@
                 "photos",
                 "finance",
                 "chat",
-                "settings"
+                "settings",
+                "staff"
             ]
         },
         {
@@ -1507,6 +1511,8 @@
             "blocks": [],
             "exports": [
                 "App\\Holds\\Repository\\HoldRepository",
+                "App\\Holds\\Repository\\HoldTraceRepository",
+                "App\\Holds\\Repository\\HoldRowRepository",
                 "App\\Holds\\Entity\\HoldTrace"
             ],
             "factories": [
@@ -1680,7 +1686,8 @@
             "exports": [],
             "factories": [
                 "App\\Reports\\Service\\ReportServices",
-                "App\\Reports\\Service\\ExportServices"
+                "App\\Reports\\Service\\ExportServices",
+                "App\\Reports\\Service\\ScheduledReports"
             ],
             "middleware": [],
             "migrations": [

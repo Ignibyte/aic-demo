@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Container\Exception\ContainerException;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
 use AIC\Notification\Application\Notifier;
 use AIC\Queue\Application\PostgresQueue;
 use App\Chat\Form\ChatConversations;
+use App\Chat\Form\ChatForms;
 use App\Chat\Form\ChatLists;
 use App\Chat\Service\ChatAssignees;
 use App\Chat\Service\ChatInbox;
 use App\Chat\Service\ChatLimits;
-use App\Chat\Service\ChatNotices;
 use App\Settings\Service\DealershipProfiles;
 use App\Staff\Form\StaffSeals;
 use App\Staff\Service\StaffPages;
@@ -34,39 +33,28 @@ final readonly class ChatHandlerServicesPart2
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
-     *
      * @return ChatLists A new one, for the part that asked.
      */
     public function chatLists(): ChatLists
     {
-        return new ChatLists(new StaffPages($this->handlerContext->documents()));
+        return new ChatLists(new StaffPages());
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
-     *
      * @return ChatConversations A new one, for the part that asked.
      */
     public function chatConversations(): ChatConversations
     {
-        return new ChatConversations(
-            new StaffPages($this->handlerContext->documents()),
-            (new ChatHandlerServices($this->handlerContext))->chatParts(),
-            (new ChatHandlerServices($this->handlerContext))->chatForms(),
-        );
+        return new ChatConversations(new StaffPages(), (new ChatHandlerServices($this->handlerContext))->chatParts(), new ChatForms());
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
-     *
      * @return ChatInbox A new one, for the part that asked.
      */
     public function chatInbox(): ChatInbox
     {
         return new ChatInbox(
             (new ChatHandlerServices($this->handlerContext))->chatAccess(),
-            (new ChatHandlerServices($this->handlerContext))->chatRepository(),
             (new ChatHandlerServices($this->handlerContext))->chatStaffRepository(),
             $this->chatLists(),
             $this->chatConversations(),
@@ -87,7 +75,10 @@ final readonly class ChatHandlerServicesPart2
      */
     public function chatAssignees(): ChatAssignees
     {
-        return new ChatAssignees(new EntityStore($this->handlerContext->database()));
+        return new ChatAssignees(
+            new EntityStore($this->handlerContext->database()),
+            (new ChatHandlerServices($this->handlerContext))->chatStaffRepository(),
+        );
     }
 
     /**
@@ -103,14 +94,6 @@ final readonly class ChatHandlerServicesPart2
      */
     public function dealershipProfiles(): DealershipProfiles
     {
-        return new DealershipProfiles(new EntityStore($this->handlerContext->database()));
-    }
-
-    /**
-     * @return ChatNotices A new one, for the part that asked.
-     */
-    public function chatNotices(): ChatNotices
-    {
-        return new ChatNotices($this->notifier(), $this->dealershipProfiles());
+        return (new SettingsExports())->dealershipProfiles($this->handlerContext->database());
     }
 }

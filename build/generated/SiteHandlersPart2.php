@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
 use AIC\Form\Application\PostedFields;
 use AIC\Module\Application\HandlerContext;
+use App\Site\Controller\CoveragePage;
 use App\Site\Controller\ResilienceExpiredPage;
 use App\Site\Controller\ResilienceExpiredPost;
-use App\Site\Controller\ResilienceFeedPage;
-use App\Site\Controller\ResilienceFeedPost;
 use App\Site\Controller\ResilienceGatewayPage;
 use App\Site\Controller\ResilienceRefusedPage;
-use App\Site\Controller\ResilienceRefusedPost;
+use App\Site\Service\CoverageCatalog;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -37,23 +37,20 @@ final readonly class SiteHandlersPart2
      */
     public function byId(): array
     {
-        $siteHandlerServices = new SiteHandlerServices($this->handlerContext);
+        $siteHandlerServices = new SiteHandlerServices();
+        $formTokens = new FormTokens();
 
         return [
+            CoveragePage::class => $this->handlerContext->page(new CoveragePage($this->handlerContext->documents(), new CoverageCatalog())),
             ResilienceExpiredPage::class => $this->handlerContext->page(
-                new ResilienceExpiredPage($siteHandlerServices->resilienceWatches()),
+                new ResilienceExpiredPage($formTokens, $this->handlerContext->documents(), $siteHandlerServices->resilienceWatches()),
             ),
             ResilienceExpiredPost::class => $this->handlerContext->page(new ResilienceExpiredPost(new PostedFields())),
-            ResilienceFeedPage::class => $this->handlerContext->page(new ResilienceFeedPage($siteHandlerServices->resilienceWatches())),
-            ResilienceFeedPost::class => $this->handlerContext->page(new ResilienceFeedPost()),
             ResilienceGatewayPage::class => $this->handlerContext->page(
-                new ResilienceGatewayPage($siteHandlerServices->resilienceWatches()),
+                new ResilienceGatewayPage($formTokens, $this->handlerContext->documents(), $siteHandlerServices->resilienceWatches()),
             ),
             ResilienceRefusedPage::class => $this->handlerContext->page(
-                new ResilienceRefusedPage($siteHandlerServices->resilienceSamples()),
-            ),
-            ResilienceRefusedPost::class => $this->handlerContext->page(
-                new ResilienceRefusedPost($siteHandlerServices->resilienceSamples()),
+                new ResilienceRefusedPage($formTokens, $this->handlerContext->documents(), $siteHandlerServices->resilienceSamples()),
             ),
         ];
     }

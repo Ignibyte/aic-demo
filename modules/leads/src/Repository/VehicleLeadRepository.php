@@ -12,7 +12,6 @@ use App\Leads\Entity\LeadMoveTable;
 use App\Leads\Entity\LeadTable;
 use App\Leads\Entity\VehicleLead;
 use App\Leads\Enum\LeadKind;
-use App\Leads\Service\LeadRows;
 use InvalidArgumentException;
 
 use function count;
@@ -27,16 +26,16 @@ use function substr;
 final readonly class VehicleLeadRepository
 {
     /**
-     * @param EntityStore   $entityStore   The entity store.
-     * @param LeadTable     $leadTable     The leads' type.
-     * @param LeadMoveTable $leadMoveTable The lead moves' type.
-     * @param LeadRows      $leadRows      Reads a lead's stage.
+     * @param EntityStore       $entityStore       The entity store.
+     * @param LeadRowRepository $leadRowRepository Reads a lead's stage.
+     * @param LeadTable         $leadTable         The leads' type.
+     * @param LeadMoveTable     $leadMoveTable     The lead moves' type.
      */
     public function __construct(
         private EntityStore $entityStore,
+        private LeadRowRepository $leadRowRepository,
         private LeadTable $leadTable = new LeadTable(),
         private LeadMoveTable $leadMoveTable = new LeadMoveTable(),
-        private LeadRows $leadRows = new LeadRows(),
     ) {
     }
 
@@ -67,7 +66,7 @@ final readonly class VehicleLeadRepository
                 substr($row->string('created_at'), 0, 10),
                 $row->string('name'),
                 LeadKind::Inquiry->stored($row->string('kind'))->label(),
-                $this->leadRows->stage($row)->label(),
+                $this->leadRowRepository->stageLabel($row),
                 $seller,
             );
         }

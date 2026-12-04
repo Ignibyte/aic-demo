@@ -7,9 +7,9 @@ namespace App\Settings\Form;
 use AIC\Component\Domain\HiddenInput;
 use AIC\Form\Application\EnvelopeCodec;
 use AIC\Form\Exception\InvalidEnvelope;
+use AIC\Http\Domain\InputValues;
 use JsonException;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function array_keys;
 use function preg_match;
@@ -82,16 +82,16 @@ final readonly class SettingsSeals
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted settings form.
-     * @param string                 $path          The path it was posted to.
+     * @param InputValues $inputValues A posted settings form, as values.
+     * @param string      $path        The path it was posted to.
      *
      * @return array<string, string>|null The values the form showed, by field name; null when the envelope is missing,
      *                                    altered or another form's.
      */
-    public function shown(ServerRequestInterface $serverRequest, string $path): ?array
+    public function shown(InputValues $inputValues, string $path): ?array
     {
         try {
-            $values = $this->envelopeCodec->open($serverRequest);
+            $values = $this->envelopeCodec->open($inputValues);
         } catch (InvalidEnvelope) {
             return null;
         }

@@ -5,15 +5,11 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Leads\Controller\LeadAssignPost;
-use App\Leads\Controller\LeadBoardEvents;
-use App\Leads\Controller\LeadClosePost;
+use AIC\Session\Application\RequestSession;
 use App\Leads\Controller\LeadPage;
-use App\Leads\Controller\LeadStagePatch;
-use App\Leads\Controller\LeadStagePost;
-use App\Leads\Service\BoardStreams;
-use App\Leads\Service\LeadMoves;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -38,20 +34,18 @@ final readonly class LeadsHandlers
     public function byId(): array
     {
         $leadsHandlerServices = new LeadsHandlerServices($this->handlerContext);
-        $leadMoves = new LeadMoves(
-            $leadsHandlerServices->leadRepository(),
-            $leadsHandlerServices->sellerRepository(),
-            $leadsHandlerServices->leadCards(),
-        );
-        $boardStreams = new BoardStreams($leadsHandlerServices->leadRepository(), $leadsHandlerServices->leadMoveRepository());
 
         return [
-            LeadAssignPost::class => $this->handlerContext->page(new LeadAssignPost($leadMoves), 'signed-in'),
-            LeadBoardEvents::class => $this->handlerContext->stream(new LeadBoardEvents($boardStreams), 'signed-in'),
-            LeadClosePost::class => $this->handlerContext->page(new LeadClosePost($leadsHandlerServices->stageMoves()), 'signed-in'),
-            LeadPage::class => $this->handlerContext->page(new LeadPage($leadsHandlerServices->leadCards()), 'signed-in'),
-            LeadStagePatch::class => $this->handlerContext->page(new LeadStagePatch($leadsHandlerServices->stageMoves()), 'signed-in'),
-            LeadStagePost::class => $this->handlerContext->page(new LeadStagePost($leadsHandlerServices->stageMoves()), 'signed-in'),
+            LeadPage::class => $this->handlerContext->page(
+                new LeadPage(
+                    new RequestInputs(),
+                    new FormTokens(),
+                    new RequestSession(),
+                    $this->handlerContext->documents(),
+                    $leadsHandlerServices->leadCards(),
+                ),
+                'signed-in',
+            ),
         ];
     }
 }

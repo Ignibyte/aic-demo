@@ -6,7 +6,6 @@ namespace App\Sales\Repository;
 
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
-use AIC\Entity\Application\EntityQuery;
 use AIC\Entity\Application\EntityStore;
 use AIC\Entity\Domain\EntityType;
 use App\Customers\Entity\CustomerTable;
@@ -16,7 +15,6 @@ use App\Sales\Entity\SaleTable;
 use App\Sales\Entity\SaleTotals;
 use App\Sales\Entity\SeedSale;
 use App\Sales\Form\SaleQuery;
-use App\Sales\Service\SaleRows;
 use App\Staff\Entity\StaffTable;
 use InvalidArgumentException;
 
@@ -38,16 +36,16 @@ final readonly class SaleRepository
     private const array SELLING = ['salesperson', 'sales_manager'];
 
     /**
-     * @param EntityStore   $entityStore   The entity store.
-     * @param SaleRows      $saleRows      The joined sales, and a row of them read into a sale.
-     * @param SaleTable     $saleTable     The `sales` entity type.
-     * @param VehicleTable  $vehicleTable  The `vehicles` entity type, inventory's.
-     * @param CustomerTable $customerTable The `customers` entity type, customers'.
-     * @param StaffTable    $staffTable    The `users` entity type, staff's.
+     * @param EntityStore       $entityStore       The entity store.
+     * @param SaleRowRepository $saleRowRepository The joined sales, and a row of them read into a sale.
+     * @param SaleTable         $saleTable         The `sales` entity type.
+     * @param VehicleTable      $vehicleTable      The `vehicles` entity type, inventory's.
+     * @param CustomerTable     $customerTable     The `customers` entity type, customers'.
+     * @param StaffTable        $staffTable        The `users` entity type, staff's.
      */
     public function __construct(
         private EntityStore $entityStore,
-        private SaleRows $saleRows = new SaleRows(),
+        private SaleRowRepository $saleRowRepository,
         private SaleTable $saleTable = new SaleTable(),
         private VehicleTable $vehicleTable = new VehicleTable(),
         private CustomerTable $customerTable = new CustomerTable(),
@@ -92,10 +90,7 @@ final readonly class SaleRepository
      */
     public function totals(SaleQuery $saleQuery): SaleTotals
     {
-        $entityTotals = $this->matching($saleQuery)->totals();
-        $revenue = (int) $entityTotals->sum('price');
-
-        return new SaleTotals($entityTotals->count(), $revenue, $revenue - (int) $entityTotals->sum('v.cost'));
+        return $this->saleRowRepository->totals($saleQuery);
     }
 
     /**
@@ -110,7 +105,7 @@ final readonly class SaleRepository
      */
     public function page(SaleQuery $saleQuery, int $limit, int $offset): array
     {
-        return $this->sales($this->saleRows->newest($this->matching($saleQuery))->limit($limit)->offset($offset));
+        return $this->saleRowRepository->page($saleQuery, $limit, $offset);
     }
 
     /**
@@ -123,7 +118,7 @@ final readonly class SaleRepository
      */
     public function latest(int $limit): array
     {
-        return $this->sales($this->saleRows->joined($this->entityStore)->orderByDescending('id')->limit($limit));
+        return $this->saleRowRepository->latest($limit);
     }
 
     /**
@@ -190,46 +185,6 @@ final readonly class SaleRepository
     }
 
     /**
-     * @param SaleQuery $saleQuery What the list was asked for.
-     *
-     * @throws InvalidArgumentException When an entity type or a join is malformed.
-     *
-     * @return EntityQuery The joined sales its month (each of its days) and its salesperson (by login) keep.
-     */
-    private function matching(SaleQuery $saleQuery): EntityQuery
-    {
-        $entityQuery = $this->saleRows->joined($this->entityStore);
-
-        if ($saleQuery->month !== '') {
-            $entityQuery = $this->saleRows->inMonth($entityQuery, $saleQuery->month);
-        }
-
-        if ($saleQuery->salesperson !== '') {
-            $entityQuery->where('u.email', $saleQuery->salesperson);
-        }
-
-        return $entityQuery;
-    }
-
-    /**
-     * @param EntityQuery $entityQuery A query of the joined sales.
-     *
-     * @throws QueryException When the query fails.
-     *
-     * @return list<Sale> Its sales, in its order.
-     */
-    private function sales(EntityQuery $entityQuery): array
-    {
-        $sales = [];
-
-        foreach ($entityQuery->rows() as $row) {
-            $sales[] = $this->saleRows->sale($row);
-        }
-
-        return $sales;
-    }
-
-    /**
      * @param EntityType $entityType Another module's entity type.
      * @param string     $field      One of its fields the table holds unique.
      * @param string     $value      Its value.
@@ -249,7 +204,7 @@ final readonly class SaleRepository
     }
 
     /**
-     * Reads the row through a native `Row` parameter, as `SaleRows::sale()` does.
+     * Reads the row through a native `Row` parameter, as `SaleRowRepository::sale()` does.
      *
      * @param Row    $row    A row.
      * @param string $column One of its text columns.

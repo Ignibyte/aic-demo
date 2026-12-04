@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Leads\Service;
 
+use AIC\Component\Domain\GuardFields;
 use AIC\Controller\Contracts\EventSource;
 use AIC\Database\Contracts\QueryException;
-use AIC\Form\Application\FormTokens;
+use AIC\Session\Contracts\Session;
 use App\Leads\Repository\LeadMoveRepository;
 use App\Leads\Repository\LeadRepository;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use UnexpectedValueException;
 
 use function ctype_digit;
@@ -33,30 +33,28 @@ final readonly class BoardStreams
      * @param LeadRepository     $leadRepository     The leads.
      * @param LeadMoveRepository $leadMoveRepository The moves.
      * @param LeadAccess         $leadAccess         Who looks.
-     * @param FormTokens         $formTokens         Gives their guard fields (AIC #246).
      */
     public function __construct(
         private LeadRepository $leadRepository,
         private LeadMoveRepository $leadMoveRepository,
         private LeadAccess $leadAccess = new LeadAccess(),
-        private FormTokens $formTokens = new FormTokens(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The stream's request, with its session and `Last-Event-ID`.
+     * @param Session     $session     The stream's session: who looks.
+     * @param GuardFields $guardFields Their form token and honeypot (AIC #246), which the cards' forms carry.
+     * @param string      $resumed     The request's `Last-Event-ID`; empty when it sent none.
      *
      * @throws QueryException           When the moves cannot be read.
-     * @throws LogicException           When the request carries no session, or a type, a key or an anchor is malformed.
+     * @throws LogicException           When a type, a key or an anchor is malformed.
      * @throws UnexpectedValueException When the kept role is no role.
      *
      * @return EventSource One connection's events.
      */
-    public function connection(ServerRequestInterface $serverRequest): EventSource
+    public function connection(Session $session, GuardFields $guardFields, string $resumed): EventSource
     {
-        $boardViewer = $this->leadAccess->viewer($serverRequest);
-        $guardFields = $this->formTokens->guard($serverRequest);
-        $resumed = $serverRequest->getHeaderLine('Last-Event-ID');
+        $boardViewer = $this->leadAccess->viewer($session);
 
         $fresh = $resumed === '' || strlen($resumed) > self::DIGITS || !ctype_digit($resumed);
         $after = $fresh

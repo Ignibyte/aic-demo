@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace App\Jobs\Service;
 
-use AIC\Controller\Domain\PageDocument;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Entity\StaffMember;
 use App\Staff\Enum\Role;
 use App\Staff\Service\StaffPages;
 use App\Staff\Service\StaffPanels;
-use App\Staff\Service\StaffRequests;
 use App\Staff\Service\StaffSession;
 use InvalidArgumentException;
-use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use UnexpectedValueException;
 
 use function preg_match;
@@ -37,28 +36,26 @@ final readonly class JobsAccess
     private const string PANEL = 'jobs';
 
     /**
-     * @param StaffPages    $staffPages    The staff pages' document.
-     * @param StaffSession  $staffSession  Who is signed in.
-     * @param StaffRequests $staffRequests Reads the route's id.
+     * @param StaffPages   $staffPages   The staff pages' regions.
+     * @param StaffSession $staffSession Who is signed in.
      */
     public function __construct(
         private StaffPages $staffPages,
         private StaffSession $staffSession = new StaffSession(),
-        private StaffRequests $staffRequests = new StaffRequests(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request, with its session.
+     * @param Session $session A request's session.
      *
-     * @throws LogicException           When the request carries no session, or the status does not fit the theme.
+     * @throws InvalidArgumentException When the status does not fit the theme.
      * @throws UnexpectedValueException When the kept role is no role.
      *
-     * @return PageDocument|null Null for an admin, who may go on; the 403 page for anyone else.
+     * @return PageOutcome|null Null for an admin, who may go on; the 403 page for anyone else.
      */
-    public function guard(ServerRequestInterface $serverRequest): ?PageDocument
+    public function guard(Session $session): ?PageOutcome
     {
-        $staffMember = $this->staffSession->member($serverRequest);
+        $staffMember = $this->staffSession->member($session);
 
         if ($staffMember instanceof StaffMember && $staffMember->role === Role::Admin) {
             return null;
@@ -70,13 +67,13 @@ final readonly class JobsAccess
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request to a failed job's route.
+     * @param InputValues $inputValues A request to a failed job's route, as values.
      *
      * @return int The failed job's id the route names; 0 when it is not 1 to 999,999,999.
      */
-    public function failedId(ServerRequestInterface $serverRequest): int
+    public function failedId(InputValues $inputValues): int
     {
-        $id = $this->staffRequests->attribute($serverRequest, 'id');
+        $id = $inputValues->route('id');
 
         return preg_match('/^[1-9][0-9]{0,8}$/', $id) === 1
             ? (int) $id
@@ -86,9 +83,9 @@ final readonly class JobsAccess
     /**
      * @throws InvalidArgumentException When the status does not fit the theme.
      *
-     * @return PageDocument 404: no failed job has the id.
+     * @return PageOutcome 404: no failed job has the id.
      */
-    public function missing(): PageDocument
+    public function missing(): PageOutcome
     {
         $message = 'No failed job has that number. It may have been retried or discarded already.';
 
@@ -98,9 +95,9 @@ final readonly class JobsAccess
     /**
      * @throws InvalidArgumentException When the status does not fit the theme.
      *
-     * @return PageDocument 400: a refresh of the lists carried altered props.
+     * @return PageOutcome 400: a refresh of the lists carried altered props.
      */
-    public function altered(): PageDocument
+    public function altered(): PageOutcome
     {
         $message = 'The jobs could not be refreshed. Reload the page.';
 
@@ -117,7 +114,7 @@ final readonly class JobsAccess
      *
      * @throws InvalidArgumentException When the status does not fit the theme.
      *
-     * @return PageDocument The page: the message as a warning, and the link.
+     * @return PageOutcome The page: the message as a warning, and the link.
      */
     private function warning(
         string $title,
@@ -126,7 +123,7 @@ final readonly class JobsAccess
         string $back,
         string $backHref,
         int $status,
-    ): PageDocument {
+    ): PageOutcome {
         return (new StaffPanels($this->staffPages, self::PANEL))->warning($title, $message, $id, $back, $backHref, $status);
     }
 }

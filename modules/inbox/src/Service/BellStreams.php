@@ -7,13 +7,11 @@ namespace App\Inbox\Service;
 use AIC\Controller\Contracts\EventSource;
 use AIC\Database\Contracts\QueryException;
 use AIC\Notification\Application\Inbox;
+use AIC\Session\Contracts\Session;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use UnexpectedValueException;
 
-use function array_key_exists;
 use function ctype_digit;
-use function is_string;
 use function strlen;
 
 /**
@@ -41,21 +39,23 @@ final readonly class BellStreams
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The stream's request, with its session, `Last-Event-ID` and `after`.
+     * @param Session $session     The stream's session.
+     * @param string  $lastEventId The `Last-Event-ID` Tessera sent when it reconnected; empty for none.
+     * @param string  $after       The `after` the page named; empty for none.
      *
      * @throws QueryException           When the member or their notifications cannot be read.
-     * @throws LogicException           When the request carries no session, or the users' type is malformed.
+     * @throws LogicException           When the users' type is malformed.
      * @throws UnexpectedValueException When the kept role is no role.
      *
      * @return EventSource One connection's events.
      */
-    public function connection(ServerRequestInterface $serverRequest): EventSource
+    public function connection(Session $session, string $lastEventId, string $after): EventSource
     {
-        $userId = $this->inboxOwners->userId($serverRequest);
-        $start = self::digits($serverRequest->getHeaderLine('Last-Event-ID'));
+        $userId = $this->inboxOwners->userId($session);
+        $start = self::digits($lastEventId);
 
         if ($start < 0) {
-            $start = self::digits(self::after($serverRequest));
+            $start = self::digits($after);
         }
 
         if ($start < 0) {
@@ -83,20 +83,6 @@ final readonly class BellStreams
         }
 
         return 0;
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The stream's request.
-     *
-     * @return string Its `after` query value; empty when it is missing or a list.
-     */
-    private static function after(ServerRequestInterface $serverRequest): string
-    {
-        $query = $serverRequest->getQueryParams();
-
-        return array_key_exists('after', $query) && is_string($query['after'])
-            ? $query['after']
-            : '';
     }
 
     /**

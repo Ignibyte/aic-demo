@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Inbox\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Controller\Domain\PageFullVisit;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Inbox\Service\InboxMoves;
 use LogicException;
 use Override;
@@ -21,9 +25,15 @@ use UnexpectedValueException;
 final readonly class NotificationPage implements Page
 {
     /**
-     * @param InboxMoves $inboxMoves The opening.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PageDocuments  $pageDocuments  The theme's document around the 404 page.
+     * @param InboxMoves     $inboxMoves     The opening.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
         private InboxMoves $inboxMoves,
     ) {
     }
@@ -40,6 +50,10 @@ final readonly class NotificationPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->inboxMoves->open($serverRequest);
+        $pageOutcome = $this->inboxMoves->open($this->requestInputs->read($serverRequest), $this->requestSession->read($serverRequest));
+
+        return $pageOutcome->path === ''
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            : new PageFullVisit($pageOutcome->path);
     }
 }

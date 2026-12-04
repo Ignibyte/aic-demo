@@ -12,7 +12,6 @@ use App\Inventory\Entity\VehicleTable;
 use App\Inventory\Enum\VehicleStatus;
 use App\Reports\Entity\ReportFigure;
 use App\Reports\Entity\ReportRange;
-use App\Reports\Service\RangeDays;
 use App\Sales\Entity\SaleTable;
 use InvalidArgumentException;
 
@@ -30,16 +29,16 @@ use function usort;
 final readonly class MakeFigureRepository
 {
     /**
-     * @param EntityStore  $entityStore  The entity store.
-     * @param VehicleTable $vehicleTable The `vehicles` entity type, inventory's.
-     * @param SaleTable    $saleTable    The `sales` entity type, sales'.
-     * @param RangeDays    $rangeDays    Day numbers, and an instant's day.
+     * @param EntityStore        $entityStore        The entity store.
+     * @param RangeDayRepository $rangeDayRepository Day numbers, and an instant's day.
+     * @param VehicleTable       $vehicleTable       The `vehicles` entity type, inventory's.
+     * @param SaleTable          $saleTable          The `sales` entity type, sales'.
      */
     public function __construct(
         private EntityStore $entityStore,
+        private RangeDayRepository $rangeDayRepository,
         private VehicleTable $vehicleTable = new VehicleTable(),
         private SaleTable $saleTable = new SaleTable(),
-        private RangeDays $rangeDays = new RangeDays(),
     ) {
     }
 
@@ -71,7 +70,7 @@ final readonly class MakeFigureRepository
                 continue;
             }
 
-            $days = $this->rangeDays->number($leftOn) - $this->rangeDays->number($row->string('added_on'));
+            $days = $this->rangeDayRepository->number($leftOn) - $this->rangeDayRepository->number($row->string('added_on'));
             $stays[] = ['make' => $row->string('make'), 'days' => $days];
         }
 
@@ -113,7 +112,7 @@ final readonly class MakeFigureRepository
     private function leftOn(Row $row, string $today): string
     {
         return $row->string('status') === VehicleStatus::Sold->value
-            ? $this->rangeDays->dayOf($row->dateTime('updated_at'))
+            ? $this->rangeDayRepository->dayOf($row->dateTime('updated_at'))
             : $today;
     }
 

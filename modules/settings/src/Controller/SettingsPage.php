@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Settings\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
+use AIC\Session\Application\RequestSession;
 use App\Settings\Service\SettingsAccess;
 use App\Settings\Service\SettingsPanels;
 use Override;
@@ -19,10 +22,16 @@ use Throwable;
 final readonly class SettingsPage implements Page
 {
     /**
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param FormTokens     $formTokens     Issues the forms' guard fields.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page.
      * @param SettingsAccess $settingsAccess Admins only.
      * @param SettingsPanels $settingsPanels The settings page.
      */
     public function __construct(
+        private RequestSession $requestSession,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
         private SettingsAccess $settingsAccess,
         private SettingsPanels $settingsPanels,
     ) {
@@ -38,6 +47,10 @@ final readonly class SettingsPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->settingsAccess->guard($serverRequest) ?? $this->settingsPanels->page($serverRequest);
+        $session = $this->requestSession->read($serverRequest);
+        $pageOutcome = $this->settingsAccess->guard($session)
+            ?? $this->settingsPanels->page($this->formTokens->guard($serverRequest), $session);
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

@@ -7,8 +7,8 @@ namespace App\Settings\Form;
 use AIC\Component\Domain\Alert;
 use AIC\Component\Domain\AlertSeverity;
 use AIC\Component\Domain\Form;
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Form\Application\FormTokens;
 use App\Settings\Entity\DealershipProfile;
 use App\Theme\Components\CheckGroup\CheckGroup;
 use App\Theme\Components\CheckGroup\CheckOption;
@@ -16,7 +16,6 @@ use App\Theme\Components\FormField\FormField;
 use App\Theme\Components\FormGrid\FormGrid;
 use App\Theme\Components\SubmitButton\SubmitButton;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function str_contains;
 
@@ -40,42 +39,40 @@ final readonly class ProfileFields
 
     /**
      * @param SettingsSeals $settingsSeals Seals the values the form was issued for.
-     * @param FormTokens    $formTokens    Issues the visitor's guard fields.
      */
     public function __construct(
         private SettingsSeals $settingsSeals,
-        private FormTokens $formTokens = new FormTokens(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest     The request, with its session.
-     * @param DealershipProfile      $dealershipProfile The stored profile.
+     * @param GuardFields       $guardFields       The visitor's CSRF token and honeypot.
+     * @param DealershipProfile $dealershipProfile The stored profile.
      *
-     * @throws LogicException When the request has no session, the envelope cannot be sealed, or a key is malformed.
+     * @throws LogicException When the envelope cannot be sealed, or a key is malformed.
      *
      * @return Form The form filled from the stored profile and sealing it.
      */
-    public function stored(ServerRequestInterface $serverRequest, DealershipProfile $dealershipProfile): Form
+    public function stored(GuardFields $guardFields, DealershipProfile $dealershipProfile): Form
     {
         $values = $dealershipProfile->values();
 
-        return $this->form($serverRequest, new ProfileEntry($values), [], $values, '');
+        return $this->form($guardFields, new ProfileEntry($values), [], $values, '');
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
-     * @param ProfileEntry           $profileEntry  The values the fields show.
-     * @param array<string, string>  $errors        Why each refused field is refused, by name.
-     * @param array<string, string>  $shown         The stored values the form is issued for, which its envelope seals.
-     * @param string                 $stale         A 409's account of what changed; empty for none.
+     * @param GuardFields           $guardFields  The visitor's CSRF token and honeypot.
+     * @param ProfileEntry          $profileEntry The values the fields show.
+     * @param array<string, string> $errors       Why each refused field is refused, by name.
+     * @param array<string, string> $shown        The stored values the form is issued for, which its envelope seals.
+     * @param string                $stale        A 409's account of what changed; empty for none.
      *
-     * @throws LogicException When the request has no session, the envelope cannot be sealed, or a key is malformed.
+     * @throws LogicException When the envelope cannot be sealed, or a key is malformed.
      *
      * @return Form The form.
      */
     public function form(
-        ServerRequestInterface $serverRequest,
+        GuardFields $guardFields,
         ProfileEntry $profileEntry,
         array $errors,
         array $shown,
@@ -96,7 +93,7 @@ final readonly class ProfileFields
         $fields[] = $this->days($profileEntry->value('open_days'), $errors['days'] ?? '');
         $fields[] = new SubmitButton('Save the profile', 'profile-save', '');
 
-        return new Form('profile-form', self::ACTION, $fields, $this->formTokens->guard($serverRequest));
+        return new Form('profile-form', self::ACTION, $fields, $guardFields);
     }
 
     /**

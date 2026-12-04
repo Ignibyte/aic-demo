@@ -10,7 +10,6 @@ use AIC\Entity\Domain\Comparison;
 use App\Leads\Entity\LeadTable;
 use App\Reports\Entity\ReportFigure;
 use App\Reports\Entity\ReportRange;
-use App\Reports\Service\RangeDays;
 use App\Sales\Entity\SaleTable;
 use InvalidArgumentException;
 
@@ -33,16 +32,16 @@ final readonly class LeadFigureRepository
     private const array KINDS = ['inquiry' => 'Questions', 'test_drive' => 'Test drives'];
 
     /**
-     * @param EntityStore $entityStore The entity store.
-     * @param LeadTable   $leadTable   The `leads` entity type, leads'.
-     * @param SaleTable   $saleTable   The `sales` entity type, sales'.
-     * @param RangeDays   $rangeDays   A day's instants.
+     * @param EntityStore        $entityStore        The entity store.
+     * @param RangeDayRepository $rangeDayRepository A day's instants.
+     * @param LeadTable          $leadTable          The `leads` entity type, leads'.
+     * @param SaleTable          $saleTable          The `sales` entity type, sales'.
      */
     public function __construct(
         private EntityStore $entityStore,
+        private RangeDayRepository $rangeDayRepository,
         private LeadTable $leadTable = new LeadTable(),
         private SaleTable $saleTable = new SaleTable(),
-        private RangeDays $rangeDays = new RangeDays(),
     ) {
     }
 
@@ -88,9 +87,10 @@ final readonly class LeadFigureRepository
      */
     private function came(ReportRange $reportRange): array
     {
+        $rangeDayRepository = $this->rangeDayRepository;
         $rows = $this->entityStore->query($this->leadTable->type())
-            ->where('created_at', $this->rangeDays->start($reportRange->from), Comparison::GreaterOrEqual)
-            ->where('created_at', $this->rangeDays->start($this->rangeDays->next($reportRange->until)), Comparison::LessThan)
+            ->where('created_at', $rangeDayRepository->start($reportRange->from), Comparison::GreaterOrEqual)
+            ->where('created_at', $rangeDayRepository->start($rangeDayRepository->next($reportRange->until)), Comparison::LessThan)
             ->orderBy('id')
             ->rows();
         $came = [];

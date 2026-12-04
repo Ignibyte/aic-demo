@@ -18,8 +18,8 @@ final readonly class SalesReportJson implements JsonSerializable
      * @param list<ReportFigure> $months      Its months, the oldest first.
      */
     public function __construct(
-        private ReportRange $reportRange,
-        private array $months,
+        public ReportRange $reportRange,
+        public array $months,
     ) {
     }
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Leads\Service;
+namespace App\Leads\Repository;
 
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
@@ -20,7 +20,7 @@ use function trim;
  * Reads a lead's row, joined with its car (`v_`), its salesperson (`u_`) and its customer (`c_`), into a `Lead` (#18).
  * A null column reads as empty or 0.
  */
-final readonly class LeadRows
+final readonly class LeadRowRepository
 {
     /**
      * @param Row $row A lead joined with its car, and its salesperson and customer when it has them.
@@ -38,7 +38,7 @@ final readonly class LeadRows
             $row->int('id'),
             $this->details($row),
             substr($row->string('created_at'), 0, 10),
-            $this->stage($row),
+            $this->leadStage($row),
             new LeadCar($title, $row->string('v_vin'), $row->int('v_list_price')),
             $this->seller($row),
             $customerId,
@@ -51,20 +51,23 @@ final readonly class LeadRows
      *
      * @throws QueryException When a column is missing or of another type.
      *
-     * @return LeadStage Its stage (#30); a lead with none reads from its status as `AddLeadStage` filled the stored
-     *                   ones: closed is Lost, open New.
+     * @return string Its stage's stored value (#30), as `leadStage()` reads it.
      */
-    public function stage(Row $row): LeadStage
+    public function stage(Row $row): string
     {
-        $stage = LeadStage::New->stored($row->stringOrNull('stage') ?? '');
+        return $this->leadStage($row)->value;
+    }
 
-        if ($stage instanceof LeadStage) {
-            return $stage;
-        }
-
-        return $row->string('status') === 'closed'
-            ? LeadStage::Lost
-            : LeadStage::New;
+    /**
+     * @param Row $row A lead's row.
+     *
+     * @throws QueryException When a column is missing or of another type.
+     *
+     * @return string Its stage's label, as the board's columns name it.
+     */
+    public function stageLabel(Row $row): string
+    {
+        return $this->leadStage($row)->label();
     }
 
     /**
@@ -113,5 +116,26 @@ final readonly class LeadRows
         return $id === 0
             ? null
             : new Seller($id, $row->string('u_email'), $row->string('u_name'));
+    }
+
+    /**
+     * @param Row $row A lead's row.
+     *
+     * @throws QueryException When a column is missing or of another type.
+     *
+     * @return LeadStage Its stage (#30); a lead with none reads from its status as `AddLeadStage` filled the stored
+     *                   ones: closed is Lost, open New.
+     */
+    private function leadStage(Row $row): LeadStage
+    {
+        $stage = LeadStage::New->stored($row->stringOrNull('stage') ?? '');
+
+        if ($stage instanceof LeadStage) {
+            return $stage;
+        }
+
+        return $row->string('status') === 'closed'
+            ? LeadStage::Lost
+            : LeadStage::New;
     }
 }

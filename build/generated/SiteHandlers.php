@@ -7,14 +7,13 @@ namespace App\Generated;
 use AIC\Container\Exception\ContainerException;
 use AIC\Database\Application\DatabaseStatus;
 use AIC\Entity\Application\EntityStore;
-use AIC\Form\Application\PostedFields;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
 use App\Site\Controller\BootstrapPage;
-use App\Site\Controller\CoveragePage;
 use App\Site\Controller\HealthApi;
 use App\Site\Controller\ThemeGuidePage;
 use App\Site\Controller\ThemeGuidePost;
-use App\Site\Service\CoverageCatalog;
 use App\Staff\Contracts\DealershipNames;
 use App\Staff\Service\StaffDealership;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -40,23 +39,24 @@ final readonly class SiteHandlers
      */
     public function byId(): array
     {
-        $siteHandlerServices = new SiteHandlerServices($this->handlerContext);
+        $siteHandlerServices = new SiteHandlerServices();
         $staffDealership = new StaffDealership(
             new EntityStore($this->handlerContext->database()),
             $this->handlerContext->tagged(DealershipNames::class),
         );
+        $requestInputs = new RequestInputs();
+        $formTokens = new FormTokens();
 
         return [
             BootstrapPage::class => $this->handlerContext->page(
                 new BootstrapPage($this->handlerContext->appConfig(), $this->handlerContext->documents(), $staffDealership),
             ),
-            CoveragePage::class => $this->handlerContext->page(new CoveragePage($this->handlerContext->documents(), new CoverageCatalog())),
             HealthApi::class => $this->handlerContext->api(new HealthApi(new DatabaseStatus($this->handlerContext->database()))),
             ThemeGuidePage::class => $this->handlerContext->page(
-                new ThemeGuidePage($this->handlerContext->documents(), $siteHandlerServices->themeSamples()),
+                new ThemeGuidePage($requestInputs, $formTokens, $this->handlerContext->documents(), $siteHandlerServices->themeSamples()),
             ),
             ThemeGuidePost::class => $this->handlerContext->page(
-                new ThemeGuidePost($this->handlerContext->documents(), $siteHandlerServices->themeSamples(), new PostedFields()),
+                new ThemeGuidePost($requestInputs, $formTokens, $this->handlerContext->documents(), $siteHandlerServices->themeSamples()),
             ),
         ];
     }

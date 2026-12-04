@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Staff\Service;
 
-use AIC\Session\Application\RequestSession;
+use AIC\Session\Contracts\Session;
 use App\Theme\Components\Notice\Notice;
 use App\Theme\Components\Notice\NoticeTone;
-use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The one line a save or a delete leaves for the page it redirects to, kept in the session and cleared when that
@@ -23,36 +21,23 @@ final readonly class StaffNotices
     private const string KEY = 'staff.notice';
 
     /**
-     * @param RequestSession $requestSession Reads the session off the request.
+     * @param Session $session The session of the post that saved or deleted.
+     * @param string  $message What to tell the next page.
      */
-    public function __construct(
-        private RequestSession $requestSession = new RequestSession(),
-    ) {
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The post that saved or deleted, with its session.
-     * @param string                 $message       What to tell the next page.
-     *
-     * @throws LogicException When the request carries no session.
-     */
-    public function keep(ServerRequestInterface $serverRequest, string $message): void
+    public function keep(Session $session, string $message): void
     {
-        $this->requestSession->read($serverRequest)->set(self::KEY, $message);
+        $session->set(self::KEY, $message);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A page's request, with its session.
-     * @param string                 $id            The notice's id.
-     *
-     * @throws LogicException When the request carries no session.
+     * @param Session $session A page's session.
+     * @param string  $id      The notice's id.
      *
      * @return array<string, Notice> The kept line as a success notice under the key `notice`, and cleared; empty when
      *                               none is kept.
      */
-    public function take(ServerRequestInterface $serverRequest, string $id): array
+    public function take(Session $session, string $id): array
     {
-        $session = $this->requestSession->read($serverRequest);
         $message = $session->get(self::KEY) ?? '';
 
         if ($message === '') {

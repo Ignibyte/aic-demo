@@ -297,7 +297,12 @@ return new CoverageRows([
         JsonText::class,
         'Every JSON answer Lotline gives is a value it encodes, a JsonResponse; it stores no JSON to replay.',
     ),
-    CoverageRow::shown('responses', PageDocument::class, '/app/inventory', 'inventory-filter.spec.ts'),
+    CoverageRow::reasoned(
+        'responses',
+        PageDocument::class,
+        "Every page answers one, but through PageDocuments' page() and content(); since #387 no class of Lotline's names "
+        . 'the type.',
+    ),
     CoverageRow::reasoned(
         'responses',
         PageFragments::class,

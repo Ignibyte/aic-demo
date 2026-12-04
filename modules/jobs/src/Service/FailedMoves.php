@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Jobs\Service;
 
-use AIC\Controller\Contracts\PageResponse;
-use AIC\Controller\Domain\PageRedirect;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
 use AIC\Queue\Application\PostgresQueue;
+use AIC\Session\Contracts\Session;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffNotices;
 use Closure;
-use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
+use InvalidArgumentException;
 use UnexpectedValueException;
 
 use function sprintf;
@@ -37,60 +37,65 @@ final readonly class FailedMoves
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted Retry now form, with its session.
+     * @param InputValues $inputValues The posted Retry now form, as values.
+     * @param Session     $session     The visitor's session.
      *
      * @throws QueryException           When the queue cannot be changed.
-     * @throws LogicException           When the request carries no session, or a refusal's page does not fit the theme.
+     * @throws InvalidArgumentException When a refusal's page does not fit the theme.
      * @throws UnexpectedValueException When the kept role is no role.
      *
-     * @return PageResponse 303 to the jobs page; 404; 403 for anyone but an admin.
+     * @return PageOutcome 303 to the jobs page; 404; 403 for anyone but an admin.
      */
-    public function retry(ServerRequestInterface $serverRequest): PageResponse
+    public function retry(InputValues $inputValues, Session $session): PageOutcome
     {
-        return $this->move($serverRequest, $this->postgresQueue->retry(...), 'Queued failed job %d again. It waits with no attempts.');
+        $notice = 'Queued failed job %d again. It waits with no attempts.';
+
+        return $this->move($inputValues, $session, $this->postgresQueue->retry(...), $notice);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted Discard form, with its session.
+     * @param InputValues $inputValues The posted Discard form, as values.
+     * @param Session     $session     The visitor's session.
      *
      * @throws QueryException           When the failed record cannot be changed.
-     * @throws LogicException           When the request carries no session, or a refusal's page does not fit the theme.
+     * @throws InvalidArgumentException When a refusal's page does not fit the theme.
      * @throws UnexpectedValueException When the kept role is no role.
      *
-     * @return PageResponse 303 to the jobs page; 404; 403 for anyone but an admin.
+     * @return PageOutcome 303 to the jobs page; 404; 403 for anyone but an admin.
      */
-    public function discard(ServerRequestInterface $serverRequest): PageResponse
+    public function discard(InputValues $inputValues, Session $session): PageOutcome
     {
-        return $this->move($serverRequest, $this->postgresQueue->discard(...), 'Discarded failed job %d.');
+        return $this->move($inputValues, $session, $this->postgresQueue->discard(...), 'Discarded failed job %d.');
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted form, with its session.
-     * @param Closure(int): bool     $change        The queue's change for a failed job's id: whether it was there.
-     * @param string                 $notice        The notice, its `%d` the id.
+     * @param InputValues        $inputValues The posted form, as values.
+     * @param Session            $session     The visitor's session.
+     * @param Closure(int): bool $change      The queue's change for a failed job's id: whether it was there.
+     * @param string             $notice      The notice, its `%d` the id.
      *
      * @throws QueryException           When the queue cannot be changed.
-     * @throws LogicException           When the request carries no session, or a refusal's page does not fit the theme.
+     * @throws InvalidArgumentException When a refusal's page does not fit the theme.
      * @throws UnexpectedValueException When the kept role is no role.
      *
-     * @return PageResponse 303 to the jobs page; 404; 403 for anyone but an admin.
+     * @return PageOutcome 303 to the jobs page; 404; 403 for anyone but an admin.
      */
-    private function move(ServerRequestInterface $serverRequest, Closure $change, string $notice): PageResponse
+    private function move(InputValues $inputValues, Session $session, Closure $change, string $notice): PageOutcome
     {
-        $refused = $this->jobsAccess->guard($serverRequest);
+        $refused = $this->jobsAccess->guard($session);
 
         if ($refused !== null) {
             return $refused;
         }
 
-        $id = $this->jobsAccess->failedId($serverRequest);
+        $id = $this->jobsAccess->failedId($inputValues);
 
         if ($id === 0 || !$change($id)) {
             return $this->jobsAccess->missing();
         }
 
-        $this->staffNotices->keep($serverRequest, sprintf($notice, $id));
+        $this->staffNotices->keep($session, sprintf($notice, $id));
 
-        return new PageRedirect(JobsAccess::PAGE);
+        return new PageOutcome(303, 'Saved', JobsAccess::PAGE);
     }
 }

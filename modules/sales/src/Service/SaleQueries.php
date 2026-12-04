@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Sales\Service;
 
+use AIC\Http\Domain\InputValues;
 use App\Sales\Entity\Choice;
 use App\Sales\Form\SaleQuery;
-use App\Staff\Service\StaffRequests;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function in_array;
 use function preg_match;
@@ -19,26 +18,18 @@ use function preg_match;
 final readonly class SaleQueries
 {
     /**
-     * @param StaffRequests $staffRequests Reads each parameter as text.
-     */
-    public function __construct(
-        private StaffRequests $staffRequests = new StaffRequests(),
-    ) {
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The list's request.
-     * @param list<string>           $months        The months that have sales, `YYYY-MM`.
-     * @param list<Choice>           $staff         The staff, by login.
+     * @param InputValues  $inputValues The list's request, as the controller read it.
+     * @param list<string> $months      The months that have sales, `YYYY-MM`.
+     * @param list<Choice> $staff       The staff, by login.
      *
      * @return SaleQuery What it asks for: the month and the salesperson when they are offered, and the page when it is
      *                   1 to 9999, else 1.
      */
-    public function read(ServerRequestInterface $serverRequest, array $months, array $staff): SaleQuery
+    public function read(InputValues $inputValues, array $months, array $staff): SaleQuery
     {
-        $month = $this->staffRequests->query($serverRequest, 'month');
-        $salesperson = $this->staffRequests->query($serverRequest, 'salesperson');
-        $page = $this->staffRequests->query($serverRequest, 'page');
+        $month = $inputValues->query('month');
+        $salesperson = $inputValues->query('salesperson');
+        $page = $inputValues->query('page');
         $logins = [];
 
         foreach ($staff as $choice) {

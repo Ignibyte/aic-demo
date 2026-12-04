@@ -5,29 +5,16 @@ declare(strict_types=1);
 namespace App\Holds\Entity;
 
 /**
- * What a hold's transaction wrote (#20): `EntityStore::transaction()` runs a closure that returns nothing, so the write
- * holds the id here, and `HoldRepository` reads it once the transaction has committed, as sales' `SaleWrite` does.
+ * What a hold's transaction wrote (#20): `HoldRepository::place()` runs its write through `Transactions::value()`,
+ * which answers this value once the transaction has committed, as sales' `SaleWrite` does.
  */
-final class HoldWrite
+final readonly class HoldWrite
 {
     /**
-     * The id written; 0 while nothing has been.
+     * @param int $id The hold the transaction placed; 0 when it wrote nothing.
      */
-    private int $id = 0;
-
-    /**
-     * @param int $id The hold the transaction placed or released.
-     */
-    public function hold(int $id): void
-    {
-        $this->id = $id;
-    }
-
-    /**
-     * @return int The id held; 0 when the transaction wrote nothing.
-     */
-    public function written(): int
-    {
-        return $this->id;
+    public function __construct(
+        public int $id,
+    ) {
     }
 }

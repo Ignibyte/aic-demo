@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace App\Customers\Form;
 
-use AIC\Controller\Contracts\PageResponse;
-use AIC\Controller\Domain\PageRedirect;
+use AIC\Component\Domain\GuardFields;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Customers\Entity\Customer;
 use App\Customers\Repository\CustomerRecordRepository;
 use App\Customers\Service\CustomerRecords;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Form\StaffSeals;
 use App\Staff\Service\StaffNotices;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The customer form's flows: the blank form, a new customer checked and made, a stored one's form, and that form
@@ -43,111 +44,117 @@ final readonly class CustomerSaves
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request for the new customer form, with its session.
+     * @param GuardFields $guardFields The form's CSRF token and honeypot.
      *
-     * @throws LogicException When the request has no session, or a key does not fit the theme.
+     * @throws LogicException When a key does not fit the theme.
      *
-     * @return PageResponse The blank form.
+     * @return PageOutcome The blank form.
      */
-    public function start(ServerRequestInterface $serverRequest): PageResponse
+    public function start(GuardFields $guardFields): PageOutcome
     {
-        return $this->customerForm->page($serverRequest, $this->customerEntries->blank(), [], '', 200);
+        return $this->customerForm->page($guardFields, $this->customerEntries->blank(), [], '', 200);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted new customer, with its session.
+     * @param InputValues $inputValues The posted new customer.
+     * @param GuardFields $guardFields The form's CSRF token and honeypot, to show it again.
+     * @param Session     $session     The visitor's session, for the save's notice.
      *
      * @throws QueryException When the customers cannot be read or written.
-     * @throws LogicException When the request has no session, or a key does not fit the theme.
+     * @throws LogicException When a key does not fit the theme.
      *
-     * @return PageResponse 303 to the new customer, or the form again as 422.
+     * @return PageOutcome 303 to the new customer, or the form again as 422.
      */
-    public function create(ServerRequestInterface $serverRequest): PageResponse
+    public function create(InputValues $inputValues, GuardFields $guardFields, Session $session): PageOutcome
     {
-        $customerEntry = $this->customerEntries->posted($serverRequest);
+        $customerEntry = $this->customerEntries->posted($inputValues);
         $errors = $this->customerChecks->errors($customerEntry, 0);
 
         if ($errors !== []) {
-            return $this->customerForm->page($serverRequest, $customerEntry, $errors, '', 422);
+            return $this->customerForm->page($guardFields, $customerEntry, $errors, '', 422);
         }
 
         $id = $this->customerRecordRepository->create($this->customerChecks->details($customerEntry));
 
         if ($id === null) {
-            return $this->customerForm->page($serverRequest, $customerEntry, ['email' => CustomerChecks::EMAIL_TAKEN], '', 422);
+            return $this->customerForm->page($guardFields, $customerEntry, ['email' => CustomerChecks::EMAIL_TAKEN], '', 422);
         }
 
-        return $this->saved($serverRequest, Customer::PAGES . '/' . $id, 'Added this customer.');
+        return $this->saved($session, Customer::PAGES . '/' . $id, 'Added this customer.');
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request for a customer's edit form, with its session.
+     * @param InputValues $inputValues A request for a customer's edit form, as values.
+     * @param GuardFields $guardFields The form's CSRF token and honeypot.
      *
      * @throws QueryException When the customer cannot be read.
-     * @throws LogicException When the request has no session, the envelope cannot be sealed, or a key does not fit the theme.
+     * @throws LogicException When the envelope cannot be sealed, or a key does not fit the theme.
      *
-     * @return PageResponse The form filled from the customer, or 404.
+     * @return PageOutcome The form filled from the customer, or 404.
      */
-    public function edit(ServerRequestInterface $serverRequest): PageResponse
+    public function edit(InputValues $inputValues, GuardFields $guardFields): PageOutcome
     {
-        $customer = $this->customerRecords->find($serverRequest);
+        $customer = $this->customerRecords->find($inputValues);
 
         if (!$customer instanceof Customer) {
             return $this->customerRecords->missing();
         }
 
-        return $this->customerForm->page($serverRequest, $this->customerEntries->filled($customer), [], $customer->path(), 200);
+        return $this->customerForm->page($guardFields, $this->customerEntries->filled($customer), [], $customer->path(), 200);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted edit form, with its session.
+     * @param Customer    $customer    The customer the route names, as stored.
+     * @param InputValues $inputValues The posted edit form.
+     * @param GuardFields $guardFields The form's CSRF token and honeypot, to show it again.
+     * @param Session     $session     The visitor's session, for the save's notice.
      *
      * @throws QueryException When the customers cannot be read or written.
-     * @throws LogicException When the request has no session, the envelope cannot be sealed, or a key does not fit the theme.
+     * @throws LogicException When the envelope cannot be sealed, or a key does not fit the theme.
      *
-     * @return PageResponse 303 to the customer; the form again as 422; 400 for an envelope that is not this customer's;
-     *                      or 404.
+     * @return PageOutcome 303 to the customer; the form again as 422; 400 for an envelope that is not this customer's;
+     *                     or 404 when the customer went meanwhile.
      */
-    public function update(ServerRequestInterface $serverRequest): PageResponse
-    {
-        $customer = $this->customerRecords->find($serverRequest);
-
-        if (!$customer instanceof Customer) {
-            return $this->customerRecords->missing();
-        }
-
+    public function update(
+        Customer $customer,
+        InputValues $inputValues,
+        GuardFields $guardFields,
+        Session $session,
+    ): PageOutcome {
         $path = $customer->path();
 
-        if (!$this->staffSeals->holds($serverRequest, $path)) {
+        if (!$this->staffSeals->holds($inputValues, $path)) {
             return $this->customerRecords->refused();
         }
 
-        $customerEntry = $this->customerEntries->posted($serverRequest);
+        $customerEntry = $this->customerEntries->posted($inputValues);
         $errors = $this->customerChecks->errors($customerEntry, $customer->id);
 
         if ($errors !== []) {
-            return $this->customerForm->page($serverRequest, $customerEntry, $errors, $path, 422);
+            return $this->customerForm->page($guardFields, $customerEntry, $errors, $path, 422);
         }
 
-        return $this->changed($serverRequest, $customer, $customerEntry);
+        return $this->changed($guardFields, $session, $customer, $customerEntry);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted edit form, with its session.
-     * @param Customer               $customer      The customer as stored.
-     * @param CustomerEntry          $customerEntry What was posted, found valid.
+     * @param GuardFields   $guardFields   The form's CSRF token and honeypot, to show it again.
+     * @param Session       $session       The visitor's session, for the save's notice.
+     * @param Customer      $customer      The customer as stored.
+     * @param CustomerEntry $customerEntry What was posted, found valid.
      *
      * @throws QueryException When the customer cannot be written for any reason but an email taken meanwhile.
-     * @throws LogicException When the request has no session, the envelope cannot be sealed, or a key does not fit the theme.
+     * @throws LogicException When the envelope cannot be sealed, or a key does not fit the theme.
      *
-     * @return PageResponse 303 to the customer; the form again as 422 when another save took the email since the
-     *                      check; or 404 when the customer went meanwhile.
+     * @return PageOutcome 303 to the customer; the form again as 422 when another save took the email since the
+     *                     check; or 404 when the customer went meanwhile.
      */
     private function changed(
-        ServerRequestInterface $serverRequest,
+        GuardFields $guardFields,
+        Session $session,
         Customer $customer,
         CustomerEntry $customerEntry,
-    ): PageResponse {
+    ): PageOutcome {
         $customerDetails = $this->customerChecks->details($customerEntry);
 
         try {
@@ -159,29 +166,29 @@ final readonly class CustomerSaves
 
             $errors = ['email' => CustomerChecks::EMAIL_TAKEN];
 
-            return $this->customerForm->page($serverRequest, $customerEntry, $errors, $customer->path(), 422);
+            return $this->customerForm->page($guardFields, $customerEntry, $errors, $customer->path(), 422);
         }
 
         if (!$updated) {
             return $this->customerRecords->missing();
         }
 
-        return $this->saved($serverRequest, $customer->path(), 'Saved your changes.');
+        return $this->saved($session, $customer->path(), 'Saved your changes.');
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The post that saved, with its session.
-     * @param string                 $path          The customer's path.
-     * @param string                 $message       The notice its page shows.
+     * @param Session $session The session of the post that saved.
+     * @param string  $path    The customer's path.
+     * @param string  $message The notice its page shows.
      *
-     * @throws LogicException When the request carries no session.
+     * @throws LogicException Never in practice: a redirect's outcome fills no region.
      *
-     * @return PageRedirect 303 to the customer.
+     * @return PageOutcome 303 to the customer.
      */
-    private function saved(ServerRequestInterface $serverRequest, string $path, string $message): PageRedirect
+    private function saved(Session $session, string $path, string $message): PageOutcome
     {
-        $this->staffNotices->keep($serverRequest, $message);
+        $this->staffNotices->keep($session, $message);
 
-        return new PageRedirect($path);
+        return new PageOutcome(303, 'Saved', $path);
     }
 }

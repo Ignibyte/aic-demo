@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Container\Exception\ContainerException;
 use AIC\Module\Application\HandlerContext;
 use AIC\Queue\Application\PostgresQueue;
+use App\Chat\Service\ChatNotices;
 use App\Chat\Service\ChatReplies;
 use App\Chat\Service\ChatSends;
 use App\Chat\Service\ChatVisitors;
@@ -26,6 +26,17 @@ final readonly class ChatHandlerServicesPart3
     }
 
     /**
+     * @return ChatNotices A new one, for the part that asked.
+     */
+    public function chatNotices(): ChatNotices
+    {
+        return new ChatNotices(
+            (new ChatHandlerServicesPart2($this->handlerContext))->notifier(),
+            (new ChatHandlerServicesPart2($this->handlerContext))->dealershipProfiles(),
+        );
+    }
+
+    /**
      * @return ChatSends A new one, for the part that asked.
      */
     public function chatSends(): ChatSends
@@ -36,14 +47,12 @@ final readonly class ChatHandlerServicesPart3
             new ChatVisitors($this->handlerContext->envelopeCodec()),
             (new ChatHandlerServicesPart2($this->handlerContext))->chatLimits(),
             (new ChatHandlerServicesPart2($this->handlerContext))->chatAssignees(),
-            (new ChatHandlerServicesPart2($this->handlerContext))->chatNotices(),
+            $this->chatNotices(),
             new PostgresQueue($this->handlerContext->database()),
         );
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
-     *
      * @return ChatReplies A new one, for the part that asked.
      */
     public function chatReplies(): ChatReplies

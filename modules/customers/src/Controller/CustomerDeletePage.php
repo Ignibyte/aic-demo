@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Customers\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use App\Customers\Form\CustomerDeletes;
 use LogicException;
 use Override;
@@ -18,9 +21,15 @@ use RuntimeException;
 final readonly class CustomerDeletePage implements Page
 {
     /**
+     * @param RequestInputs   $requestInputs   Reads the request's values.
+     * @param FormTokens      $formTokens      Issues the form's guard fields.
+     * @param PageDocuments   $pageDocuments   The theme's document around the page.
      * @param CustomerDeletes $customerDeletes The delete's flows.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
         private CustomerDeletes $customerDeletes,
     ) {
     }
@@ -36,6 +45,10 @@ final readonly class CustomerDeletePage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->customerDeletes->confirm($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $guardFields = $this->formTokens->guard($serverRequest);
+        $pageOutcome = $this->customerDeletes->confirm($inputValues, $guardFields);
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

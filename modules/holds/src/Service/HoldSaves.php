@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Holds\Service;
 
-use AIC\Controller\Contracts\PageResponse;
-use AIC\Controller\Domain\PageRedirect;
+use AIC\Component\Domain\GuardFields;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Holds\Entity\Hold;
 use App\Holds\Entity\HoldDetails;
 use App\Holds\Form\HoldChecks;
@@ -15,8 +16,8 @@ use App\Holds\Form\HoldForm;
 use App\Holds\Repository\HoldChoiceRepository;
 use App\Holds\Repository\HoldRepository;
 use App\Inventory\Enum\VehicleStatus;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffNotices;
-use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
@@ -31,7 +32,7 @@ final readonly class HoldSaves
      * @param HoldChoiceRepository $holdChoiceRepository Finds the chosen vehicle.
      * @param HoldChecks           $holdChecks           Checks the form.
      * @param HoldForm             $holdForm             The form's page.
-     * @param HoldEntries          $holdEntries          Reads the requests and who sent them.
+     * @param HoldEntries          $holdEntries          Reads the form's values and who sent them.
      * @param StaffNotices         $staffNotices         Leaves the hold's notice.
      */
     public function __construct(
@@ -45,39 +46,41 @@ final readonly class HoldSaves
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request for the form, with its session; `?vehicle=` may name a VIN.
+     * @param InputValues $inputValues The request's values; `?vehicle=` may name a VIN.
+     * @param GuardFields $guardFields The form's token and honeypot.
      *
-     * @throws Throwable When the vehicle or the options cannot be read, the request has no session, or a key does not
-     *                   fit the theme.
+     * @throws Throwable When the vehicle or the options cannot be read, or a key does not fit the theme.
      *
-     * @return PageResponse The form, the named vehicle chosen when it is in stock.
+     * @return PageOutcome The form, the named vehicle chosen when it is in stock.
      */
-    public function start(ServerRequestInterface $serverRequest): PageResponse
+    public function start(InputValues $inputValues, GuardFields $guardFields): PageOutcome
     {
-        $vin = $this->holdEntries->chosenVin($serverRequest);
+        $vin = $this->holdEntries->chosenVin($inputValues);
         $chosen = $vin !== '' && $this->holdChoiceRepository->vehicleStatus($vin) === VehicleStatus::InStock->value
             ? $vin
             : '';
 
-        return $this->holdForm->page($serverRequest, new HoldEntry(['vehicle' => $chosen]), [], 200);
+        return $this->holdForm->page($guardFields, new HoldEntry(['vehicle' => $chosen]), [], 200);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted hold, with its session.
+     * @param InputValues $inputValues The posted hold.
+     * @param GuardFields $guardFields The form's token and honeypot, for the form shown again.
+     * @param Session     $session     The visitor's session: who places the hold, and where its notice is kept.
      *
-     * @throws Throwable When the hold cannot be checked or placed (the transaction rolled back), the request has no
-     *                   session, or a key does not fit the theme.
+     * @throws Throwable When the hold cannot be checked or placed (the transaction rolled back), or a key does not fit
+     *                   the theme.
      *
-     * @return PageResponse 303 to the holds list, or the form again as 422, also when the vehicle left stock meanwhile.
+     * @return PageOutcome 303 to the holds list, or the form again as 422, also when the vehicle left stock meanwhile.
      */
-    public function create(ServerRequestInterface $serverRequest): PageResponse
+    public function create(InputValues $inputValues, GuardFields $guardFields, Session $session): PageOutcome
     {
-        $holdEntry = $this->holdEntries->posted($serverRequest);
-        $holdCheck = $this->holdChecks->check($holdEntry, $this->holdEntries->login($serverRequest));
+        $holdEntry = $this->holdEntries->posted($inputValues);
+        $holdCheck = $this->holdChecks->check($holdEntry, $this->holdEntries->login($session));
         $holdDetails = $holdCheck->holdDetails;
 
         if (!$holdDetails instanceof HoldDetails) {
-            return $this->holdForm->page($serverRequest, $holdEntry, $holdCheck->errors, 422);
+            return $this->holdForm->page($guardFields, $holdEntry, $holdCheck->errors, 422);
         }
 
         $id = $this->holdRepository->place($holdDetails);
@@ -86,11 +89,11 @@ final readonly class HoldSaves
             : $this->holdRepository->find($id);
 
         if (!$hold instanceof Hold) {
-            return $this->holdForm->page($serverRequest, $holdEntry, ['vehicle' => HoldChecks::NOT_FOR_SALE], 422);
+            return $this->holdForm->page($guardFields, $holdEntry, ['vehicle' => HoldChecks::NOT_FOR_SALE], 422);
         }
 
-        $this->staffNotices->keep($serverRequest, 'Put the ' . $hold->title . ' on hold for ' . $hold->customerName . ' for 48 hours.');
+        $this->staffNotices->keep($session, 'Put the ' . $hold->title . ' on hold for ' . $hold->customerName . ' for 48 hours.');
 
-        return new PageRedirect(Hold::PAGES);
+        return new PageOutcome(303, 'Saved', Hold::PAGES);
     }
 }

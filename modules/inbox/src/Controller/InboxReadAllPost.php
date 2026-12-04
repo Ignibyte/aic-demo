@@ -6,7 +6,9 @@ namespace App\Inbox\Controller;
 
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Controller\Domain\PageRedirect;
 use AIC\Database\Contracts\QueryException;
+use AIC\Session\Application\RequestSession;
 use App\Inbox\Service\InboxMoves;
 use LogicException;
 use Override;
@@ -19,9 +21,11 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class InboxReadAllPost implements Page
 {
     /**
-     * @param InboxMoves $inboxMoves Marks them.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param InboxMoves     $inboxMoves     Marks them.
      */
     public function __construct(
+        private RequestSession $requestSession,
         private InboxMoves $inboxMoves,
     ) {
     }
@@ -37,6 +41,6 @@ final readonly class InboxReadAllPost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->inboxMoves->readAll($serverRequest);
+        return new PageRedirect($this->inboxMoves->readAll($this->requestSession->read($serverRequest)));
     }
 }

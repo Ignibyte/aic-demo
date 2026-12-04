@@ -6,18 +6,9 @@ namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
 use AIC\Controller\Contracts\Job;
-use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\ConsoleContext;
-use AIC\Queue\Application\PostgresQueue;
-use AIC\Storage\Application\PrivateFiles;
-use AIC\Storage\Application\PublicFiles;
-use App\Brochures\Service\Brochures;
-use App\Inventory\Repository\ListedVehicleRepository;
-use App\Photos\Service\VehiclePhotos;
-use App\Settings\Service\DealershipProfiles;
 use App\Storefront\Job\WriteBrochure;
 use App\Storefront\Service\CarProfiles;
-use App\Storefront\Service\StorePages;
 use LogicException;
 
 /**
@@ -42,18 +33,18 @@ final readonly class StorefrontJobs
      */
     public function byName(): array
     {
-        $entityStore = new EntityStore($this->consoleContext->database());
-        $vehiclePhotos = new VehiclePhotos($entityStore, new PublicFiles($this->consoleContext->root()));
-        $storePages = new StorePages($this->consoleContext->documents(), new DealershipProfiles($entityStore));
-        $brochures = new Brochures(new PostgresQueue($this->consoleContext->database()), new PrivateFiles($this->consoleContext->root()));
+        $listedVehicleRepository = (new InventoryExports())->listedVehicleRepository($this->consoleContext->database());
+        $vehiclePhotos = (new PhotosExports())->vehiclePhotos($this->consoleContext->database(), $this->consoleContext->root());
+        $dealershipProfiles = (new SettingsExports())->dealershipProfiles($this->consoleContext->database());
+        $brochures = (new BrochuresExports())->brochures($this->consoleContext->database(), $this->consoleContext->root());
 
         return [
             'car-brochure' => new WriteBrochure(
-                new ListedVehicleRepository($entityStore),
+                $listedVehicleRepository,
                 new CarProfiles($vehiclePhotos),
                 $this->consoleContext->documents(),
                 $this->consoleContext->pageFiles(),
-                $storePages,
+                $dealershipProfiles,
                 $brochures,
             ),
         ];

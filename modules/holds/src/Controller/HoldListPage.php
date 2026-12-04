@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Holds\Controller;
 
 use AIC\Component\Domain\KeyedComponent;
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Session\Application\RequestSession;
 use App\Holds\Service\HoldList;
 use App\Staff\Service\StaffPages;
 use LogicException;
@@ -20,10 +22,14 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class HoldListPage implements Page
 {
     /**
-     * @param StaffPages $staffPages The staff pages' document.
-     * @param HoldList   $holdList   The list.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page.
+     * @param StaffPages     $staffPages     The staff pages' regions.
+     * @param HoldList       $holdList       The list.
      */
     public function __construct(
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
         private StaffPages $staffPages,
         private HoldList $holdList,
     ) {
@@ -40,6 +46,9 @@ final readonly class HoldListPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->staffPages->page('Holds', [new KeyedComponent('holds', $this->holdList->panel($serverRequest))], 200);
+        $panel = $this->holdList->panel($this->requestSession->read($serverRequest));
+        $pageOutcome = $this->staffPages->page('Holds', [new KeyedComponent('holds', $panel)], 200);
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

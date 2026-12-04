@@ -10,7 +10,6 @@ use AIC\Entity\Application\EntityStore;
 use App\Customers\Entity\Customer;
 use App\Customers\Entity\CustomerDetails;
 use App\Customers\Entity\CustomerTable;
-use App\Customers\Service\CustomerRows;
 use InvalidArgumentException;
 
 /**
@@ -20,14 +19,14 @@ use InvalidArgumentException;
 final readonly class CustomerRepository
 {
     /**
-     * @param EntityStore   $entityStore   The entity store.
-     * @param CustomerTable $customerTable The `customers` entity type.
-     * @param CustomerRows  $customerRows  Reads a row into a customer, and details into their values.
+     * @param EntityStore           $entityStore           The entity store.
+     * @param CustomerRowRepository $customerRowRepository Reads a row into a customer, and details into their values.
+     * @param CustomerTable         $customerTable         The `customers` entity type.
      */
     public function __construct(
         private EntityStore $entityStore,
+        private CustomerRowRepository $customerRowRepository,
         private CustomerTable $customerTable = new CustomerTable(),
-        private CustomerRows $customerRows = new CustomerRows(),
     ) {
     }
 
@@ -41,7 +40,7 @@ final readonly class CustomerRepository
      */
     public function save(CustomerDetails $customerDetails): void
     {
-        $this->entityStore->upsert($this->customerTable->type(), $this->customerRows->values($customerDetails), 'email');
+        $this->entityStore->upsert($this->customerTable->type(), $this->customerRowRepository->values($customerDetails), 'email');
     }
 
     /**
@@ -72,7 +71,7 @@ final readonly class CustomerRepository
         $customers = [];
 
         foreach ($this->matching($search)->orderBy('name')->orderBy('id')->limit($limit)->offset($offset)->rows() as $row) {
-            $customers[] = $this->customerRows->customer($row);
+            $customers[] = $this->customerRowRepository->customer($row);
         }
 
         return $customers;

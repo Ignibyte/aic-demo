@@ -8,11 +8,9 @@ use AIC\Database\Contracts\QueryException;
 use App\Inventory\Entity\ListedVehicle;
 use App\Inventory\Repository\ListedVehicleRepository;
 use App\Photos\Entity\VehiclePhoto;
-use App\Staff\Service\StaffRequests;
 use App\Storefront\Entity\FeedVehicle;
 use InvalidArgumentException;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 
 use function strtolower;
@@ -28,29 +26,27 @@ final readonly class FeedVehicles
      * @param ListedVehicleRepository $listedVehicleRepository The vehicles for sale.
      * @param CarFinder               $carFinder               Their photos.
      * @param CarSlugs                $carSlugs                Each one's slug and page.
-     * @param StaffRequests           $staffRequests           Reads the `make` parameter.
      * @param CarFigures              $carFigures              Writes the price as a decimal string.
      */
     public function __construct(
         private ListedVehicleRepository $listedVehicleRepository,
         private CarFinder $carFinder,
         private CarSlugs $carSlugs = new CarSlugs(),
-        private StaffRequests $staffRequests = new StaffRequests(),
         private CarFigures $carFigures = new CarFigures(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The feed's request.
+     * @param string|null $asked The feed's `make` parameter, empty when it is absent; null when it is a list
+     *                           (`make[]=…`), which answers no vehicle.
      *
      * @throws LogicException   When an entity type is malformed.
      * @throws RuntimeException When the vehicles or their photos cannot be read.
      *
      * @return FeedBody The vehicles it asks for.
      */
-    public function list(ServerRequestInterface $serverRequest): FeedBody
+    public function list(?string $asked): FeedBody
     {
-        $asked = $this->asked($serverRequest);
         $make = $asked === null
             ? null
             : $this->make($asked);
@@ -119,20 +115,6 @@ final readonly class FeedVehicles
             $this->carFigures->decimal($listedVehicle->price),
             $photos,
         );
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The feed's request.
-     *
-     * @return string|null Its `make` parameter, empty when it is absent; null when it is a list (`make[]=…`).
-     */
-    private function asked(ServerRequestInterface $serverRequest): ?string
-    {
-        $asked = $this->staffRequests->query($serverRequest, 'make');
-
-        return $asked === '' && ($serverRequest->getQueryParams()['make'] ?? '') !== ''
-            ? null
-            : $asked;
     }
 
     /**

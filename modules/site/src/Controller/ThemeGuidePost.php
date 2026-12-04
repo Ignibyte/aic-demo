@@ -10,7 +10,8 @@ use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageRedirect;
-use AIC\Form\Application\PostedFields;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use App\Site\Service\ThemeSampleForms;
 use App\Site\Service\ThemeSamples;
 use App\Theme\Components\TopBar\TopBar;
@@ -26,15 +27,17 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class ThemeGuidePost implements Page
 {
     /**
+     * @param RequestInputs    $requestInputs    Reads the request's values.
+     * @param FormTokens       $formTokens       Issues the sample forms' guard fields.
      * @param PageDocuments    $pageDocuments    The theme's document around the page.
      * @param ThemeSamples     $themeSamples     The guide's content.
-     * @param PostedFields     $postedFields     Reads the intent.
      * @param ThemeSampleForms $themeSampleForms Reads the posted vehicle form.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
         private PageDocuments $pageDocuments,
         private ThemeSamples $themeSamples,
-        private PostedFields $postedFields,
         private ThemeSampleForms $themeSampleForms = new ThemeSampleForms(),
     ) {
     }
@@ -49,20 +52,24 @@ final readonly class ThemeGuidePost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        if ($this->postedFields->value($serverRequest, 'intent') !== 'save') {
+        $inputValues = $this->requestInputs->read($serverRequest);
+
+        if ($inputValues->posted('intent') !== 'save') {
             return new PageRedirect('/theme');
         }
 
-        $themeEntry = $this->themeSampleForms->posted($serverRequest);
+        $themeEntry = $this->themeSampleForms->posted($inputValues);
         $problems = $themeEntry->problems();
 
         if ($problems === []) {
             return new PageRedirect('/theme');
         }
 
+        $content = $this->themeSamples->content($inputValues, $this->formTokens->guard($serverRequest), $themeEntry, $problems);
+
         return $this->pageDocuments->page(new Regions([
             new Region('header', [new TopBar('Theme')]),
-            new Region('content', $this->themeSamples->content($serverRequest, $themeEntry, $problems)),
+            new Region('content', $content),
         ]), 422, 'Theme');
     }
 }

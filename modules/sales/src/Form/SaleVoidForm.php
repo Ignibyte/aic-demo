@@ -6,16 +6,15 @@ namespace App\Sales\Form;
 
 use AIC\Component\Domain\Button;
 use AIC\Component\Domain\Form;
-use AIC\Controller\Domain\PageDocument;
-use AIC\Form\Application\FormTokens;
+use AIC\Component\Domain\GuardFields;
 use App\Sales\Entity\Sale;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Form\StaffSeals;
 use App\Staff\Service\StaffPanels;
 use App\Theme\Components\ConfirmCard\ConfirmCard;
 use App\Theme\Components\DetailCard\ButtonLink;
 use App\Theme\Components\DetailCard\ButtonTone;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function number_format;
 
@@ -28,30 +27,28 @@ final readonly class SaleVoidForm
     /**
      * @param StaffPanels $staffPanels The sale pages' frame.
      * @param StaffSeals  $staffSeals  Seals the sale's path.
-     * @param FormTokens  $formTokens  Issues the visitor's guard fields.
      */
     public function __construct(
         private StaffPanels $staffPanels,
         private StaffSeals $staffSeals,
-        private FormTokens $formTokens = new FormTokens(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
-     * @param Sale                   $sale          The sale.
+     * @param GuardFields $guardFields The form's token and honeypot.
+     * @param Sale        $sale        The sale.
      *
-     * @throws LogicException When the request has no session, the envelope cannot be sealed, or a key does not fit the theme.
+     * @throws LogicException When the envelope cannot be sealed, or a key does not fit the theme.
      *
-     * @return PageDocument The page that asks first.
+     * @return PageOutcome The page that asks first.
      */
-    public function page(ServerRequestInterface $serverRequest, Sale $sale): PageDocument
+    public function page(GuardFields $guardFields, Sale $sale): PageOutcome
     {
         $path = $sale->path();
         $form = new Form('sale-void-form', $path . '/void', [
             $this->staffSeals->field($path),
             new Button('Void the sale', 'submit', 'sale-void-confirm'),
-        ], $this->formTokens->guard($serverRequest));
+        ], $guardFields);
         $confirmCard = new ConfirmCard(
             'Void the sale of the ' . $sale->vehicle . '?',
             'Sold to ' . $sale->customer . ' on ' . $sale->soldOn . ' for $' . number_format($sale->price),

@@ -135,6 +135,7 @@ none
 | --- | --- |
 | `App\Customers\Repository\CustomerRecordRepository` | [modules/customers/src/Repository/CustomerRecordRepository.php](../../../modules/customers/src/Repository/CustomerRecordRepository.php) |
 | `App\Customers\Repository\CustomerRepository` | [modules/customers/src/Repository/CustomerRepository.php](../../../modules/customers/src/Repository/CustomerRepository.php) |
+| `App\Customers\Repository\CustomerRowRepository` | [modules/customers/src/Repository/CustomerRowRepository.php](../../../modules/customers/src/Repository/CustomerRowRepository.php) |
 
 ### `src/Service/`
 
@@ -147,7 +148,6 @@ none
 | `App\Customers\Service\CustomerQueries` | [modules/customers/src/Service/CustomerQueries.php](../../../modules/customers/src/Service/CustomerQueries.php) |
 | `App\Customers\Service\CustomerRecords` | [modules/customers/src/Service/CustomerRecords.php](../../../modules/customers/src/Service/CustomerRecords.php) |
 | `App\Customers\Service\CustomerResults` | [modules/customers/src/Service/CustomerResults.php](../../../modules/customers/src/Service/CustomerResults.php) |
-| `App\Customers\Service\CustomerRows` | [modules/customers/src/Service/CustomerRows.php](../../../modules/customers/src/Service/CustomerRows.php) |
 | `App\Customers\Service\CustomerServices` | [modules/customers/src/Service/CustomerServices.php](../../../modules/customers/src/Service/CustomerServices.php) |
 | `App\Customers\Service\CustomerTable` | [modules/customers/src/Service/CustomerTable.php](../../../modules/customers/src/Service/CustomerTable.php) |
 | `App\Customers\Service\SeedCustomers` | [modules/customers/src/Service/SeedCustomers.php](../../../modules/customers/src/Service/SeedCustomers.php) |
@@ -161,14 +161,17 @@ none
 - [AIC\Database](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Entity](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Form](../../../vendor/ignibyte/aic-framework/docs/systems.md#8-form-security)
+- [AIC\Http](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Module](../../../vendor/ignibyte/aic-framework/docs/systems.md#2-wiring-and-modules)
 - [AIC\Schema](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
+- [AIC\Session](../../../vendor/ignibyte/aic-framework/docs/systems.md#8-form-security)
+- [AIC\Tessera](../../../vendor/ignibyte/aic-framework/docs/systems.md#7-the-browser-runtime)
 
 ### Other modules
 
 | Module | Classes it uses |
 | --- | --- |
-| [staff](staff.md) | `App\Staff\Contracts\DealershipNames`, `App\Staff\Form\StaffSeals`, `App\Staff\Service\StaffDealership`, `App\Staff\Service\StaffNotices`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffRequests` |
+| [staff](staff.md) | `App\Staff\Contracts\DealershipNames`, `App\Staff\Entity\PageOutcome`, `App\Staff\Form\StaffSeals`, `App\Staff\Service\StaffDealership`, `App\Staff\Service\StaffNotices`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels` |
 
 ## Used by
 

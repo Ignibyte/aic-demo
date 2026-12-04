@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Chat\Service;
 
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Database\Contracts\QueryException;
 use App\Chat\Entity\Chat;
@@ -17,12 +18,11 @@ use App\Theme\Components\ChatLine\ChatLine;
 use App\Theme\Components\ChatLog\ChatLog;
 use App\Theme\Components\ChatThread\ChatThread;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use UnexpectedValueException;
 
 /**
- * The chat as components (#32), the same for a page and a stream: a message's line, the whole thread in its log, and
- * the visitor's dock. Each side sees its own messages at the end of
+ * The chat as components (#32), the same for a page and a stream: a message's line, the whole thread in its log, the
+ * visitor's dock, the start form a car's page offers, and the `/chat` page's heading. Each side sees its own messages at the end of
  * the line; the visitor's own are signed "You".
  */
 final readonly class ChatParts
@@ -34,7 +34,7 @@ final readonly class ChatParts
 
     /**
      * @param ChatMessageRepository $chatMessageRepository The messages.
-     * @param ChatForms             $chatForms             The send form and the guard fields.
+     * @param ChatForms             $chatForms             The send and start forms.
      */
     public function __construct(
         private ChatMessageRepository $chatMessageRepository,
@@ -99,21 +99,21 @@ final readonly class ChatParts
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The store page's request, with its session.
-     * @param Chat                   $chat          The visitor's open chat.
-     * @param int                    $unread        The staff's messages the visitor has not seen.
-     * @param ChatReply|null         $chatReply     A refused message; null for none.
-     * @param bool                   $open          Whether the dock renders open.
-     * @param string                 $back          The page a plain post comes back to.
+     * @param GuardFields    $guardFields The visitor's form token and honeypot.
+     * @param Chat           $chat        The visitor's open chat.
+     * @param int            $unread      The staff's messages the visitor has not seen.
+     * @param ChatReply|null $chatReply   A refused message; null for none.
+     * @param bool           $open        Whether the dock renders open.
+     * @param string         $back        The page a plain post comes back to.
      *
      * @throws QueryException           When the messages cannot be read.
-     * @throws LogicException           When the request carries no session, or a key is malformed, or a type is malformed.
+     * @throws LogicException           When a key or a type is malformed.
      * @throws UnexpectedValueException When a stored side is no side.
      *
      * @return KeyedComponent The dock, keyed and anchored `chat`.
      */
     public function dock(
-        ServerRequestInterface $serverRequest,
+        GuardFields $guardFields,
         Chat $chat,
         int $unread,
         ?ChatReply $chatReply,
@@ -121,7 +121,7 @@ final readonly class ChatParts
         string $back,
     ): KeyedComponent {
         $label = 'Message about the ' . $chat->carTitle;
-        $send = $this->chatForms->send($serverRequest, '/chat/messages', $back, '/chat/typing', $label, $chatReply, false);
+        $send = $this->chatForms->send($guardFields, '/chat/messages', $back, '/chat/typing', $label, $chatReply, false);
         $chatDock = new ChatDock(
             $chat->carTitle,
             $chat->carPath,
@@ -131,9 +131,35 @@ final readonly class ChatParts
             $this->log($chat, ChatSide::Visitor),
             $send,
             $back,
-            $this->chatForms->guard($serverRequest),
+            $guardFields,
         );
 
         return new KeyedComponent('chat', $chatDock, '', 'chat');
+    }
+
+    /**
+     * @param GuardFields    $guardFields The visitor's form token and honeypot.
+     * @param string         $action      Where the start posts, `/cars/<slug>/chat`.
+     * @param ChatReply|null $chatReply   A refused start; null for a blank form.
+     *
+     * @throws LogicException When a key is malformed.
+     *
+     * @return KeyedComponent The start, keyed and anchored `chat`.
+     */
+    public function start(GuardFields $guardFields, string $action, ?ChatReply $chatReply): KeyedComponent
+    {
+        return $this->chatForms->start($guardFields, $action, $chatReply);
+    }
+
+    /**
+     * @param Chat|null $chat The visitor's open chat; null for none.
+     *
+     * @throws LogicException When the key is malformed.
+     *
+     * @return KeyedComponent The `/chat` page's heading: the open chat's car with a link to it, else that none is open.
+     */
+    public function heading(?Chat $chat): KeyedComponent
+    {
+        return $this->chatForms->heading($chat);
     }
 }

@@ -6,6 +6,9 @@ namespace App\Storefront\Controller;
 
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Controller\Domain\PageRedirect;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Storefront\Form\ChatAnswers;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,9 +21,13 @@ use Throwable;
 final readonly class ChatEndPost implements Page
 {
     /**
-     * @param ChatAnswers $chatAnswers The chat's store pages.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param ChatAnswers    $chatAnswers    The visitor's chat.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private RequestSession $requestSession,
         private ChatAnswers $chatAnswers,
     ) {
     }
@@ -35,6 +42,8 @@ final readonly class ChatEndPost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->chatAnswers->end($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+
+        return new PageRedirect($this->chatAnswers->end($inputValues, $this->requestSession->read($serverRequest)));
     }
 }

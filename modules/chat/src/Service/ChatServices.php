@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Chat\Service;
 
-use AIC\Clock\Application\ClockDates;
-use AIC\Clock\Application\SystemClock;
 use AIC\Entity\Application\EntityStore;
 use AIC\Form\Application\EnvelopeCodec;
 use AIC\Queue\Application\PostgresQueue;
 use App\Chat\Form\ChatForms;
 use App\Chat\Repository\ChatMessageRepository;
 use App\Chat\Repository\ChatRepository;
+use App\Chat\Repository\ChatStaffRepository;
 
 /**
  * The chat module's factory (#32): the visitor's desk, with its parts and writes, built here, so the storefront's
@@ -21,18 +20,25 @@ use App\Chat\Repository\ChatRepository;
 final readonly class ChatServices
 {
     /**
-     * @param EntityStore   $entityStore   The tables.
-     * @param EnvelopeCodec $envelopeCodec Seals the visitor's envelope.
-     * @param PostgresQueue $postgresQueue Queues the transcript job.
-     * @param ChatNotices   $chatNotices   The start's notification.
-     * @param ChatForms     $chatForms     The chat's forms.
+     * @param EnvelopeCodec         $envelopeCodec         Seals the visitor's envelope.
+     * @param PostgresQueue         $postgresQueue         Queues the transcript job.
+     * @param ChatNotices           $chatNotices           The start's notification.
+     * @param ChatRepository        $chatRepository        The chats.
+     * @param ChatMessageRepository $chatMessageRepository Their messages.
+     * @param EntityStore           $entityStore           The entity store, over which `ChatAssignees` reads a car's
+     *                                                     leads for who a start goes to.
+     * @param ChatStaffRepository   $chatStaffRepository   The staff a start can go to.
+     * @param ChatForms             $chatForms             The chat's forms.
      */
     public function __construct(
-        private EntityStore $entityStore,
         private EnvelopeCodec $envelopeCodec,
         private PostgresQueue $postgresQueue,
         private ChatNotices $chatNotices,
-        private ChatForms $chatForms,
+        private ChatRepository $chatRepository,
+        private ChatMessageRepository $chatMessageRepository,
+        private EntityStore $entityStore,
+        private ChatStaffRepository $chatStaffRepository,
+        private ChatForms $chatForms = new ChatForms(),
     ) {
     }
 
@@ -43,19 +49,10 @@ final readonly class ChatServices
     {
         return new ChatDesk(
             new ChatVisitors($this->envelopeCodec),
-            new ChatRepository($this->entityStore, new ClockDates(new SystemClock())),
-            $this->chatParts(),
+            $this->chatRepository,
+            new ChatParts($this->chatMessageRepository, $this->chatForms),
             $this->chatSends(),
-            $this->chatForms,
         );
-    }
-
-    /**
-     * @return ChatParts The chat as components.
-     */
-    private function chatParts(): ChatParts
-    {
-        return new ChatParts(new ChatMessageRepository($this->entityStore), $this->chatForms);
     }
 
     /**
@@ -63,15 +60,12 @@ final readonly class ChatServices
      */
     private function chatSends(): ChatSends
     {
-        $chatRepository = new ChatRepository($this->entityStore, new ClockDates(new SystemClock()));
-        $chatAssignees = new ChatAssignees($this->entityStore);
-
         return new ChatSends(
-            $chatRepository,
-            new ChatMessageRepository($this->entityStore),
+            $this->chatRepository,
+            $this->chatMessageRepository,
             new ChatVisitors($this->envelopeCodec),
-            new ChatLimits($chatRepository),
-            $chatAssignees,
+            new ChatLimits($this->chatRepository),
+            new ChatAssignees($this->entityStore, $this->chatStaffRepository),
             $this->chatNotices,
             $this->postgresQueue,
         );

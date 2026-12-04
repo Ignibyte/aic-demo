@@ -9,8 +9,9 @@ declare(strict_types=1);
  * which staff's protected prefix keeps to signed-in staff, and the
  * release-holds job, which its schedule queues every 15 minutes (UTC) to
  * release the holds whose time has passed. It exports HoldRepository, which
- * sales asks whether a vehicle is held for another customer, and which lists
- * a vehicle's holds, as HoldTrace, for its page's panel (#31). It requires
+ * sales asks whether a vehicle is held for another customer, and
+ * HoldTraceRepository, which lists a vehicle's holds, as HoldTrace, for its
+ * page's panel (#31). It requires
  * staff for who is signed in and the users, inventory for the vehicles and
  * their status, and customers. The build reads it; nothing reads it at run
  * time.
@@ -30,6 +31,8 @@ use App\Holds\Migration\CreateHoldsTable;
 use App\Holds\Migration\CreateHoldsView;
 use App\Holds\Migration\DropHoldsView;
 use App\Holds\Repository\HoldRepository;
+use App\Holds\Repository\HoldRowRepository;
+use App\Holds\Repository\HoldTraceRepository;
 use App\Holds\Service\HoldServices;
 
 return (new ModuleManifest('holds'))
@@ -46,4 +49,6 @@ return (new ModuleManifest('holds'))
     ->migration(CreateHoldsView::class)
     ->migration(DropHoldsView::class)
     ->export(HoldRepository::class)
+    ->export(HoldTraceRepository::class)
+    ->export(HoldRowRepository::class)
     ->export(HoldTrace::class);

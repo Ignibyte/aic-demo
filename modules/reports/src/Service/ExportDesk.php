@@ -5,17 +5,15 @@ declare(strict_types=1);
 namespace App\Reports\Service;
 
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Controller\Domain\FileDownload;
-use AIC\Routing\Domain\RouteNotFoundException;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use AIC\Storage\Application\PrivateFiles;
 use App\Reports\Entity\ReportExport;
 use App\Reports\Repository\ExportRepository;
-use App\Staff\Service\StaffRequests;
 use App\Theme\Components\DownloadLink\DownloadLink;
 use App\Theme\Components\Notice\Notice;
 use App\Theme\Components\Notice\NoticeTone;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 
 use function ctype_digit;
@@ -23,15 +21,16 @@ use function strlen;
 
 /**
  * A CSV export once it is asked for (#21): the reports page's line about the export its query names, preparing or
- * ready to download; and the download, which only its member gets, ready and within its seven days. Every other case
- * of the download answers 404, so another member cannot tell that an export is there.
+ * ready to download; and the export its download route names, which only its member gets, ready, within its seven days
+ * and with its file kept. `ReportExportStream` answers every other case 404, so another member cannot tell that an
+ * export is there.
  */
 final readonly class ExportDesk
 {
     /**
      * The download's media type.
      */
-    private const string CSV = 'text/csv; charset=utf-8';
+    public const string CSV = 'text/csv; charset=utf-8';
 
     /**
      * The line's id.
@@ -42,28 +41,27 @@ final readonly class ExportDesk
      * @param ExportRepository $exportRepository The exports.
      * @param ReportAccess     $reportAccess     Whose exports they are.
      * @param PrivateFiles     $privateFiles     AIC's private files, where the exports are kept.
-     * @param StaffRequests    $staffRequests    Reads the query and the route's id.
      */
     public function __construct(
         private ExportRepository $exportRepository,
         private ReportAccess $reportAccess,
         private PrivateFiles $privateFiles,
-        private StaffRequests $staffRequests = new StaffRequests(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The reports page's request: `export` in its query names one.
+     * @param InputValues $inputValues The reports page's values: `export` in its query names one.
+     * @param Session     $session     The request's session, whose member the export must be.
      *
      * @throws RuntimeException When the export cannot be read.
-     * @throws LogicException   When the request carries no session, or an entity type or a key is malformed.
+     * @throws LogicException   When an entity type or a key is malformed.
      *
      * @return list<KeyedComponent> The export's line, preparing or ready with its download link; none when the query
      *                              names no export of the member's within its seven days.
      */
-    public function status(ServerRequestInterface $serverRequest): array
+    public function status(InputValues $inputValues, Session $session): array
     {
-        $reportExport = $this->own($this->staffRequests->query($serverRequest, 'export'), $serverRequest);
+        $reportExport = $this->own($inputValues->query('export'), $session);
 
         if (!$reportExport instanceof ReportExport) {
             return [];
@@ -85,43 +83,37 @@ final readonly class ExportDesk
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The download's request: the route's id, its range and conditions.
+     * @param string  $id      The download route's id, as the request gave it.
+     * @param Session $session The request's session, whose member the export must be.
      *
-     * @throws LogicException   When the request carries no session, or an entity type is malformed.
-     * @throws RuntimeException When the export cannot be read, or it is not the member's ready export within its seven
-     *                          days, or its file is gone (`RouteNotFoundException`, which AIC answers 404).
+     * @throws LogicException   When an entity type or a key is malformed.
+     * @throws RuntimeException When the export cannot be read.
      *
-     * @return FileDownload The CSV, saved under its report's and range's name; AIC answers its ETag, conditions and
-     *                      byte range.
+     * @return ReportExport|null The member's ready export within its seven days, its file kept, to send as `CSV` under
+     *                           its report's and range's name; null for any other.
      */
-    public function download(ServerRequestInterface $serverRequest): FileDownload
+    public function download(string $id, Session $session): ?ReportExport
     {
-        $reportExport = $this->own($this->staffRequests->attribute($serverRequest, 'id'), $serverRequest);
+        $reportExport = $this->own($id, $session);
 
-        if (
-            !$reportExport instanceof ReportExport
-            || !$reportExport->ready
-            || !$this->privateFiles->exists($reportExport->key())
-        ) {
-            throw new RouteNotFoundException($serverRequest->getUri()->getPath());
-        }
-
-        return $this->privateFiles->download($reportExport->key(), self::CSV, $reportExport->fileName(), $serverRequest);
+        return $reportExport instanceof ReportExport && $reportExport->ready && $this->privateFiles->exists($reportExport->key())
+            ? $reportExport
+            : null;
     }
 
     /**
-     * @param string                 $id            An export's id as a request gave it.
-     * @param ServerRequestInterface $serverRequest The request, with the session of who asks for it.
+     * @param string  $id      An export's id as a request gave it.
+     * @param Session $session The session of who asks for it.
      *
      * @throws RuntimeException When the export cannot be read.
-     * @throws LogicException   When the request carries no session, or an entity type is malformed.
+     * @throws LogicException   When an entity type is malformed.
      *
      * @return ReportExport|null The export when the id is one and it is the signed-in member's within its seven days;
      *                           else null.
      */
-    private function own(string $id, ServerRequestInterface $serverRequest): ?ReportExport
+    private function own(string $id, Session $session): ?ReportExport
     {
-        $userId = $this->reportAccess->userId($serverRequest);
+        $userId = $this->reportAccess->userId($session);
 
         return $id === '' || strlen($id) > 18 || !ctype_digit($id) || $userId === 0
             ? null

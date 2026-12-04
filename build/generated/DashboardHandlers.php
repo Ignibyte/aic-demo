@@ -6,8 +6,9 @@ namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
 use AIC\Module\Application\HandlerContext;
+use AIC\Session\Application\RequestSession;
+use AIC\Tessera\Application\TesseraRequests;
 use App\Dashboard\Controller\DashboardPage;
-use App\Staff\Service\StaffPages;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -32,16 +33,16 @@ final readonly class DashboardHandlers
     public function byId(): array
     {
         $dashboardHandlerServices = new DashboardHandlerServices($this->handlerContext);
-        $staffPages = new StaffPages($this->handlerContext->documents());
+        $dashboardHandlerServicesPart2 = new DashboardHandlerServicesPart2($this->handlerContext);
 
         return [
             DashboardPage::class => $this->handlerContext->page(
                 new DashboardPage(
-                    $staffPages,
+                    new RequestSession(),
+                    new TesseraRequests(),
+                    $this->handlerContext->documents(),
                     $dashboardHandlerServices->dashboardLive(),
-                    $dashboardHandlerServices->dashboardPoll(),
-                    $dashboardHandlerServices->dashboardCharts(),
-                    $dashboardHandlerServices->staffDealership(),
+                    $dashboardHandlerServicesPart2->dashboardPoll(),
                 ),
                 'signed-in',
             ),

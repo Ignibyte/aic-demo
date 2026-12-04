@@ -7,10 +7,10 @@ namespace App\Storefront\Service;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Component\Domain\SourcedComponent;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
 use App\Inventory\Repository\ListedVehicleRepository;
 use App\Theme\Components\StoreHeading\StoreHeading;
 use InvalidArgumentException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The public list's parts: its heading, the filter bar and the results, anchored `car-results` for the controls that
@@ -34,18 +34,18 @@ final readonly class CarListing
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The list's request, with its query parameters.
+     * @param InputValues $inputValues The list's values, with its query parameters.
      *
      * @throws QueryException           When the makes or years cannot be read.
      * @throws InvalidArgumentException When a key is malformed.
      *
      * @return list<KeyedComponent> The heading, the filter bar and the results.
      */
-    public function parts(ServerRequestInterface $serverRequest): array
+    public function parts(InputValues $inputValues): array
     {
         $makes = $this->listedVehicleRepository->makes();
         $years = $this->listedVehicleRepository->years();
-        $carQuery = $this->carQueries->read($serverRequest, $makes, $years);
+        $carQuery = $this->carQueries->read($inputValues, $makes, $years);
         $lead = 'Every car on our lot today, with its price. Filter by make, year and price.';
         $carResults = new CarResults($this->listedVehicleRepository, $this->carTiles, $carQuery);
 

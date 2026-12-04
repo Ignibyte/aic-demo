@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Leads\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Controller\Domain\PageRedirect;
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityNotFoundException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Leads\Service\LeadMoves;
 use LogicException;
 use Override;
@@ -21,9 +26,17 @@ use UnexpectedValueException;
 final readonly class LeadAssignPost implements Page
 {
     /**
-     * @param LeadMoves $leadMoves The reassign and close flows.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param FormTokens     $formTokens     Issues the form's guard fields.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page.
+     * @param LeadMoves      $leadMoves      The reassign flow.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
         private LeadMoves $leadMoves,
     ) {
     }
@@ -41,6 +54,12 @@ final readonly class LeadAssignPost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->leadMoves->assign($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $session = $this->requestSession->read($serverRequest);
+        $pageOutcome = $this->leadMoves->assign($inputValues, $session, $this->formTokens->guard($serverRequest));
+
+        return $pageOutcome->path === ''
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            : new PageRedirect($pageOutcome->path);
     }
 }

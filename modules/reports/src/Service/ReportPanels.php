@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace App\Reports\Service;
 
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Controller\Domain\PageDocument;
-use AIC\Form\Application\FormTokens;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Reports\Entity\ReportKinds;
 use App\Reports\Form\RangeCheck;
 use App\Reports\Form\RangeChecks;
 use App\Reports\Form\RangeFilters;
 use App\Reports\Repository\RangeRepository;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffPages;
-use App\Theme\Components\Panel\Panel;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 
 /**
- * The reports page's document (#21): the range asked for, checked, then its panels in the staff page frame. The range
+ * The reports page (#21): the range asked for, checked, then its panels in the staff page frame. The range
  * comes first, wide (a refused range's warning, the line about the export the query names, the presets and the two
  * dates), then each report's panel over the range, in the page's order; a refused range answers 422.
  */
@@ -30,68 +30,66 @@ final readonly class ReportPanels
      * @param RangeChecks     $rangeChecks     Reads the range.
      * @param ExportDesk      $exportDesk      The export's line.
      * @param ReportCards     $reportCards     Each report's panel.
-     * @param StaffPages      $staffPages      The staff pages' document.
+     * @param StaffPages      $staffPages      The staff pages' regions.
      * @param RangeFilters    $rangeFilters    The presets' links, the dates' form and a refused range's warning.
      * @param ReportKinds     $reportKinds     The reports, in order.
-     * @param FormTokens      $formTokens      The export forms' guard fields.
      */
     public function __construct(
         private RangeRepository $rangeRepository,
         private RangeChecks $rangeChecks,
         private ExportDesk $exportDesk,
         private ReportCards $reportCards,
-        private StaffPages $staffPages,
+        private StaffPages $staffPages = new StaffPages(),
         private RangeFilters $rangeFilters = new RangeFilters(),
         private ReportKinds $reportKinds = new ReportKinds(),
-        private FormTokens $formTokens = new FormTokens(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The page's request, with its query and session, from a manager.
+     * @param InputValues $inputValues The page's values: the range and the export its query names.
+     * @param Session     $session     The request's session, a manager's.
+     * @param GuardFields $guardFields The export forms' guard fields.
      *
      * @throws RuntimeException When the figures, the presets or the export cannot be read.
-     * @throws LogicException   When the request carries no session, or a key, a region or an entity type is malformed.
+     * @throws LogicException   When a key, a region or an entity type is malformed.
      *
-     * @return PageDocument The reports; 422 for a refused range, with this month's.
+     * @return PageOutcome The reports; 422 for a refused range, with this month's.
      */
-    public function page(ServerRequestInterface $serverRequest): PageDocument
+    public function page(InputValues $inputValues, Session $session, GuardFields $guardFields): PageOutcome
     {
-        $rangeCheck = $this->rangeChecks->query($serverRequest);
+        $rangeCheck = $this->rangeChecks->query($inputValues);
         $status = $rangeCheck->refused()
             ? 422
             : 200;
+        $exportLine = $this->exportDesk->status($inputValues, $session);
 
-        return $this->staffPages->page('Reports', $this->panels($serverRequest, $rangeCheck), $status);
+        return $this->staffPages->page('Reports', $this->panels($rangeCheck, $exportLine, $guardFields), $status);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The page's request, with its query and session.
-     * @param RangeCheck             $rangeCheck    The range asked for, checked.
+     * @param RangeCheck           $rangeCheck  The range asked for, checked.
+     * @param list<KeyedComponent> $exportLine  The line about the export the query names; empty for none.
+     * @param GuardFields          $guardFields The export forms' guard fields.
      *
-     * @throws RuntimeException When the figures, the presets or the export cannot be read.
-     * @throws LogicException   When the request carries no session, or a key or an entity type is malformed.
+     * @throws RuntimeException When the figures or the presets cannot be read.
+     * @throws LogicException   When a key or an entity type is malformed.
      *
      * @return list<KeyedComponent> The panels, each keyed.
      */
-    private function panels(ServerRequestInterface $serverRequest, RangeCheck $rangeCheck): array
+    private function panels(RangeCheck $rangeCheck, array $exportLine, GuardFields $guardFields): array
     {
         $reportRange = $rangeCheck->reportRange;
-        $body = [];
+        $body = $rangeCheck->refused()
+            ? [new KeyedComponent('refused', $this->rangeFilters->refusal())]
+            : [];
 
-        if ($rangeCheck->refused()) {
-            $body[] = new KeyedComponent('refused', $this->rangeFilters->refusal());
-        }
-
-        foreach ($this->exportDesk->status($serverRequest) as $keyedComponent) {
+        foreach ($exportLine as $keyedComponent) {
             $body[] = $keyedComponent;
         }
 
         $body[] = new KeyedComponent('presets', $this->rangeFilters->presets($this->rangeRepository->presets(), $reportRange));
         $body[] = new KeyedComponent('dates', $this->rangeFilters->filterBar($rangeCheck));
-        $description = $reportRange->from . ' to ' . $reportRange->until;
-        $panels = [new KeyedComponent('range', new Panel('report-range-panel', 'Range', $description, true, $body))];
-        $guardFields = $this->formTokens->guard($serverRequest);
+        $panels = [$this->rangeFilters->panel($reportRange, $body)];
 
         foreach ($this->reportKinds->all() as $reportKind) {
             $panels[] = $this->reportCards->card($reportKind, $reportRange, $guardFields);

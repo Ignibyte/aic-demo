@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace App\Customers\Form;
 
-use AIC\Controller\Contracts\PageResponse;
-use AIC\Controller\Domain\PageRedirect;
+use AIC\Component\Domain\GuardFields;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Customers\Entity\Customer;
 use App\Customers\Repository\CustomerRecordRepository;
 use App\Customers\Service\BoughtVehicles;
 use App\Customers\Service\CustomerRecords;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Form\StaffSeals;
-use App\Staff\Service\StaffDealership;
 use App\Staff\Service\StaffNotices;
-use App\Staff\Service\StaffPanels;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 
 /**
@@ -27,90 +26,85 @@ use RuntimeException;
 final readonly class CustomerDeletes
 {
     /**
-     * The delete page, built here with the dealership's name (#23).
-     */
-    private CustomerDeleteForm $customerDeleteForm;
-
-    /**
      * @param CustomerRecords          $customerRecords          The route's customer and the 404 and 400 pages.
      * @param CustomerRecordRepository $customerRecordRepository Deletes the customer.
-     * @param StaffPanels              $staffPanels              The customer pages' frame, for the delete page.
      * @param StaffSeals               $staffSeals               Checks the form's envelope.
      * @param BoughtVehicles           $boughtVehicles           Whether the customer bought anything.
-     * @param StaffDealership          $staffDealership          The dealership's name, which the delete page's refusal names.
+     * @param CustomerDeleteForm       $customerDeleteForm       The delete page, which names the dealership (#23).
      * @param StaffNotices             $staffNotices             Leaves the delete's notice for the list.
      */
     public function __construct(
         private CustomerRecords $customerRecords,
         private CustomerRecordRepository $customerRecordRepository,
-        StaffPanels $staffPanels,
         private StaffSeals $staffSeals,
         private BoughtVehicles $boughtVehicles,
-        StaffDealership $staffDealership,
+        private CustomerDeleteForm $customerDeleteForm,
         private StaffNotices $staffNotices = new StaffNotices(),
     ) {
-        $this->customerDeleteForm = new CustomerDeleteForm($staffPanels, $staffSeals, $staffDealership);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request for a customer's delete page, with its session.
+     * @param InputValues $inputValues A request for a customer's delete page, as values.
+     * @param GuardFields $guardFields The form's CSRF token and honeypot.
      *
      * @throws RuntimeException When the customer, its purchases or the dealership's name cannot be read (`QueryException`).
-     * @throws LogicException   When the request has no session, the envelope cannot be sealed, or a key does not fit the theme.
+     * @throws LogicException   When the envelope cannot be sealed, or a key does not fit the theme.
      *
-     * @return PageResponse The page that asks first, or that says a customer who bought stays; or 404.
+     * @return PageOutcome The page that asks first, or that says a customer who bought stays; or 404.
      */
-    public function confirm(ServerRequestInterface $serverRequest): PageResponse
+    public function confirm(InputValues $inputValues, GuardFields $guardFields): PageOutcome
     {
-        $customer = $this->customerRecords->find($serverRequest);
+        $customer = $this->customerRecords->find($inputValues);
 
         if (!$customer instanceof Customer) {
             return $this->customerRecords->missing();
         }
 
-        return $this->customerDeleteForm->page($serverRequest, $customer, $this->bought($customer), 200);
+        return $this->customerDeleteForm->page($guardFields, $customer, $this->bought($customer), 200);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted delete form, with its session.
+     * @param Customer    $customer    The customer the route names, as stored.
+     * @param InputValues $inputValues The posted delete form.
+     * @param GuardFields $guardFields The form's CSRF token and honeypot, to show it again.
+     * @param Session     $session     The visitor's session, for the delete's notice.
      *
      * @throws RuntimeException When the customer cannot be read or deleted, for any reason but a sale recorded since the
      *                          check, or the dealership's name cannot be read.
-     * @throws LogicException   When the request has no session, the envelope cannot be sealed, or a key does not fit the theme.
+     * @throws LogicException   When the envelope cannot be sealed, or a key does not fit the theme.
      *
-     * @return PageResponse 303 to the list; the delete page again as 422 for a customer who bought; 400 for an envelope
-     *                      that is not this customer's; or 404, also when the customer went meanwhile.
+     * @return PageOutcome 303 to the list; the delete page again as 422 for a customer who bought; 400 for an envelope
+     *                     that is not this customer's; or 404, also when the customer went meanwhile.
      */
-    public function delete(ServerRequestInterface $serverRequest): PageResponse
-    {
-        $customer = $this->customerRecords->find($serverRequest);
-
-        if (!$customer instanceof Customer) {
-            return $this->customerRecords->missing();
-        }
-
-        if (!$this->staffSeals->holds($serverRequest, $customer->path())) {
+    public function delete(
+        Customer $customer,
+        InputValues $inputValues,
+        GuardFields $guardFields,
+        Session $session,
+    ): PageOutcome {
+        if (!$this->staffSeals->holds($inputValues, $customer->path())) {
             return $this->customerRecords->refused();
         }
 
         if ($this->bought($customer)) {
-            return $this->customerDeleteForm->page($serverRequest, $customer, true, 422);
+            return $this->customerDeleteForm->page($guardFields, $customer, true, 422);
         }
 
-        return $this->removed($serverRequest, $customer);
+        return $this->removed($guardFields, $session, $customer);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted delete form, its envelope checked, with its session.
-     * @param Customer               $customer      The customer, who bought nothing when it was checked.
+     * @param GuardFields $guardFields The form's CSRF token and honeypot, to show it again.
+     * @param Session     $session     The visitor's session, for the delete's notice.
+     * @param Customer    $customer    The customer, who bought nothing when it was checked.
      *
      * @throws RuntimeException When the customer cannot be deleted, for any reason but a sale recorded since the check, or
      *                          the dealership's name cannot be read.
-     * @throws LogicException   When the request has no session, the envelope cannot be sealed, or a key does not fit the theme.
+     * @throws LogicException   When the envelope cannot be sealed, or a key does not fit the theme.
      *
-     * @return PageResponse 303 to the list; 422 when a sale landed since the check; or 404 when the customer went.
+     * @return PageOutcome 303 to the list; 422 when a sale landed since the check; or 404 when the customer went.
      */
-    private function removed(ServerRequestInterface $serverRequest, Customer $customer): PageResponse
+    private function removed(GuardFields $guardFields, Session $session, Customer $customer): PageOutcome
     {
         try {
             $deleted = $this->customerRecordRepository->delete($customer->id);
@@ -120,16 +114,16 @@ final readonly class CustomerDeletes
                 throw $queryException;
             }
 
-            return $this->customerDeleteForm->page($serverRequest, $customer, true, 422);
+            return $this->customerDeleteForm->page($guardFields, $customer, true, 422);
         }
 
         if (!$deleted) {
             return $this->customerRecords->missing();
         }
 
-        $this->staffNotices->keep($serverRequest, 'Deleted ' . $customer->customerDetails->name . "'s record.");
+        $this->staffNotices->keep($session, 'Deleted ' . $customer->customerDetails->name . "'s record.");
 
-        return new PageRedirect(Customer::PAGES);
+        return new PageOutcome(303, 'Deleted', Customer::PAGES);
     }
 
     /**

@@ -4,59 +4,87 @@ declare(strict_types=1);
 
 namespace App\Settings\Repository;
 
+use AIC\Database\Contracts\QueryException;
+use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityStore;
+use AIC\Entity\Application\RequestRow;
 use App\Finance\Contracts\FinanceRates;
-use App\Settings\Entity\DealershipProfile;
+use App\Finance\Service\Payments;
+use App\Settings\Entity\ProfileTable;
 use App\Staff\Contracts\DealershipNames;
+use InvalidArgumentException;
 use Override;
 
 /**
  * Staff's `DealershipNames` plugin (#23) and finance's `FinanceRates` plugin (#26): the dealership's name and its
  * default APR from its profile's one row, or the defaults until a first save, for the staff pages and the vehicle
  * page's payment calculator. The generated provider builds it with no arguments, as one singleton for both plugin
- * types, so it reads through the entity store the first call hands it. It keeps the profile it read for the rest of
- * the request (#25): the request's plugins are built once for it, and a page that names the dealership in its content
- * and its footer, or shows the calculator and the footer, would read the profile twice. Every request starts afresh,
- * so a save still reaches the next page.
+ * types, so it reads through the entity store each call hands it, the row alone and no other repository. It holds
+ * the row in a `RequestRow` (#393), so a layout and a page that both ask read the profile once per request. A save
+ * later in the same request is not seen here; the next request reads it.
  */
-final class DealershipNameRepository implements DealershipNames, FinanceRates
+final readonly class DealershipNameRepository implements DealershipNames, FinanceRates
 {
     /**
-     * The profile read this request; null until the first call.
+     * @param ProfileTable $profileTable The profile's type.
+     * @param RequestRow   $requestRow   The profile's row, once this request has read it.
      */
-    private ?DealershipProfile $dealershipProfile = null;
+    public function __construct(
+        private ProfileTable $profileTable = new ProfileTable(),
+        private RequestRow $requestRow = new RequestRow(),
+    ) {
+    }
 
     /**
      * @param EntityStore $entityStore The entity store.
+     *
+     * @throws QueryException           When the profile cannot be read.
+     * @throws InvalidArgumentException When its entity type is malformed.
      *
      * @return string The dealership's name.
      */
     #[Override]
     public function name(EntityStore $entityStore): string
     {
-        return $this->profile($entityStore)->name;
+        $row = $this->row($entityStore);
+
+        return $row instanceof Row
+            ? $row->string('name')
+            : ProfileTable::NAME;
     }
 
     /**
      * @param EntityStore $entityStore The entity store.
      *
-     * @return int The dealership's default APR, in basis points.
+     * @throws QueryException           When the profile cannot be read.
+     * @throws InvalidArgumentException When its entity type is malformed.
+     *
+     * @return int The dealership's default APR, in basis points; the standard one until a save sets it.
      */
     #[Override]
     public function apr(EntityStore $entityStore): int
     {
-        return $this->profile($entityStore)->aprBasisPoints;
+        $row = $this->row($entityStore);
+
+        return $row instanceof Row
+            ? $row->intOrNull('default_apr_bp') ?? Payments::STANDARD_APR
+            : Payments::STANDARD_APR;
     }
 
     /**
      * @param EntityStore $entityStore The entity store.
      *
-     * @return DealershipProfile The profile, read on the request's first call.
+     * @throws QueryException           When the query fails.
+     * @throws InvalidArgumentException When the entity type is malformed.
+     *
+     * @return Row|null The profile's one row, read once per request; null until a first save.
      */
-    private function profile(EntityStore $entityStore): DealershipProfile
+    private function row(EntityStore $entityStore): ?Row
     {
-        $this->dealershipProfile ??= (new ProfileRepository($entityStore))->profile();
-
-        return $this->dealershipProfile;
+        return $this->requestRow->held()
+            ? $this->requestRow->row()
+            : $this->requestRow->hold(
+                $entityStore->query($this->profileTable->type())->where('slot', ProfileTable::SLOT)->first(),
+            );
     }
 }

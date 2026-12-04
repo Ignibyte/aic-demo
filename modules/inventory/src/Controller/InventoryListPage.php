@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Inventory\Controller;
 
 use AIC\Component\Domain\KeyedComponent;
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
+use AIC\Session\Application\RequestSession;
 use App\Inventory\Service\InventoryList;
 use App\Staff\Service\StaffPages;
 use LogicException;
@@ -21,10 +25,18 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class InventoryListPage implements Page
 {
     /**
-     * @param StaffPages    $staffPages    The staff pages' document.
-     * @param InventoryList $inventoryList The list.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
+     * @param FormTokens     $formTokens     Issues the action bar's guard fields (#29).
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page.
+     * @param StaffPages     $staffPages     The staff pages' regions.
+     * @param InventoryList  $inventoryList  The list.
      */
     public function __construct(
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
         private StaffPages $staffPages,
         private InventoryList $inventoryList,
     ) {
@@ -41,8 +53,13 @@ final readonly class InventoryListPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $panel = $this->inventoryList->panel($serverRequest);
+        $panel = $this->inventoryList->panel(
+            $this->requestInputs->read($serverRequest),
+            $this->requestSession->read($serverRequest),
+            $this->formTokens->guard($serverRequest),
+        );
+        $pageOutcome = $this->staffPages->page('Inventory', [new KeyedComponent(InventoryList::KEY, $panel)], 200);
 
-        return $this->staffPages->page('Inventory', [new KeyedComponent(InventoryList::KEY, $panel)], 200);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
     }
 }

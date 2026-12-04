@@ -6,10 +6,10 @@ namespace App\Jobs\Service;
 
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Component\Domain\Paragraph;
+use AIC\Session\Contracts\Session;
 use App\Staff\Service\StaffNotices;
 use App\Theme\Components\Panel\Panel;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The jobs page's intro panel (#35), outside the live part, so a refresh never removes what it holds: the notice a
@@ -40,18 +40,18 @@ final readonly class JobsIntro
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The jobs page's request, with its session.
+     * @param Session $session The jobs page's session.
      *
-     * @throws LogicException When the request carries no session, or a key does not fit the theme.
+     * @throws LogicException When a key does not fit the theme.
      *
      * @return KeyedComponent The panel, keyed `intro`: the notice, `#jobs-notice`, then the console line,
      *                        `#jobs-console`.
      */
-    public function panel(ServerRequestInterface $serverRequest): KeyedComponent
+    public function panel(Session $session): KeyedComponent
     {
         $body = [];
 
-        foreach ($this->staffNotices->take($serverRequest, 'jobs-notice') as $key => $notice) {
+        foreach ($this->staffNotices->take($session, 'jobs-notice') as $key => $notice) {
             $body[] = new KeyedComponent($key, $notice);
         }
 

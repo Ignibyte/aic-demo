@@ -126,6 +126,7 @@ none
 | `App\Sales\Repository\SaleChoiceRepository` | [modules/sales/src/Repository/SaleChoiceRepository.php](../../../modules/sales/src/Repository/SaleChoiceRepository.php) |
 | `App\Sales\Repository\SaleRecordRepository` | [modules/sales/src/Repository/SaleRecordRepository.php](../../../modules/sales/src/Repository/SaleRecordRepository.php) |
 | `App\Sales\Repository\SaleRepository` | [modules/sales/src/Repository/SaleRepository.php](../../../modules/sales/src/Repository/SaleRepository.php) |
+| `App\Sales\Repository\SaleRowRepository` | [modules/sales/src/Repository/SaleRowRepository.php](../../../modules/sales/src/Repository/SaleRowRepository.php) |
 | `App\Sales\Repository\SaleWriteRepository` | [modules/sales/src/Repository/SaleWriteRepository.php](../../../modules/sales/src/Repository/SaleWriteRepository.php) |
 
 ### `src/Service/`
@@ -140,7 +141,6 @@ none
 | `App\Sales\Service\SaleQueries` | [modules/sales/src/Service/SaleQueries.php](../../../modules/sales/src/Service/SaleQueries.php) |
 | `App\Sales\Service\SaleRecordServices` | [modules/sales/src/Service/SaleRecordServices.php](../../../modules/sales/src/Service/SaleRecordServices.php) |
 | `App\Sales\Service\SaleRecords` | [modules/sales/src/Service/SaleRecords.php](../../../modules/sales/src/Service/SaleRecords.php) |
-| `App\Sales\Service\SaleRows` | [modules/sales/src/Service/SaleRows.php](../../../modules/sales/src/Service/SaleRows.php) |
 | `App\Sales\Service\SaleServices` | [modules/sales/src/Service/SaleServices.php](../../../modules/sales/src/Service/SaleServices.php) |
 | `App\Sales\Service\SaleTable` | [modules/sales/src/Service/SaleTable.php](../../../modules/sales/src/Service/SaleTable.php) |
 | `App\Sales\Service\SeedSales` | [modules/sales/src/Service/SeedSales.php](../../../modules/sales/src/Service/SeedSales.php) |
@@ -150,14 +150,15 @@ none
 
 ### Framework systems
 
-- [AIC\Clock](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Component](../../../vendor/ignibyte/aic-framework/docs/systems.md#4-components)
 - [AIC\Controller](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Database](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Entity](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
 - [AIC\Form](../../../vendor/ignibyte/aic-framework/docs/systems.md#8-form-security)
+- [AIC\Http](../../../vendor/ignibyte/aic-framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Module](../../../vendor/ignibyte/aic-framework/docs/systems.md#2-wiring-and-modules)
 - [AIC\Schema](../../../vendor/ignibyte/aic-framework/docs/systems.md#3-data)
+- [AIC\Session](../../../vendor/ignibyte/aic-framework/docs/systems.md#8-form-security)
 
 ### Other modules
 
@@ -166,7 +167,7 @@ none
 | [customers](customers.md) | `App\Customers\Contracts\CustomerPurchases`, `App\Customers\Entity\CustomerTable`, `App\Customers\Entity\Purchase`, `App\Customers\Service\SeedCustomers` |
 | [holds](holds.md) | `App\Holds\Repository\HoldRepository` |
 | [inventory](inventory.md) | `App\Inventory\Contracts\VehicleSales`, `App\Inventory\Entity\Vehicle`, `App\Inventory\Entity\VehicleLot`, `App\Inventory\Entity\VehiclePrice`, `App\Inventory\Entity\VehicleSale`, `App\Inventory\Entity\VehicleTable`, `App\Inventory\Enum\VehicleStatus`, `App\Inventory\Repository\TodayRepository`, `App\Inventory\Repository\VehicleRepository`, `App\Inventory\Repository\VehicleStatusRepository`, `App\Inventory\Service\SeedVehicles`, `App\Inventory\Service\Vins` |
-| [staff](staff.md) | `App\Staff\Contracts\DealershipNames`, `App\Staff\Entity\StaffTable`, `App\Staff\Form\StaffSeals`, `App\Staff\Service\StaffDealership`, `App\Staff\Service\StaffNotices`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels`, `App\Staff\Service\StaffRequests` |
+| [staff](staff.md) | `App\Staff\Contracts\DealershipNames`, `App\Staff\Entity\PageOutcome`, `App\Staff\Entity\StaffTable`, `App\Staff\Form\StaffSeals`, `App\Staff\Service\StaffDealership`, `App\Staff\Service\StaffNotices`, `App\Staff\Service\StaffPages`, `App\Staff\Service\StaffPanels` |
 
 ## Used by
 

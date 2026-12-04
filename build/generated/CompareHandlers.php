@@ -5,19 +5,13 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
-use AIC\Entity\Application\EntityStore;
 use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use AIC\Notification\Application\Notifier;
-use AIC\Queue\Application\PostgresQueue;
-use AIC\Storage\Application\PublicFiles;
-use App\Chat\Form\ChatForms;
-use App\Chat\Service\ChatNotices;
-use App\Chat\Service\ChatServices;
+use AIC\Session\Application\RequestSession;
+use AIC\Tessera\Application\TesseraRequests;
 use App\Compare\Controller\ComparePage;
 use App\Compare\Service\CompareServices;
-use App\Settings\Service\DealershipProfiles;
-use App\Storefront\Service\StorePages;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -41,23 +35,23 @@ final readonly class CompareHandlers
      */
     public function byId(): array
     {
-        $entityStore = new EntityStore($this->handlerContext->database());
-        $dealershipProfiles = new DealershipProfiles($entityStore);
-        $storePages = new StorePages($this->handlerContext->documents(), $dealershipProfiles);
-        $compareServices = new CompareServices($entityStore, new PublicFiles($this->handlerContext->roots()->root()), $storePages);
-        $postgresQueue = new PostgresQueue($this->handlerContext->database());
-        $chatNotices = new ChatNotices(new Notifier($postgresQueue), $dealershipProfiles);
-        $chatServices = new ChatServices(
-            $entityStore,
-            $this->handlerContext->envelopeCodec(),
-            $postgresQueue,
-            $chatNotices,
-            new ChatForms(new FormTokens()),
-        );
+        $listedVehicleRepository = (new InventoryExports())->listedVehicleRepository($this->handlerContext->database());
+        $vehiclePhotos = (new PhotosExports())->vehiclePhotos($this->handlerContext->database(), $this->handlerContext->roots()->root());
+        $storePages = (new StorefrontExports())->storePages($this->handlerContext->database());
+        $compareServices = new CompareServices($listedVehicleRepository, $vehiclePhotos, $storePages);
+        $chatServices = (new ChatExports())->chatServices($this->handlerContext->database(), $this->handlerContext->envelopeCodec());
 
         return [
             ComparePage::class => $this->handlerContext->page(
-                new ComparePage($compareServices->carComparisons(), $chatServices->chatDesk()),
+                new ComparePage(
+                    new RequestInputs(),
+                    new RequestSession(),
+                    new FormTokens(),
+                    new TesseraRequests(),
+                    $this->handlerContext->documents(),
+                    $compareServices->carComparisons(),
+                    $chatServices->chatDesk(),
+                ),
             ),
         ];
     }

@@ -8,13 +8,14 @@ use AIC\Component\Domain\KeyedComponent;
 use AIC\Component\Domain\Link;
 use AIC\Component\Domain\SourcedComponent;
 use AIC\Database\Contracts\QueryException;
+use AIC\Session\Contracts\Session;
+use App\Customers\Form\CustomerQuery;
 use App\Customers\Form\CustomerRowForm;
 use App\Customers\Repository\CustomerRepository;
 use App\Staff\Service\StaffDealership;
 use App\Staff\Service\StaffNotices;
 use App\Theme\Components\Panel\Panel;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The customers list's panel: the notice a delete left, a link to add a customer, the search and the results of the
@@ -49,7 +50,6 @@ final readonly class CustomerList
      * @param CustomerRepository $customerRepository The customers.
      * @param StaffDealership    $staffDealership    The dealership's name, for the panel's line.
      * @param CustomerRowForm    $customerRowForm    Each customer's row.
-     * @param CustomerQueries    $customerQueries    Reads what the list is asked for.
      * @param CustomerTable      $customerTable      The table and the pages.
      * @param StaffNotices       $staffNotices       The last delete's notice.
      * @param CustomerFilters    $customerFilters    The search form.
@@ -58,7 +58,6 @@ final readonly class CustomerList
         private CustomerRepository $customerRepository,
         private StaffDealership $staffDealership,
         private CustomerRowForm $customerRowForm,
-        private CustomerQueries $customerQueries = new CustomerQueries(),
         private CustomerTable $customerTable = new CustomerTable(),
         private StaffNotices $staffNotices = new StaffNotices(),
         private CustomerFilters $customerFilters = new CustomerFilters(),
@@ -66,19 +65,19 @@ final readonly class CustomerList
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The list's request, with its query parameters and session.
+     * @param CustomerQuery $customerQuery What the list's query parameters ask for.
+     * @param Session       $session       The visitor's session, for the last delete's notice.
      *
      * @throws QueryException When the dealership's name cannot be read.
-     * @throws LogicException When the request carries no session, or a key is malformed.
+     * @throws LogicException When a key is malformed.
      *
      * @return Panel The list, in a wide panel.
      */
-    public function panel(ServerRequestInterface $serverRequest): Panel
+    public function panel(CustomerQuery $customerQuery, Session $session): Panel
     {
-        $customerQuery = $this->customerQueries->read($serverRequest);
         $body = [];
 
-        foreach ($this->staffNotices->take($serverRequest, 'customers-notice') as $key => $notice) {
+        foreach ($this->staffNotices->take($session, 'customers-notice') as $key => $notice) {
             $body[] = new KeyedComponent($key, $notice);
         }
 

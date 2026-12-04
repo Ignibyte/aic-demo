@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Settings\Entity;
 
-use App\Finance\Service\Payments;
-
 use function implode;
+use function intdiv;
 
 /**
  * The dealership's profile (#22): its name, which the public header and the mails show; its address and phone, which
@@ -88,10 +87,13 @@ final readonly class DealershipProfile
     }
 
     /**
-     * @return string The default APR as the form shows it: a percentage with two decimals, such as `6.90`.
+     * @return string The default APR as the form shows it: a percentage with two decimals, such as `6.90`, as finance's
+     *                `Payments::percent()` writes one.
      */
     private function apr(): string
     {
-        return (new Payments())->percent($this->aprBasisPoints);
+        $hundredths = $this->aprBasisPoints % 100;
+
+        return intdiv($this->aprBasisPoints, 100) . ($hundredths < 10 ? '.0' : '.') . $hundredths;
     }
 }

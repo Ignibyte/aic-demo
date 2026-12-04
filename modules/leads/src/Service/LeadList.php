@@ -5,15 +5,17 @@ declare(strict_types=1);
 namespace App\Leads\Service;
 
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Component\Domain\Tabs;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
 use App\Leads\Form\LeadFilters;
 use App\Leads\Repository\LeadRepository;
 use App\Leads\Repository\SellerRepository;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffNotices;
+use App\Staff\Service\StaffPages;
 use App\Theme\Components\Panel\Panel;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The open leads, newest first (#18): the tabs to the board (#30), a filter bar for the kind and the salesperson, a
@@ -34,6 +36,7 @@ final readonly class LeadList
      * @param LeadFilters      $leadFilters      The filter bar.
      * @param OpenLeads        $openLeads        The table.
      * @param StaffNotices     $staffNotices     A close's notice.
+     * @param StaffPages       $staffPages       The staff pages' regions.
      */
     public function __construct(
         private LeadRepository $leadRepository,
@@ -42,31 +45,48 @@ final readonly class LeadList
         private LeadFilters $leadFilters = new LeadFilters(),
         private OpenLeads $openLeads = new OpenLeads(),
         private StaffNotices $staffNotices = new StaffNotices(),
+        private StaffPages $staffPages = new StaffPages(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The list's request, with its session.
-     * @param Tabs                   $tabs          The tabs between the list and the board, the list's current.
+     * @param InputValues $inputValues The list's request, as values.
+     * @param Session     $session     Its session, which holds a close's notice.
      *
      * @throws QueryException When the leads cannot be read.
-     * @throws LogicException When the request carries no session, or a key or a type is malformed.
+     * @throws LogicException When a key, a type or the status is malformed.
      *
-     * @return Panel The list's panel.
+     * @return PageOutcome The staff page `Leads`, the list's panel its one panel.
      */
-    public function panel(ServerRequestInterface $serverRequest, Tabs $tabs): Panel
+    public function page(InputValues $inputValues, Session $session): PageOutcome
+    {
+        $panel = $this->panel($inputValues, $session);
+
+        return $this->staffPages->page('Leads', [new KeyedComponent('leads', $panel)], 200);
+    }
+
+    /**
+     * @param InputValues $inputValues The list's request, as values.
+     * @param Session     $session     Its session, which holds a close's notice.
+     *
+     * @throws QueryException When the leads cannot be read.
+     * @throws LogicException When a key or a type is malformed.
+     *
+     * @return Panel The list's panel, the tabs to the board above it with the list's current.
+     */
+    private function panel(InputValues $inputValues, Session $session): Panel
     {
         $sellers = $this->sellerRepository->all();
-        $leadQuery = $this->leadQueries->read($serverRequest, $sellers);
+        $leadQuery = $this->leadQueries->read($inputValues, $sellers);
         $count = $this->leadRepository->countOpen($leadQuery->kind, $leadQuery->seller);
         $leads = $this->leadRepository->open($leadQuery->kind, $leadQuery->seller, self::SHOWN);
         $body = [];
 
-        foreach ($this->staffNotices->take($serverRequest, 'leads-notice') as $key => $notice) {
+        foreach ($this->staffNotices->take($session, 'leads-notice') as $key => $notice) {
             $body[] = new KeyedComponent($key, $notice);
         }
 
-        $body[] = new KeyedComponent('views', $tabs);
+        $body[] = new KeyedComponent('views', $this->leadQueries->views(false));
         $body[] = new KeyedComponent('filters', $this->leadFilters->filterBar($leadQuery, $sellers));
         $body[] = new KeyedComponent('table', $this->openLeads->table($leads, $count));
         $description = 'Questions and test drive requests from the public car pages, newest first';

@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Sales\Service;
 
-use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Session\Contracts\Session;
 use App\Sales\Entity\Sale;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffDealership;
 use App\Staff\Service\StaffNotices;
 use App\Staff\Service\StaffPanels;
@@ -17,7 +18,6 @@ use App\Theme\Components\DetailCard\Fact;
 use App\Theme\Components\StatusBadge\BadgeTone;
 use App\Theme\Components\StatusBadge\StatusBadge;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function number_format;
 
@@ -28,7 +28,7 @@ use function number_format;
 final readonly class SaleCards
 {
     /**
-     * @param SaleRecords     $saleRecords     The route's sale and the 404 page.
+     * @param SaleRecords     $saleRecords     The 404 page.
      * @param StaffPanels     $staffPanels     The sale pages' frame.
      * @param StaffDealership $staffDealership The dealership's name, for the page's line.
      * @param StaffNotices    $staffNotices    The recording's notice.
@@ -42,18 +42,18 @@ final readonly class SaleCards
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request for a sale's page, with its session.
+     * @param Sale|null $sale    The sale the route names; null when no sale has its id.
+     * @param Session   $session The visitor's session, which may keep the recording's notice.
      *
      * @throws QueryException When the sale cannot be read.
-     * @throws LogicException When the request has no session, or a key does not fit the theme.
+     * @throws LogicException When a key does not fit the theme.
      *
-     * @return PageResponse The sale's page, or 404.
+     * @return PageOutcome The sale's page, or 404.
      */
-    public function page(ServerRequestInterface $serverRequest): PageResponse
+    public function page(?Sale $sale, Session $session): PageOutcome
     {
         // The notice is taken first, so a sale voided before its 303 landed leaves nothing behind.
-        $body = $this->staffNotices->take($serverRequest, 'sale-notice');
-        $sale = $this->saleRecords->find($serverRequest);
+        $body = $this->staffNotices->take($session, 'sale-notice');
 
         if (!$sale instanceof Sale) {
             return $this->saleRecords->missing();

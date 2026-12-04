@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Inventory\Service;
 
 use AIC\Component\Domain\KeyedComponent;
+use AIC\Component\Domain\Link;
+use App\Inventory\Entity\Vehicle;
 use App\Inventory\Form\InventoryQuery;
 use App\Theme\Components\FilterBar\FilterBar;
 use App\Theme\Components\FormField\FormField;
@@ -14,11 +16,12 @@ use App\Theme\Components\SelectField\SelectOption;
 use InvalidArgumentException;
 
 /**
- * The inventory list's filter bar: the search, the make and status selects and the price range, each showing what was
- * asked. It is a plain GET form, which Tessera answers with the results alone; the sort it sends sits in the results
- * (`InventoryTable`), tied to the form by its id, so a sort that swaps only them keeps it current. The search submits
- * the form on each pause in typing (#27): a Tessera visit of the results, the query in the URL. The box sits outside
- * the results, so their answer leaves its focus and caret alone.
+ * The inventory list's controls above its results: the link to add a vehicle, and the filter bar: the search, the
+ * make and status selects and the price range, each showing what was asked. The bar is a plain GET form, which
+ * Tessera answers with the results alone; the sort it sends sits in the results (`InventoryTable`), tied to the form
+ * by its id, so a sort that swaps only them keeps it current. The search submits the form on each pause in typing
+ * (#27): a Tessera visit of the results, the query in the URL. The box sits outside the results, so their answer
+ * leaves its focus and caret alone.
  */
 final readonly class InventoryFilters
 {
@@ -38,6 +41,14 @@ final readonly class InventoryFilters
     public function __construct(
         private VehicleStatuses $vehicleStatuses = new VehicleStatuses(),
     ) {
+    }
+
+    /**
+     * @return Link The link to the blank vehicle form.
+     */
+    public function addLink(): Link
+    {
+        return new Link('Add a vehicle', Vehicle::PAGES . '/new');
     }
 
     /**

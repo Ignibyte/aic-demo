@@ -7,10 +7,10 @@ namespace App\Site\Service;
 use AIC\Component\Domain\Alert;
 use AIC\Component\Domain\AlertSeverity;
 use AIC\Component\Domain\Form;
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\HiddenInput;
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Form\Application\FormTokens;
-use AIC\Form\Application\PostedFields;
+use AIC\Http\Domain\InputValues;
 use App\Site\Form\ThemeEntry;
 use App\Theme\Components\FormActions\FormActions;
 use App\Theme\Components\FormField\FormField;
@@ -18,7 +18,6 @@ use App\Theme\Components\FormGrid\FormGrid;
 use App\Theme\Components\SelectField\SelectField;
 use App\Theme\Components\SelectField\SelectOption;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The style guide's sample vehicle form, through the framework's Form atom: its fields in a grid, each with its error,
@@ -27,42 +26,32 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class ThemeSampleForms
 {
     /**
-     * @param FormTokens   $formTokens   Issues each form's guard fields.
-     * @param PostedFields $postedFields Reads the posted fields.
-     */
-    public function __construct(
-        private FormTokens $formTokens = new FormTokens(),
-        private PostedFields $postedFields = new PostedFields(),
-    ) {
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The vehicle form's post, to `/theme` or to the refused case.
+     * @param InputValues $inputValues The vehicle form's post, to `/theme` or to the refused case, as values.
      *
      * @return ThemeEntry What it holds, each field as posted.
      */
-    public function posted(ServerRequestInterface $serverRequest): ThemeEntry
+    public function posted(InputValues $inputValues): ThemeEntry
     {
         return new ThemeEntry(
-            $this->postedFields->value($serverRequest, 'name'),
-            $this->postedFields->value($serverRequest, 'price'),
-            $this->postedFields->value($serverRequest, 'body_style'),
-            $this->postedFields->value($serverRequest, 'notes'),
+            $inputValues->posted('name'),
+            $inputValues->posted('price'),
+            $inputValues->posted('body_style'),
+            $inputValues->posted('notes'),
         );
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, for the visitor's token.
-     * @param ThemeEntry             $themeEntry    What was posted; empty on a first visit.
-     * @param array<string, string>  $problems      What is wrong, by field name.
-     * @param string                 $action        Where it posts, and where Cancel goes: the page it sits on.
+     * @param GuardFields           $guardFields The visitor's CSRF token and honeypot.
+     * @param ThemeEntry            $themeEntry  What was posted; empty on a first visit.
+     * @param array<string, string> $problems    What is wrong, by field name.
+     * @param string                $action      Where it posts, and where Cancel goes: the page it sits on.
      *
-     * @throws LogicException When a key is malformed, or the request carries no session.
+     * @throws LogicException When a key is malformed.
      *
      * @return Form The vehicle form, an alert above it when anything is wrong.
      */
     public function vehicle(
-        ServerRequestInterface $serverRequest,
+        GuardFields $guardFields,
         ThemeEntry $themeEntry,
         array $problems,
         string $action,
@@ -74,7 +63,7 @@ final readonly class ThemeSampleForms
         $formActions = new FormActions('Save', 'vehicle-save', $action);
         $fields = [...$alerts, new HiddenInput('intent', 'save'), $formGrid, $formActions];
 
-        return new Form('vehicle-form', $action, $fields, $this->formTokens->guard($serverRequest));
+        return new Form('vehicle-form', $action, $fields, $guardFields);
     }
 
     /**

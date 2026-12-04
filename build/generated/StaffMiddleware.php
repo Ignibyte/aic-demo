@@ -7,10 +7,8 @@ namespace App\Generated;
 use AIC\Auth\Application\Authenticator;
 use AIC\Auth\Application\DatabasePasswordHasher;
 use AIC\Auth\Application\RequireAuthenticationMiddleware;
-use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
 use App\Staff\Middleware\StaffStanding;
-use App\Staff\Repository\StaffRepository;
 use App\Staff\Service\AccessRules;
 use InvalidArgumentException;
 use Psr\Http\Server\MiddlewareInterface;
@@ -36,8 +34,8 @@ final readonly class StaffMiddleware
      */
     public function afterSession(): array
     {
-        $entityStore = new EntityStore($this->handlerContext->database());
-        $staffRepository = new StaffRepository($entityStore);
+        $staffExports = new StaffExports();
+        $staffRepository = $staffExports->staffRepository($this->handlerContext->database());
         $databasePasswordHasher = new DatabasePasswordHasher($this->handlerContext->database());
         $authenticator = new Authenticator($staffRepository, $databasePasswordHasher);
         $accessRules = new AccessRules($this->handlerContext->roots()->protectedPrefixes());

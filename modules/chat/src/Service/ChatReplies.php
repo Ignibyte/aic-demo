@@ -4,23 +4,23 @@ declare(strict_types=1);
 
 namespace App\Chat\Service;
 
-use AIC\Controller\Contracts\PageResponse;
-use AIC\Controller\Contracts\SignalPatch;
-use AIC\Controller\Domain\PageDocument;
-use AIC\Controller\Domain\PageRedirect;
-use AIC\Tessera\Domain\TesseraRequest;
+use AIC\Component\Domain\GuardFields;
+use AIC\Http\Domain\InputValues;
+use AIC\Session\Contracts\Session;
+use App\Chat\Entity\Chat;
 use App\Chat\Entity\ChatReply;
 use App\Chat\Enum\ChatSide;
 use App\Chat\Form\ChatConversations;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Service\StaffNotices;
-use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
- * The member's writes in a chat (#32): a reply, taken (303 to the chat, or the conversation's fragments with the
- * `chatSent` patch for Tessera, scoped to `@chat-send`, which AIC writes as the send form's path, AIC #260), refused
- * (422) or too late (409); and the close, which queues the transcript and answers 303 to the list with its notice.
- * Each answers 404 or 403 first, as `ChatInbox` checks.
+ * The member's writes in a chat (#32): a reply, taken, refused (422) or too late (409), and the conversation that
+ * answers it; and the close, which queues the transcript and answers 303 to the list with its notice. The controller
+ * finds the chat through `ChatInbox` first, which answers 404 or 403, and builds the response: 303 to the chat for a
+ * reply taken without Tessera, or the conversation with the `chatSent` patch for Tessera, scoped to `@chat-send`,
+ * which AIC writes as the send form's path (AIC #260).
  */
 final readonly class ChatReplies
 {
@@ -41,78 +41,67 @@ final readonly class ChatReplies
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted reply, routed with the chat's `id`.
+     * @param Chat        $chat        The chat the route names, which the member may see.
+     * @param InputValues $inputValues The posted reply, as values.
+     * @param Session     $session     The member's session.
      *
-     * @throws Throwable When the chat or its messages cannot be read or written, or a key or a status does not fit.
+     * @throws Throwable When the chat or its messages cannot be read or written.
      *
-     * @return PageResponse 303 to the chat, or its fragments for Tessera; 422, 409, 404 or 403.
+     * @return ChatReply Taken (200, its seq), refused (422), or too late (409) when the chat has ended.
      */
-    public function reply(ServerRequestInterface $serverRequest): PageResponse
+    public function reply(Chat $chat, InputValues $inputValues, Session $session): ChatReply
     {
-        $chat = $this->chatInbox->readable($serverRequest);
-
-        if ($chat instanceof PageDocument) {
-            return $chat;
-        }
-
-        $chatReply = $chat->open
-            ? $this->chatSends->send($serverRequest, $chat, ChatSide::Staff, $this->chatAccess->viewer($serverRequest)->userId)
+        return $chat->open
+            ? $this->chatSends->send($inputValues, $chat, ChatSide::Staff, $this->chatAccess->viewer($session)->userId)
             : new ChatReply(409, '', '', '', ChatReply::ENDED, '', 0);
-
-        if ($chatReply->isTaken() && $serverRequest->getHeaderLine(TesseraRequest::REQUEST) === '') {
-            return new PageRedirect($chat->path());
-        }
-
-        return $this->answer($serverRequest, $chatReply);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted close, routed with the chat's `id`.
+     * @param Chat        $chat        The chat the route names, which the member may see.
+     * @param GuardFields $guardFields The member's form token and honeypot, for the conversation shown again.
+     * @param Session     $session     The member's session, which keeps the close's notice.
      *
      * @throws Throwable When the chat cannot be read or written, the job queued, or a key or a status does not fit.
      *
-     * @return PageResponse 303 to the list with its notice; 409, 404 or 403.
+     * @return PageOutcome 303 to the list with its notice; 409 when the chat had ended.
      */
-    public function close(ServerRequestInterface $serverRequest): PageResponse
+    public function close(Chat $chat, GuardFields $guardFields, Session $session): PageOutcome
     {
-        $chat = $this->chatInbox->readable($serverRequest);
-
-        if ($chat instanceof PageDocument) {
-            return $chat;
-        }
-
         if (!$this->chatSends->end($chat)) {
-            return $this->chatConversations->page($serverRequest, $chat, new ChatReply(409, '', '', '', ChatReply::ENDED, '', 0), 409);
+            return $this->chatConversations->page($guardFields, $chat, new ChatReply(409, '', '', '', ChatReply::ENDED, '', 0), 409);
         }
 
-        $this->staffNotices->keep($serverRequest, 'Closed the chat with ' . $chat->visitorName . '.');
+        $this->staffNotices->keep($session, 'Closed the chat with ' . $chat->visitorName . '.');
 
-        return new PageRedirect('/app/chats');
+        return new PageOutcome(303, 'Closed', '/app/chats');
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted reply, routed with the chat's `id`.
-     * @param ChatReply              $chatReply     What became of it: refused, too late, or taken from Tessera.
+     * @param InputValues $inputValues The posted reply, routed with the chat's `id`, as values.
+     * @param Session     $session     The member's session.
+     * @param GuardFields $guardFields Their form token and honeypot, for the conversation shown.
+     * @param ChatReply   $chatReply   What became of it: refused, too late, or taken from Tessera.
      *
      * @throws Throwable When the chat or its messages cannot be read, or a key or a status does not fit.
      *
-     * @return PageResponse The conversation as it is now: refused (422) or too late (409) with the reason, or taken
-     *                      with the `chatSent` patch; 404 or 403 when the chat went meanwhile.
+     * @return PageOutcome The conversation as it is now: refused (422) or too late (409) with the reason, or taken
+     *                     (200), which the controller gives the `chatSent` patch; 404 or 403 when the chat went
+     *                     meanwhile.
      */
-    private function answer(ServerRequestInterface $serverRequest, ChatReply $chatReply): PageResponse
-    {
-        $chat = $this->chatInbox->readable($serverRequest);
+    public function answer(
+        InputValues $inputValues,
+        Session $session,
+        GuardFields $guardFields,
+        ChatReply $chatReply,
+    ): PageOutcome {
+        $chat = $this->chatInbox->readable($inputValues, $session);
 
-        if ($chat instanceof PageDocument) {
+        if ($chat instanceof PageOutcome) {
             return $chat;
         }
 
-        if (!$chatReply->isTaken()) {
-            return $this->chatConversations->page($serverRequest, $chat, $chatReply, $chatReply->status);
-        }
-
-        $pageDocument = $this->chatConversations->page($serverRequest, $chat, null, 200);
-
-        return $pageDocument->withSignalPatch(new SignalPatch('@chat-send', '{"chatSent": ' . $chatReply->sent . '}', false));
+        return $chatReply->isTaken()
+            ? $this->chatConversations->page($guardFields, $chat, null, 200)
+            : $this->chatConversations->page($guardFields, $chat, $chatReply, $chatReply->status);
     }
 }

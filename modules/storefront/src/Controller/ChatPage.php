@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Storefront\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
+use AIC\Session\Application\RequestSession;
+use App\Generated\ThemeLayoutName;
 use App\Storefront\Form\ChatAnswers;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,9 +22,15 @@ use Throwable;
 final readonly class ChatPage implements Page
 {
     /**
-     * @param ChatAnswers $chatAnswers The chat's store pages.
+     * @param FormTokens     $formTokens     Issues the forms' guard fields.
+     * @param RequestSession $requestSession Reads the visitor's session.
+     * @param PageDocuments  $pageDocuments  The theme's document around the page, in its `store` layout.
+     * @param ChatAnswers    $chatAnswers    The visitor's chat.
      */
     public function __construct(
+        private FormTokens $formTokens,
+        private RequestSession $requestSession,
+        private PageDocuments $pageDocuments,
         private ChatAnswers $chatAnswers,
     ) {
     }
@@ -36,6 +46,13 @@ final readonly class ChatPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->chatAnswers->page($serverRequest);
+        $session = $this->requestSession->read($serverRequest);
+        // A visitor with no open chat gets no form token, so the page starts no session for them.
+        $guardFields = $this->chatAnswers->chatting($session)
+            ? $this->formTokens->guard($serverRequest)
+            : null;
+        $pageOutcome = $this->chatAnswers->page($session, $guardFields);
+
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title, ThemeLayoutName::Store);
     }
 }

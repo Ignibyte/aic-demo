@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Customers\Form;
 
-use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
-use AIC\Entity\Application\EntityStore;
+use AIC\Http\Domain\InputValues;
+use AIC\Tessera\Domain\TesseraRequest;
 use App\Customers\Entity\Customer;
 use App\Customers\Repository\CustomerRecordRepository;
 use App\Customers\Service\CustomerRecords;
+use App\Staff\Entity\PageOutcome;
 use App\Staff\Form\StaffSeals;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * A customer's row in the list, edited in place (#28): the row shown, the row as a form, and its phone saved. Each
@@ -30,11 +30,6 @@ final readonly class CustomerRowEdits
     private CustomerRecords $customerRecords;
 
     /**
-     * Saves the customer.
-     */
-    private CustomerRecordRepository $customerRecordRepository;
-
-    /**
      * The customer form's checks.
      */
     private CustomerChecks $customerChecks;
@@ -45,34 +40,33 @@ final readonly class CustomerRowEdits
     private CustomerRowForm $customerRowForm;
 
     /**
-     * @param CustomerRowPages $customerRowPages The page holding the row, and the record's pages.
-     * @param EntityStore      $entityStore      The entity store, through which the customer is read and saved.
-     * @param StaffSeals       $staffSeals       Seals the row's props and checks them on a save.
-     * @param CustomerEntries  $customerEntries  Fills the form from the customer and the row's post.
+     * @param CustomerRowPages         $customerRowPages         The page holding the row, and the record's pages.
+     * @param CustomerRecordRepository $customerRecordRepository Reads and saves the customer.
+     * @param StaffSeals               $staffSeals               Seals the row's props and checks them on a save.
+     * @param CustomerEntries          $customerEntries          Fills the form from the customer and the row's post.
      */
     public function __construct(
         private CustomerRowPages $customerRowPages,
-        EntityStore $entityStore,
+        private CustomerRecordRepository $customerRecordRepository,
         private StaffSeals $staffSeals,
         private CustomerEntries $customerEntries = new CustomerEntries(),
     ) {
-        $this->customerRecordRepository = new CustomerRecordRepository($entityStore);
         $this->customerRecords = $customerRowPages->records($this->customerRecordRepository);
         $this->customerChecks = new CustomerChecks($this->customerRecordRepository);
         $this->customerRowForm = new CustomerRowForm($staffSeals);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request for a customer's row, with its session.
+     * @param InputValues $inputValues A request for a customer's row, as values.
      *
      * @throws QueryException When the customer cannot be read.
      * @throws LogicException When a key does not fit; or the path cannot be sealed, or a region does not fit the theme.
      *
-     * @return PageResponse The row shown, or 404.
+     * @return PageOutcome The row shown, or 404.
      */
-    public function shown(ServerRequestInterface $serverRequest): PageResponse
+    public function shown(InputValues $inputValues): PageOutcome
     {
-        $customer = $this->customerRecords->find($serverRequest);
+        $customer = $this->customerRecords->find($inputValues);
 
         return $customer instanceof Customer
             ? $this->customerRowPages->page($this->customerRowForm->shown($customer), 200)
@@ -80,16 +74,16 @@ final readonly class CustomerRowEdits
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request for a customer's row as a form, with its session.
+     * @param InputValues $inputValues A request for a customer's row as a form, as values.
      *
      * @throws QueryException When the customer cannot be read.
      * @throws LogicException When a key does not fit; or the path cannot be sealed, or a region does not fit the theme.
      *
-     * @return PageResponse The row as a form, its phone filled from the customer; or 404.
+     * @return PageOutcome The row as a form, its phone filled from the customer; or 404.
      */
-    public function form(ServerRequestInterface $serverRequest): PageResponse
+    public function form(InputValues $inputValues): PageOutcome
     {
-        $customer = $this->customerRecords->find($serverRequest);
+        $customer = $this->customerRecords->find($inputValues);
 
         if (!$customer instanceof Customer) {
             return $this->customerRecords->missing();
@@ -101,27 +95,28 @@ final readonly class CustomerRowEdits
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A row's save: its phone, its props, its session.
+     * @param InputValues    $inputValues    A row's save, its phone among its values.
+     * @param TesseraRequest $tesseraRequest What the row's Tessera request sent, its props among it.
      *
      * @throws QueryException When the customer cannot be read or written.
      * @throws LogicException When a key or a value does not fit; or the path cannot be sealed, or a region does not fit the theme.
      *
-     * @return PageResponse The row shown with what was saved; the row as a form again, 422; 400 for props that are not
-     *                      this customer's row's; or 404.
+     * @return PageOutcome The row shown with what was saved; the row as a form again, 422; 400 for props that are not
+     *                     this customer's row's; or 404.
      */
-    public function save(ServerRequestInterface $serverRequest): PageResponse
+    public function save(InputValues $inputValues, TesseraRequest $tesseraRequest): PageOutcome
     {
-        $customer = $this->customerRecords->find($serverRequest);
+        $customer = $this->customerRecords->find($inputValues);
 
         if (!$customer instanceof Customer) {
             return $this->customerRecords->missing();
         }
 
-        if (!$this->staffSeals->rowHolds($serverRequest, CustomerRowForm::ANCHOR . $customer->id, $customer->path())) {
+        if (!$this->staffSeals->rowHolds($tesseraRequest, CustomerRowForm::ANCHOR . $customer->id, $customer->path())) {
             return $this->customerRecords->refused();
         }
 
-        $customerEntry = $this->customerEntries->row($customer, $serverRequest);
+        $customerEntry = $this->customerEntries->row($customer, $inputValues);
         $errors = $this->customerChecks->errors($customerEntry, $customer->id);
 
         if ($errors !== []) {

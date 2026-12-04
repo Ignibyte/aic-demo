@@ -23,11 +23,10 @@ final readonly class DealershipProfiles
     private ProfileRepository $profileRepository;
 
     /**
-     * @param EntityStore $entityStore The entity store, through which the profile's row is read.
+     * @param EntityStore $entityStore The entity store, over which it reads the profile's row.
      */
-    public function __construct(
-        EntityStore $entityStore,
-    ) {
+    public function __construct(EntityStore $entityStore)
+    {
         $this->profileRepository = new ProfileRepository($entityStore);
     }
 

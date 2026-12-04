@@ -5,16 +5,11 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Storefront\Controller\CarBrochureDownloadStream;
-use App\Storefront\Controller\CarBrochureStream;
-use App\Storefront\Controller\CarChatPost;
-use App\Storefront\Controller\CarInquiryPost;
+use AIC\Session\Application\RequestSession;
 use App\Storefront\Controller\CarPage;
-use App\Storefront\Controller\CarPhotoStream;
-use App\Storefront\Controller\CarTestDrivePost;
-use App\Storefront\Controller\VehicleFeedApi;
-use App\Storefront\Controller\VehicleFeedItemApi;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -39,21 +34,16 @@ final readonly class StorefrontHandlers
     public function byId(): array
     {
         $storefrontHandlerServicesPart2 = new StorefrontHandlerServicesPart2($this->handlerContext);
-        $storefrontHandlerServicesPart3 = new StorefrontHandlerServicesPart3($this->handlerContext);
 
         return [
-            CarBrochureDownloadStream::class => $this->handlerContext->stream(
-                new CarBrochureDownloadStream($storefrontHandlerServicesPart2->carFinder()),
-            ),
-            CarBrochureStream::class => $this->handlerContext->stream(new CarBrochureStream($storefrontHandlerServicesPart2->carFinder())),
-            CarChatPost::class => $this->handlerContext->page(new CarChatPost($storefrontHandlerServicesPart2->carPages())),
-            CarInquiryPost::class => $this->handlerContext->page(new CarInquiryPost($storefrontHandlerServicesPart2->carPages())),
-            CarPage::class => $this->handlerContext->page(new CarPage($storefrontHandlerServicesPart2->carPages())),
-            CarPhotoStream::class => $this->handlerContext->stream(new CarPhotoStream($storefrontHandlerServicesPart2->carFinder())),
-            CarTestDrivePost::class => $this->handlerContext->page(new CarTestDrivePost($storefrontHandlerServicesPart2->carPages())),
-            VehicleFeedApi::class => $this->handlerContext->api(new VehicleFeedApi($storefrontHandlerServicesPart3->feedVehicles())),
-            VehicleFeedItemApi::class => $this->handlerContext->api(
-                new VehicleFeedItemApi($storefrontHandlerServicesPart2->carFinder(), $storefrontHandlerServicesPart3->feedVehicles()),
+            CarPage::class => $this->handlerContext->page(
+                new CarPage(
+                    new RequestInputs(),
+                    new FormTokens(),
+                    new RequestSession(),
+                    $this->handlerContext->documents(),
+                    $storefrontHandlerServicesPart2->carPages(),
+                ),
             ),
         ];
     }

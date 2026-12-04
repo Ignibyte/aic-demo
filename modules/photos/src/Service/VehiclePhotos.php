@@ -4,19 +4,17 @@ declare(strict_types=1);
 
 namespace App\Photos\Service;
 
-use AIC\Controller\Domain\FileDownload;
 use AIC\Entity\Application\EntityStore;
 use AIC\Form\Application\UploadCheck;
 use AIC\Form\Domain\UploadKind;
 use AIC\Form\Exception\RefusedUpload;
-use AIC\Routing\Domain\RouteNotFoundException;
+use AIC\Session\Contracts\Session;
 use AIC\Storage\Application\PublicFiles;
 use App\Photos\Entity\VehiclePhoto;
 use App\Photos\Repository\VehiclePhotoRepository;
 use App\Staff\Enum\Role;
 use App\Staff\Service\StaffSession;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UploadedFileInterface;
 use RuntimeException;
 
@@ -117,10 +115,10 @@ final readonly class VehiclePhotos
     }
 
     /**
-     * Keeps the request's `photo` when the vehicle has room for it and AIC's `UploadCheck` accepts its content.
+     * Keeps the posted `photo` when the vehicle has room for it and AIC's `UploadCheck` accepts its content.
      *
-     * @param ServerRequestInterface $serverRequest A posted multipart form.
-     * @param int                    $vehicleId     The vehicle it is for.
+     * @param ?UploadedFileInterface $uploadedFile The form's `photo` upload; null when none was posted.
+     * @param int                    $vehicleId    The vehicle it is for.
      *
      * @throws LogicException   When a value does not fit its field.
      * @throws RuntimeException When the photos cannot be counted, or the row written, or the upload read or its file
@@ -128,10 +126,8 @@ final readonly class VehiclePhotos
      *
      * @return string Why it was refused; empty when it was kept.
      */
-    public function add(ServerRequestInterface $serverRequest, int $vehicleId): string
+    public function add(?UploadedFileInterface $uploadedFile, int $vehicleId): string
     {
-        $uploadedFile = $serverRequest->getUploadedFiles()[self::FIELD] ?? null;
-
         if (!$uploadedFile instanceof UploadedFileInterface) {
             return 'Choose a photo to add.';
         }
@@ -189,47 +185,26 @@ final readonly class VehiclePhotos
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request for the photo: its range and conditions.
-     * @param int                    $vehicleId     The vehicle's id; 0 for none.
-     * @param int                    $position      The photo's position, from 1.
+     * @param VehiclePhoto $vehiclePhoto A vehicle's photo.
      *
-     * @throws LogicException   When their entity type is malformed.
-     * @throws RuntimeException When the photos cannot be read, or the vehicle has no photo there or its file is gone
-     *                          (`RouteNotFoundException`, which AIC answers 404).
-     *
-     * @return FileDownload The photo, inline, with its media type, from AIC's public files; AIC sends its ETag and
-     *                      honours the request's conditions and range.
+     * @return string The path of its file in AIC's public files, which its route serves inline with its media type;
+     *                empty when the file is gone.
      */
-    public function download(ServerRequestInterface $serverRequest, int $vehicleId, int $position): FileDownload
+    public function path(VehiclePhoto $vehiclePhoto): string
     {
-        $vehiclePhoto = $vehicleId > 0
-            ? $this->photo($vehicleId, $position)
-            : null;
-
-        if (!$vehiclePhoto instanceof VehiclePhoto) {
-            throw new RouteNotFoundException($serverRequest->getUri()->getPath());
-        }
-
-        $path = $this->publicFiles->served($vehiclePhoto->key());
-
-        if ($path === null) {
-            throw new RouteNotFoundException($serverRequest->getUri()->getPath());
-        }
-
-        return new FileDownload($path, $vehiclePhoto->mediaType, '', $serverRequest);
+        return $this->publicFiles->served($vehiclePhoto->key()) ?? '';
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A request, with its session.
+     * @param Session $session A request's session.
      *
-     * @throws LogicException   When the request carries no session.
-     * @throws RuntimeException When the kept role is no role.
+     * @throws RuntimeException When the kept role is no role (`UnexpectedValueException`).
      *
      * @return bool Whether the signed-in member may add and delete photos: a sales manager or an admin.
      */
-    public function mayChange(ServerRequestInterface $serverRequest): bool
+    public function mayChange(Session $session): bool
     {
-        $staffMember = $this->staffSession->member($serverRequest);
+        $staffMember = $this->staffSession->member($session);
 
         return $staffMember !== null && match ($staffMember->role) {
             Role::Admin, Role::SalesManager => true,

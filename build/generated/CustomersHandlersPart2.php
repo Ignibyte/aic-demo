@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Customers\Controller\CustomerDeletePage;
-use App\Customers\Controller\CustomerDeletePost;
-use App\Customers\Controller\CustomerUpdatePost;
+use AIC\Session\Application\RequestSession;
+use App\Customers\Controller\CustomerPage;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -35,16 +35,14 @@ final readonly class CustomersHandlersPart2
         $customersHandlerServices = new CustomersHandlerServices($this->handlerContext);
 
         return [
-            CustomerDeletePage::class => $this->handlerContext->page(
-                new CustomerDeletePage($customersHandlerServices->customerDeletes()),
-                'signed-in',
-            ),
-            CustomerDeletePost::class => $this->handlerContext->page(
-                new CustomerDeletePost($customersHandlerServices->customerDeletes()),
-                'signed-in',
-            ),
-            CustomerUpdatePost::class => $this->handlerContext->page(
-                new CustomerUpdatePost($customersHandlerServices->customerSaves()),
+            CustomerPage::class => $this->handlerContext->page(
+                new CustomerPage(
+                    new RequestInputs(),
+                    new RequestSession(),
+                    $this->handlerContext->documents(),
+                    $customersHandlerServices->customerRecords(),
+                    $customersHandlerServices->customerCards(),
+                ),
                 'signed-in',
             ),
         ];

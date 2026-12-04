@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Theme\Components\ColumnChart;
 
+use App\Theme\Components\BarChart\BarCharts;
 use App\Theme\Components\BarChart\ChartScale;
 
 use function count;
@@ -50,7 +51,7 @@ final readonly class ColumnCharts
         array $notes,
         array $values,
     ): ColumnChart {
-        $chartScale = new ChartScale($values === [] ? 0 : max($values));
+        $chartScale = (new BarCharts())->scale($values);
         $base = self::HEIGHT - self::BOTTOM;
 
         return new ColumnChart(

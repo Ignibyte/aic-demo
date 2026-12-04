@@ -7,23 +7,22 @@ namespace App\Reports\Repository;
 use AIC\Clock\Application\ClockDates;
 use App\Reports\Entity\RangePreset;
 use App\Reports\Entity\ReportRange;
-use App\Reports\Service\RangeDays;
 
 /**
  * The days a report's range is made of (#21), from the clock's today (#50): the presets, whether a day is one a range
- * may name, and today itself, which a vehicle still on the lot is counted to. `RangeDays`
+ * may name, and today itself, which a vehicle still on the lot is counted to. `RangeDayRepository`
  * works each out in PHP, as the `report_ranges` and `report_calendar` views once did in SQL from the database's
  * `current_date`.
  */
 final readonly class RangeRepository
 {
     /**
-     * @param ClockDates $clockDates The clock's today.
-     * @param RangeDays  $rangeDays  The days, from today.
+     * @param ClockDates         $clockDates         The clock's today.
+     * @param RangeDayRepository $rangeDayRepository The days, from today.
      */
     public function __construct(
         private ClockDates $clockDates,
-        private RangeDays $rangeDays = new RangeDays(),
+        private RangeDayRepository $rangeDayRepository,
     ) {
     }
 
@@ -32,7 +31,7 @@ final readonly class RangeRepository
      */
     public function presets(): array
     {
-        return $this->rangeDays->presets($this->today());
+        return $this->rangeDayRepository->presets($this->today());
     }
 
     /**
@@ -40,7 +39,7 @@ final readonly class RangeRepository
      */
     public function standard(): ReportRange
     {
-        return $this->rangeDays->thisMonth($this->today());
+        return $this->rangeDayRepository->thisMonth($this->today());
     }
 
     /**
@@ -50,7 +49,7 @@ final readonly class RangeRepository
      */
     public function isDay(string $day): bool
     {
-        return $this->rangeDays->isDay($day, $this->today());
+        return $this->rangeDayRepository->isDay($day, $this->today());
     }
 
     /**

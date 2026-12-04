@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace App\Compare\Service;
 
 use AIC\Component\Domain\KeyedComponent;
-use AIC\Controller\Domain\PageDocument;
-use AIC\Tessera\Domain\TesseraRequest;
+use AIC\Http\Domain\InputValues;
 use App\Compare\Form\CompareQuery;
+use App\Staff\Entity\PageOutcome;
 use App\Storefront\Service\CarSlugs;
 use App\Storefront\Service\StorePages;
 use App\Theme\Components\CompareDrawer\CompareDrawer;
 use App\Theme\Components\CompareTable\CompareTable;
 use App\Theme\Components\StoreHeading\StoreHeading;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 
 use function count;
@@ -57,17 +56,18 @@ final readonly class CarComparisons
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest  The request, with its query and its session.
-     * @param KeyedComponent|null    $keyedComponent The chat's dock, which every store page carries; null for none.
+     * @param InputValues         $inputValues    The request's values, with its query.
+     * @param bool                $tessera        Whether Tessera asked, which takes the drawer's fragment.
+     * @param KeyedComponent|null $keyedComponent The chat's dock, which every store page carries; null for none.
      *
-     * @throws LogicException   When an entity type, a key or a region is malformed, or the request has no session.
+     * @throws LogicException   When an entity type, a key or a region is malformed.
      * @throws RuntimeException When the cars, their photos or the profile cannot be read.
      *
-     * @return PageDocument The comparison (200), or the refusal of four or more (422).
+     * @return PageOutcome The comparison (200), or the refusal of four or more (422).
      */
-    public function page(ServerRequestInterface $serverRequest, ?KeyedComponent $keyedComponent): PageDocument
+    public function page(InputValues $inputValues, bool $tessera, ?KeyedComponent $keyedComponent): PageOutcome
     {
-        $slugs = $this->compareQuery->slugs($serverRequest);
+        $slugs = $this->compareQuery->slugs($inputValues);
         $dealershipProfile = $this->storePages->profile();
         $refused = count($slugs) > CompareQuery::MOST;
         $compareTable = $refused
@@ -78,7 +78,6 @@ final readonly class CarComparisons
             $compareTable instanceof CompareTable => '',
             default => self::NONE,
         };
-        $tessera = $serverRequest->getHeaderLine(TesseraRequest::REQUEST) !== '';
         $parts = [new KeyedComponent('heading', $this->heading($message))];
 
         if (!$tessera && $compareTable instanceof CompareTable) {
