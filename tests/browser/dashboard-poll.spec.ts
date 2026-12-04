@@ -14,15 +14,16 @@ test('a sale recorded in one page appears on the dashboard open in another withi
     const errors = collectErrors(page);
 
     // The tiles and the feed sit in one element that Tessera polls from the dashboard itself; that part has no stream.
-    // The page's only stream is the bell's (#19), which the recorder lets go by.
+    // The page's only stream is the bell's (#19), which the recorder lets go by. AIC's profiler toolbar, on when
+    // AIC_PROFILER=1 as in DDEV, carries a stream of its own, so the counts leave it out (55).
     await signIn(page);
     await ready(page);
     await expect(page.locator('[data-poll__5s]')).toHaveAttribute('data-poll__5s', '/app');
     await expect(page.locator('[data-poll__5s] #dashboard-tiles')).toHaveCount(1);
     await expect(page.locator('[data-poll__5s] #sales-feed')).toHaveCount(1);
     await expect(page.locator('[data-poll__5s] [data-stream], [data-poll__5s][data-stream]')).toHaveCount(0);
-    await expect(page.locator('[data-stream]')).toHaveCount(1);
-    await expect(page.locator('[data-stream]')).toHaveAttribute('data-stream', /^\/app\/inbox\/events\?after=\d+$/);
+    await expect(page.locator('[data-stream]:not(.aic-toolbar)')).toHaveCount(1);
+    await expect(page.locator('[data-stream]:not(.aic-toolbar)')).toHaveAttribute('data-stream', /^\/app\/inbox\/events\?after=\d+$/);
     await expectFeed(page);
     await markPage(page);
     const requests = await recordPolls(page);
