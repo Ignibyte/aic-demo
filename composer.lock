@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "ignibyte/aic-framework",
-            "version": "v0.1.7",
+            "version": "v0.1.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Ignibyte/aic-framework.git",
-                "reference": "92dd8fe407b01840e6af20510a686adf86fcf66c"
+                "reference": "d5e91f015e12b815d63fb8ed78c247a2fff7811a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Ignibyte/aic-framework/zipball/92dd8fe407b01840e6af20510a686adf86fcf66c",
-                "reference": "92dd8fe407b01840e6af20510a686adf86fcf66c",
+                "url": "https://api.github.com/repos/Ignibyte/aic-framework/zipball/d5e91f015e12b815d63fb8ed78c247a2fff7811a",
+                "reference": "d5e91f015e12b815d63fb8ed78c247a2fff7811a",
                 "shasum": ""
             },
             "require": {
@@ -111,8 +111,8 @@
                 "issues": "https://github.com/Ignibyte/aic-nextgen/issues",
                 "source": "https://github.com/Ignibyte/aic-nextgen"
             },
-            "time": "2026-12-02T20:23:13+00:00",
-            "published-time": "2026-12-04T02:59:54+00:00"
+            "time": "2026-12-04T08:01:09+00:00",
+            "published-time": "2026-12-04T08:13:49+00:00"
         },
         {
             "name": "psr/clock",
@@ -3009,16 +3009,16 @@
         },
         {
             "name": "ignibyte/aic-gates",
-            "version": "v0.1.7",
+            "version": "v0.1.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Ignibyte/aic-gates.git",
-                "reference": "6eae7c998664c8b114f18d9a76d7ed59e1f0030a"
+                "reference": "d5353661672b7bcee51161d8e39717a2b98f5f65"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Ignibyte/aic-gates/zipball/6eae7c998664c8b114f18d9a76d7ed59e1f0030a",
-                "reference": "6eae7c998664c8b114f18d9a76d7ed59e1f0030a",
+                "url": "https://api.github.com/repos/Ignibyte/aic-gates/zipball/d5353661672b7bcee51161d8e39717a2b98f5f65",
+                "reference": "d5353661672b7bcee51161d8e39717a2b98f5f65",
                 "shasum": ""
             },
             "require": {
@@ -3092,12 +3092,12 @@
                 "issues": "https://github.com/Ignibyte/aic-nextgen/issues",
                 "source": "https://github.com/Ignibyte/aic-nextgen"
             },
-            "time": "2026-12-04T02:59:18+00:00",
-            "published-time": "2026-12-04T02:59:56+00:00"
+            "time": "2026-12-04T07:30:40+00:00",
+            "published-time": "2026-12-04T08:13:51+00:00"
         },
         {
             "name": "ignibyte/aic-scaffold",
-            "version": "v0.1.7",
+            "version": "v0.1.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Ignibyte/aic-scaffold.git",
@@ -3141,11 +3141,11 @@
                 "source": "https://github.com/Ignibyte/aic-nextgen"
             },
             "time": "2026-11-07T01:48:07+00:00",
-            "published-time": "2026-12-04T03:00:00+00:00"
+            "published-time": "2026-12-04T08:13:56+00:00"
         },
         {
             "name": "ignibyte/aic-workflow",
-            "version": "v0.1.7",
+            "version": "v0.1.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Ignibyte/aic-workflow.git",
@@ -3195,7 +3195,7 @@
                 "source": "https://github.com/Ignibyte/aic-nextgen"
             },
             "time": "2026-12-04T02:20:24+00:00",
-            "published-time": "2026-12-04T03:00:01+00:00"
+            "published-time": "2026-12-04T08:13:57+00:00"
         },
         {
             "name": "jetbrains/phpstorm-stubs",
