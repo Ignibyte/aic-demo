@@ -2,9 +2,9 @@
 number: 57
 title: "The plain kinds after 56: the seeker's open findings"
 type: chore
-status: in-review
+status: closed
 created: 2026-12-04T10:30:00Z
-updated: 2026-12-05T04:45:23Z
+updated: 2026-12-05T05:10:00Z
 phase: "docs"
 ---
 
@@ -32,3 +32,8 @@ the generated `ReportsJobs` builds `ScheduledReports` on every boot (`Class
 App\Reports\Service\ScheduledReports not found`). Taking its factory line out of `reports.module.php`
 for the make does not work either: the rebuild then fails because `ReportsJobs` no longer fits one
 generated method. The other four classes F5 names, and the new `VehicleBulkWork`, come from their makes.
+
+**Operator, 2026-12-05: delivered** via PR #79 (32f7f84), run run-a3023c556918 complete (30 gates, full
+coverage, five browser looks kept). Open seeker findings left advisory: F1 (nothing static holds controllers to
+`pageTitle()`; a private `$title` breaks AIC's entity-shape rule, so it would take an AIC rule), F2 and F3 (low).
+The criteria check takes no `made` citation; criterion 3 cites the gate and names the made row.
