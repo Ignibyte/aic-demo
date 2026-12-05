@@ -148,32 +148,6 @@
         "tests/browser/vehicle-price-changes.spec.ts",
         "tests/browser/vehicle-sold.spec.ts"
     ],
-    "postgres": [
-        "storefront car",
-        "vehicle feed item",
-        "vehicle create, VIN taken",
-        "lead reassign",
-        "hold create",
-        "hold create, vehicle on hold already",
-        "storefront car, held",
-        "sale create, held for another customer",
-        "sale create",
-        "sale create, vehicle already sold",
-        "sale page",
-        "sale vehicle update, in stock refused",
-        "sale void page",
-        "sale void, altered envelope",
-        "sale void",
-        "sale page, voided",
-        "sale void page, voided",
-        "journey, the hold for the customer",
-        "journey, the car's public page, held",
-        "journey, the sale to the customer it is held for",
-        "journey, the sale",
-        "journey, the car's public page, sold",
-        "journey, the sale's void page",
-        "journey, the sale voided"
-    ],
     "steps": [
         {
             "name": "database health",
@@ -590,15 +564,6 @@
             "captures": false
         },
         {
-            "name": "storefront car",
-            "method": "GET",
-            "path": "/cars/2023-volkswagen-tiguan-9f381a",
-            "form": "",
-            "header": "",
-            "status": 200,
-            "captures": false
-        },
-        {
             "name": "storefront car, unknown slug",
             "method": "GET",
             "path": "/cars/2023-volkswagen-tiguan-000000",
@@ -755,15 +720,6 @@
             "name": "vehicle feed, a list of makes",
             "method": "GET",
             "path": "/api/vehicles?make%5B%5D=Toyota",
-            "form": "",
-            "header": "",
-            "status": 200,
-            "captures": false
-        },
-        {
-            "name": "vehicle feed item",
-            "method": "GET",
-            "path": "/api/vehicles/2023-volkswagen-tiguan-9f381a",
             "form": "",
             "header": "",
             "status": 200,
@@ -1050,15 +1006,6 @@
             "captures": false
         },
         {
-            "name": "vehicle create, VIN taken",
-            "method": "POST",
-            "path": "/app/inventory",
-            "form": "vin=0LTAAA000SR104729&year=2025&make=Gate&model=Probe&trim=Base&body_style=Sedan&mileage=10&exterior_colour=Grey&list_price=20000&cost=18000&status=in_stock&added_on=2026-10-01&aic_csrf={csrf}",
-            "header": "",
-            "status": 422,
-            "captures": false
-        },
-        {
             "name": "vehicle create, no token",
             "method": "POST",
             "path": "/app/inventory",
@@ -1074,6 +1021,33 @@
             "form": "vin=0LTGATE19SR999001&year=2025&make=Gate&model=Probe&trim=Base&body_style=Sedan&mileage=10&exterior_colour=Grey&list_price=20000&cost=18000&status=in_stock&added_on=2026-10-01&aic_csrf={csrf}",
             "header": "",
             "status": 303,
+            "captures": false
+        },
+        {
+            "name": "vehicle create, VIN taken",
+            "method": "POST",
+            "path": "/app/inventory",
+            "form": "vin=0LTGATE19SR999001&year=2025&make=Gate&model=Probe&trim=Base&body_style=Sedan&mileage=10&exterior_colour=Grey&list_price=20000&cost=18000&status=in_stock&added_on=2026-10-01&aic_csrf={csrf}",
+            "header": "",
+            "status": 422,
+            "captures": false
+        },
+        {
+            "name": "storefront car",
+            "method": "GET",
+            "path": "/cars/2025-gate-probe-fa5196",
+            "form": "",
+            "header": "",
+            "status": 200,
+            "captures": false
+        },
+        {
+            "name": "vehicle feed item",
+            "method": "GET",
+            "path": "/api/vehicles/2025-gate-probe-fa5196",
+            "form": "",
+            "header": "",
+            "status": 200,
             "captures": false
         },
         {
@@ -1608,6 +1582,15 @@
             "captures": false
         },
         {
+            "name": "lead salesperson add",
+            "method": "POST",
+            "path": "/app/settings/staff",
+            "form": "name=Gate%20Seller&email=gate-seller%40lotline.test&role=salesperson&aic_csrf={csrf}",
+            "header": "",
+            "status": 303,
+            "captures": true
+        },
+        {
             "name": "leads",
             "method": "GET",
             "path": "/app/leads",
@@ -1658,7 +1641,7 @@
             "name": "lead reassign, no token",
             "method": "POST",
             "path": "{note}/assign",
-            "form": "salesperson=marcus.hale%40ridgeway-motors.test",
+            "form": "salesperson=gate-seller%40lotline.test",
             "header": "",
             "status": 403,
             "captures": false
@@ -1667,7 +1650,7 @@
             "name": "lead reassign",
             "method": "POST",
             "path": "{note}/assign",
-            "form": "salesperson=marcus.hale%40ridgeway-motors.test&aic_csrf={csrf}",
+            "form": "salesperson=gate-seller%40lotline.test&aic_csrf={csrf}",
             "header": "",
             "status": 303,
             "captures": false
@@ -1703,7 +1686,7 @@
             "name": "lead reassign, closed",
             "method": "POST",
             "path": "{note}/assign",
-            "form": "salesperson=marcus.hale%40ridgeway-motors.test&aic_csrf={csrf}",
+            "form": "salesperson=gate-seller%40lotline.test&aic_csrf={csrf}",
             "header": "",
             "status": 409,
             "captures": false
@@ -2363,6 +2346,16 @@
             "work": true
         },
         {
+            "name": "leads, the gate's salesperson removed",
+            "method": "GET",
+            "path": "/app/leads",
+            "form": "",
+            "header": "",
+            "status": 200,
+            "captures": false,
+            "console": "user:remove gate-seller@lotline.test"
+        },
+        {
             "name": "vehicle page, with the photo bundle",
             "method": "GET",
             "path": "/app/inventory/0LTGATE19SR999001",
@@ -2885,6 +2878,24 @@
             "captures": false
         },
         {
+            "name": "sale buyer create",
+            "method": "POST",
+            "path": "/app/customers",
+            "form": "name=Gate%20Buyer&email=gate.buyer%40example.test&phone=&address=&notes=&aic_csrf={csrf}",
+            "header": "",
+            "status": 303,
+            "captures": true
+        },
+        {
+            "name": "sale rival create",
+            "method": "POST",
+            "path": "/app/customers",
+            "form": "name=Gate%20Rival&email=gate.rival%40example.test&phone=&address=&notes=&aic_csrf={csrf}",
+            "header": "",
+            "status": 303,
+            "captures": true
+        },
+        {
             "name": "sale vehicle create",
             "method": "POST",
             "path": "/app/inventory",
@@ -2969,7 +2980,7 @@
             "name": "hold create, no token",
             "method": "POST",
             "path": "/app/holds",
-            "form": "vehicle=0LTGATE2XSR999002&customer=ada.abbott%40example.test&note=Coming%20Saturday",
+            "form": "vehicle=0LTGATE2XSR999002&customer=gate.buyer%40example.test&note=Coming%20Saturday",
             "header": "",
             "status": 403,
             "captures": false
@@ -2978,7 +2989,7 @@
             "name": "hold create",
             "method": "POST",
             "path": "/app/holds",
-            "form": "vehicle=0LTGATE2XSR999002&customer=ada.abbott%40example.test&note=Coming%20Saturday%20with%20her%20trade-in&aic_csrf={csrf}",
+            "form": "vehicle=0LTGATE2XSR999002&customer=gate.buyer%40example.test&note=Coming%20Saturday%20with%20her%20trade-in&aic_csrf={csrf}",
             "header": "",
             "status": 303,
             "captures": false
@@ -2987,7 +2998,7 @@
             "name": "hold create, vehicle on hold already",
             "method": "POST",
             "path": "/app/holds",
-            "form": "vehicle=0LTGATE2XSR999002&customer=ben.duarte%40example.test&note=Wants%20it%20too&aic_csrf={csrf}",
+            "form": "vehicle=0LTGATE2XSR999002&customer=gate.rival%40example.test&note=Wants%20it%20too&aic_csrf={csrf}",
             "header": "",
             "status": 422,
             "captures": false
@@ -3014,9 +3025,27 @@
             "name": "sale create, held for another customer",
             "method": "POST",
             "path": "/app/sales",
-            "form": "vehicle=0LTGATE2XSR999002&customer=ben.duarte%40example.test&salesperson=gate&price=19500&sold_on=2026-10-20&aic_csrf={csrf}",
+            "form": "vehicle=0LTGATE2XSR999002&customer=gate.rival%40example.test&salesperson=gate&price=19500&sold_on=2026-10-20&aic_csrf={csrf}",
             "header": "",
             "status": 422,
+            "captures": false
+        },
+        {
+            "name": "sale rival delete page",
+            "method": "GET",
+            "path": "{note}/delete",
+            "form": "",
+            "header": "",
+            "status": 200,
+            "captures": false
+        },
+        {
+            "name": "sale rival delete",
+            "method": "POST",
+            "path": "{note}/delete",
+            "form": "aic_csrf={csrf}&aic_envelope={envelope}",
+            "header": "",
+            "status": 303,
             "captures": false
         },
         {
@@ -3032,7 +3061,7 @@
             "name": "sale create, no token",
             "method": "POST",
             "path": "/app/sales",
-            "form": "vehicle=0LTGATE2XSR999002&customer=ada.abbott%40example.test&salesperson=gate&price=19500&sold_on=2026-10-20",
+            "form": "vehicle=0LTGATE2XSR999002&customer=gate.buyer%40example.test&salesperson=gate&price=19500&sold_on=2026-10-20",
             "header": "",
             "status": 403,
             "captures": false
@@ -3041,7 +3070,7 @@
             "name": "sale create",
             "method": "POST",
             "path": "/app/sales",
-            "form": "vehicle=0LTGATE2XSR999002&customer=ada.abbott%40example.test&salesperson=gate&price=19500&sold_on=2026-10-20&aic_csrf={csrf}",
+            "form": "vehicle=0LTGATE2XSR999002&customer=gate.buyer%40example.test&salesperson=gate&price=19500&sold_on=2026-10-20&aic_csrf={csrf}",
             "header": "",
             "status": 303,
             "captures": true
@@ -3050,7 +3079,7 @@
             "name": "sale create, vehicle already sold",
             "method": "POST",
             "path": "/app/sales",
-            "form": "vehicle=0LTGATE2XSR999002&customer=ada.abbott%40example.test&salesperson=gate&price=19500&sold_on=2026-10-20&aic_csrf={csrf}",
+            "form": "vehicle=0LTGATE2XSR999002&customer=gate.buyer%40example.test&salesperson=gate&price=19500&sold_on=2026-10-20&aic_csrf={csrf}",
             "header": "",
             "status": 422,
             "captures": false
@@ -3167,6 +3196,34 @@
             "name": "sale vehicle delete",
             "method": "POST",
             "path": "/app/inventory/0LTGATE2XSR999002/delete",
+            "form": "aic_csrf={csrf}&aic_envelope={envelope}",
+            "header": "",
+            "status": 303,
+            "captures": false
+        },
+        {
+            "name": "sale buyer found",
+            "method": "GET",
+            "path": "/app/customers?q=gate.buyer%40example.test",
+            "form": "",
+            "header": "Tessera-Request: visit\r\nTessera-Protocol: 2\r\nTessera-Layout: lotline\r\nTessera-Targets: @customer-results",
+            "status": 200,
+            "captures": false,
+            "capture": "/app/customers/"
+        },
+        {
+            "name": "sale buyer delete page",
+            "method": "GET",
+            "path": "{note}/delete",
+            "form": "",
+            "header": "",
+            "status": 200,
+            "captures": false
+        },
+        {
+            "name": "sale buyer delete",
+            "method": "POST",
+            "path": "{note}/delete",
             "form": "aic_csrf={csrf}&aic_envelope={envelope}",
             "header": "",
             "status": 303,
@@ -4286,10 +4343,19 @@
             "captures": false
         },
         {
+            "name": "journey, the customer added",
+            "method": "POST",
+            "path": "/app/customers",
+            "form": "name=Gate%20Journey&email=gate.journey%40example.test&phone=&address=&notes=&aic_csrf={csrf}",
+            "header": "",
+            "status": 303,
+            "captures": true
+        },
+        {
             "name": "journey, the inquiry",
             "method": "POST",
             "path": "/cars/2025-gate-journey-1cf5c6/inquiry",
-            "form": "name=Ada%20Abbott&email=ada.abbott%40example.test&phone=&message=Is%20the%20Journey%20still%20here%3F&aic_csrf={csrf}",
+            "form": "name=Gate%20Journey&email=gate.journey%40example.test&phone=&message=Is%20the%20Journey%20still%20here%3F&aic_csrf={csrf}",
             "header": "",
             "status": 200,
             "captures": false
@@ -4336,7 +4402,7 @@
             "name": "journey, the hold for the customer",
             "method": "POST",
             "path": "/app/holds",
-            "form": "vehicle=0LTGATE30SR999003&customer=ada.abbott%40example.test&note=Coming%20Saturday%20to%20drive%20it&aic_csrf={csrf}",
+            "form": "vehicle=0LTGATE30SR999003&customer=gate.journey%40example.test&note=Coming%20Saturday%20to%20drive%20it&aic_csrf={csrf}",
             "header": "",
             "status": 303,
             "captures": false
@@ -4372,7 +4438,7 @@
             "name": "journey, the sale to the customer it is held for",
             "method": "POST",
             "path": "/app/sales",
-            "form": "vehicle=0LTGATE30SR999003&customer=ada.abbott%40example.test&salesperson=gate&price=24500&sold_on=2026-10-20&aic_csrf={csrf}",
+            "form": "vehicle=0LTGATE30SR999003&customer=gate.journey%40example.test&salesperson=gate&price=24500&sold_on=2026-10-20&aic_csrf={csrf}",
             "header": "",
             "status": 303,
             "captures": true
@@ -4524,6 +4590,34 @@
             "form": "",
             "header": "",
             "status": 404,
+            "captures": false
+        },
+        {
+            "name": "journey, the customer found",
+            "method": "GET",
+            "path": "/app/customers?q=gate.journey%40example.test",
+            "form": "",
+            "header": "Tessera-Request: visit\r\nTessera-Protocol: 2\r\nTessera-Layout: lotline\r\nTessera-Targets: @customer-results",
+            "status": 200,
+            "captures": false,
+            "capture": "/app/customers/"
+        },
+        {
+            "name": "journey, the customer's delete page",
+            "method": "GET",
+            "path": "{note}/delete",
+            "form": "",
+            "header": "",
+            "status": 200,
+            "captures": false
+        },
+        {
+            "name": "journey, the customer deleted",
+            "method": "POST",
+            "path": "{note}/delete",
+            "form": "aic_csrf={csrf}&aic_envelope={envelope}",
+            "header": "",
+            "status": 303,
             "captures": false
         },
         {
