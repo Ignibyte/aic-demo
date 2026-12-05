@@ -7,7 +7,7 @@ namespace App\Reports\Service;
 use AIC\Clock\Application\ClockDates;
 use AIC\Clock\Application\SystemClock;
 use AIC\Entity\Application\EntityStore;
-use AIC\Notification\Application\Notifier;
+use AIC\Entity\Application\Transactions;
 use AIC\Storage\Application\PrivateFiles;
 use App\Reports\Repository\ExportReadRepository;
 use App\Reports\Repository\ExportRepository;
@@ -27,15 +27,16 @@ use App\Reports\Repository\SaleFigureRepository;
 final readonly class ExportServices
 {
     /**
-     * @param EntityStore  $entityStore  The entity store the reads go through; it also marks an export ready and tells
-     *                                   its member in one transaction.
-     * @param Notifier     $notifier     Queues each delivery of a notification.
-     * @param PrivateFiles $privateFiles AIC's private files, where the exports are kept.
+     * @param EntityStore      $entityStore      The entity store the reads go through.
+     * @param PrivateFiles     $privateFiles     AIC's private files, where the exports are kept.
+     * @param Transactions     $transactions     Marks an export ready and tells its member in one transaction.
+     * @param ScheduledReports $scheduledReports Builds the export's notices beside the scheduled reports' own.
      */
     public function __construct(
         private EntityStore $entityStore,
-        private Notifier $notifier,
         private PrivateFiles $privateFiles,
+        private Transactions $transactions,
+        private ScheduledReports $scheduledReports,
     ) {
     }
 
@@ -54,8 +55,8 @@ final readonly class ExportServices
             new RangeRepository($clockDates, $rangeDayRepository),
         );
 
-        $exportNotices = new ExportNotices($this->notifier);
+        $exportNotices = $this->scheduledReports->exportNotices();
 
-        return new ExportWork($exportRepository, $figureRepository, $this->privateFiles, $exportNotices, $this->entityStore);
+        return new ExportWork($exportRepository, $figureRepository, $this->privateFiles, $exportNotices, $this->transactions);
     }
 }

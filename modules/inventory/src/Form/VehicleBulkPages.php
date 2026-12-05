@@ -113,7 +113,7 @@ final readonly class VehicleBulkPages
         if (!$bulkEdit->enhanced) {
             $this->staffNotices->keep($session, $outcome);
 
-            return new PageOutcome(303, 'Saved', $bulkEdit->back);
+            return new PageOutcome(303, $bulkEdit->back);
         }
 
         return $bulkEdit->deletes()

@@ -67,7 +67,7 @@ final readonly class InboxMoves
             return $this->staffPanels->warning($title, $message, 'inbox-missing', 'Back to the inbox', BellParts::INBOX, 404);
         }
 
-        return new PageOutcome(303, 'Opened', self::sitePath($inboxItem->link) ? $inboxItem->link : BellParts::INBOX);
+        return new PageOutcome(303, self::sitePath($inboxItem->link) ? $inboxItem->link : BellParts::INBOX);
     }
 
     /**

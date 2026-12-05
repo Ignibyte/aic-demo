@@ -52,6 +52,6 @@ final readonly class CustomerPage implements Page
         $customer = $this->customerRecords->find($this->requestInputs->read($serverRequest));
         $pageOutcome = $this->customerCards->page($customer, $this->requestSession->read($serverRequest));
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

@@ -55,6 +55,6 @@ final readonly class CarTestDrivePost implements Page
         $inputValues = $this->requestInputs->read($serverRequest);
         $pageOutcome = $this->carPages->send(LeadKind::TestDrive, $inputValues, $session, $this->formTokens->guard($serverRequest));
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title, ThemeLayoutName::Store);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle(), ThemeLayoutName::Store);
     }
 }

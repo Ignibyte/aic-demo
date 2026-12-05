@@ -93,7 +93,7 @@ final readonly class VehicleDeletes
             $this->vehiclePhotos->forget($vehiclePhotos);
             $this->staffNotices->keep($session, 'Deleted the ' . $vehicle->title() . ', VIN ' . $vehicle->vin . '.');
 
-            return new PageOutcome(303, 'Deleted', Vehicle::PAGES);
+            return new PageOutcome(303, Vehicle::PAGES);
         }
 
         $latest = $this->vehicleRecords->repository()->find($vehicle->vin);

@@ -113,7 +113,7 @@ final readonly class ProfileSaves
 
         $this->staffNotices->keep($session, "Saved the dealership's profile.");
 
-        return new PageOutcome(303, 'Saved', SettingsAccess::PAGE);
+        return new PageOutcome(303, SettingsAccess::PAGE);
     }
 
     /**

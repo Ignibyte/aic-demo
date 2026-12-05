@@ -53,6 +53,6 @@ final readonly class ChatPage implements Page
             : null;
         $pageOutcome = $this->chatAnswers->page($session, $guardFields);
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title, ThemeLayoutName::Store);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle(), ThemeLayoutName::Store);
     }
 }

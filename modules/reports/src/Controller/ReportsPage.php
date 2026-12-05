@@ -59,6 +59,6 @@ final readonly class ReportsPage implements Page
             ? $this->reportPanels->page($this->requestInputs->read($serverRequest), $session, $this->formTokens->guard($serverRequest))
             : $this->reportAccess->refused();
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

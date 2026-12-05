@@ -57,6 +57,6 @@ final readonly class CustomerListPage implements Page
         $panel = $this->customerList->panel($customerQuery, $this->requestSession->read($serverRequest));
         $pageOutcome = $this->staffPages->page('Customers', [new KeyedComponent(CustomerList::KEY, $panel)], 200);
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

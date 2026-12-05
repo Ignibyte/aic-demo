@@ -59,7 +59,7 @@ final readonly class LeadAssignPost implements Page
         $pageOutcome = $this->leadMoves->assign($inputValues, $session, $this->formTokens->guard($serverRequest));
 
         return $pageOutcome->path === ''
-            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle())
             : new PageRedirect($pageOutcome->path);
     }
 }

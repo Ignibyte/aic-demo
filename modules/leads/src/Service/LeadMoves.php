@@ -73,7 +73,7 @@ final readonly class LeadMoves
                 $this->leadMoveRepository->assign($lead->id, $seller->id);
                 $this->staffNotices->keep($session, 'Assigned this lead to ' . $seller->name . '.');
 
-                return new PageOutcome(303, 'Assigned', $lead->path());
+                return new PageOutcome(303, $lead->path());
             }
         }
 

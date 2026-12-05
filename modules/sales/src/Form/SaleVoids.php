@@ -87,6 +87,6 @@ final readonly class SaleVoids
 
         $this->staffNotices->keep($session, 'Voided the sale; the vehicle is back in stock.');
 
-        return new PageOutcome(303, 'Voided', $sale->vehiclePath());
+        return new PageOutcome(303, $sale->vehiclePath());
     }
 }

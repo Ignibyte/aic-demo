@@ -21,6 +21,7 @@ use function implode;
  * A bulk edit's audit, delivered (#29): one `notify` job per active sales manager, for the database channel alone,
  * through AIC's Notifier. The bulk edit sends it inside its transaction, and the queue writes through the connection
  * the transaction holds, so the jobs commit with the change or not at all.
+ * Made by `bin/aic make:service` (AIC #389), then filled in.
  */
 final readonly class BulkAuditNotices
 {

@@ -64,6 +64,6 @@ final readonly class ComparePage implements Page
             : null;
         $pageOutcome = $this->carComparisons->page($inputValues, $tessera, $dock);
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title, ThemeLayoutName::Store);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle(), ThemeLayoutName::Store);
     }
 }

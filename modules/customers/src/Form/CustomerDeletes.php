@@ -123,7 +123,7 @@ final readonly class CustomerDeletes
 
         $this->staffNotices->keep($session, 'Deleted ' . $customer->customerDetails->name . "'s record.");
 
-        return new PageOutcome(303, 'Deleted', Customer::PAGES);
+        return new PageOutcome(303, Customer::PAGES);
     }
 
     /**

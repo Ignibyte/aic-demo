@@ -64,6 +64,6 @@ final readonly class CarListPage implements Page
             : null;
         $pageOutcome = $this->storePages->page('Cars for sale', $this->carListing->parts($inputValues), 200, $dock);
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title, ThemeLayoutName::Store);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle(), ThemeLayoutName::Store);
     }
 }

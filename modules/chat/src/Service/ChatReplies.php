@@ -73,7 +73,7 @@ final readonly class ChatReplies
 
         $this->staffNotices->keep($session, 'Closed the chat with ' . $chat->visitorName . '.');
 
-        return new PageOutcome(303, 'Closed', '/app/chats');
+        return new PageOutcome(303, '/app/chats');
     }
 
     /**

@@ -63,6 +63,6 @@ final readonly class LeadListPage implements Page
             ? $this->leadBoard->page($session, $this->formTokens->guard($serverRequest), 0, '', 200)
             : $this->leadList->page($inputValues, $session);
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

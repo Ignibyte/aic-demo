@@ -133,7 +133,7 @@ final readonly class MemberPanels
     {
         $this->staffNotices->keep($session, $notice);
 
-        return new PageOutcome(303, 'Saved', $this->path($staffAccount));
+        return new PageOutcome(303, $this->path($staffAccount));
     }
 
     /**

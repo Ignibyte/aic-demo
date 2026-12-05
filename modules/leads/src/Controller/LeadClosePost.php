@@ -50,7 +50,7 @@ final readonly class LeadClosePost implements Page
         $pageOutcome = $this->stageMoves->close($inputValues, $this->requestSession->read($serverRequest));
 
         return $pageOutcome->path === ''
-            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle())
             : new PageRedirect($pageOutcome->path);
     }
 }

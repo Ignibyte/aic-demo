@@ -57,7 +57,7 @@ final readonly class VehicleCreatePost implements Page
         $pageOutcome = $this->vehicleSaves->create($inputValues, $guardFields, $this->requestSession->read($serverRequest));
 
         return $pageOutcome->path === ''
-            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle())
             : new PageRedirect($pageOutcome->path);
     }
 }

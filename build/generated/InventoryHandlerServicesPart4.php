@@ -11,6 +11,7 @@ use AIC\Queue\Application\PostgresQueue;
 use App\Inventory\Form\VehicleBulkEdits;
 use App\Inventory\Repository\BulkAuditRepository;
 use App\Inventory\Service\BulkAuditNotices;
+use App\Inventory\Service\VehicleBulkWork;
 use App\Staff\Repository\AccountRepository;
 
 /**
@@ -66,11 +67,21 @@ final readonly class InventoryHandlerServicesPart4
      */
     public function vehicleBulkEdits(): VehicleBulkEdits
     {
-        return new VehicleBulkEdits(
+        return new VehicleBulkEdits((new InventoryHandlerServicesPart2($this->handlerContext))->vehicleChecks());
+    }
+
+    /**
+     * @throws ContainerException When a called constructor or service fails.
+     *
+     * @return VehicleBulkWork A new one, for the part that asked.
+     */
+    public function vehicleBulkWork(): VehicleBulkWork
+    {
+        return new VehicleBulkWork(
             (new InventoryHandlerServicesPart3($this->handlerContext))->vehicleBulkPages(),
             (new InventoryHandlerServicesPart3($this->handlerContext))->vehicleBatchRepository(),
             $this->bulkAuditNotices(),
-            (new InventoryHandlerServicesPart2($this->handlerContext))->vehicleChecks(),
+            $this->vehicleBulkEdits(),
             (new InventoryHandlerServices($this->handlerContext))->vehicleRecordRepository(),
             (new InventoryHandlerServicesPart2($this->handlerContext))->vehiclePhotos(),
         );

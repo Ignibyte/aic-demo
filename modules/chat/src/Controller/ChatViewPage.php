@@ -51,12 +51,13 @@ final readonly class ChatViewPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
+        $session = $this->requestSession->read($serverRequest);
         $pageOutcome = $this->chatInbox->view(
             $this->requestInputs->read($serverRequest),
-            $this->requestSession->read($serverRequest),
+            $session,
             $this->formTokens->guard($serverRequest),
         );
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

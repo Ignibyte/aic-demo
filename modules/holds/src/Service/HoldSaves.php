@@ -94,6 +94,6 @@ final readonly class HoldSaves
 
         $this->staffNotices->keep($session, 'Put the ' . $hold->title . ' on hold for ' . $hold->customerName . ' for 48 hours.');
 
-        return new PageOutcome(303, 'Saved', Hold::PAGES);
+        return new PageOutcome(303, Hold::PAGES);
     }
 }

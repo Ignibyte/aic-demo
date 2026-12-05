@@ -48,6 +48,6 @@ final readonly class HoldNewPage implements Page
         $inputValues = $this->requestInputs->read($serverRequest);
         $pageOutcome = $this->holdSaves->start($inputValues, $this->formTokens->guard($serverRequest));
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

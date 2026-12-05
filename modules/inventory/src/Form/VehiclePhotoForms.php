@@ -141,7 +141,7 @@ final readonly class VehiclePhotoForms
         }
 
         if (!$this->vehiclePhotos->remove($vehicleId, $vehiclePhoto)) {
-            return new PageOutcome(303, 'Deleted', $vehicle->path());
+            return new PageOutcome(303, $vehicle->path());
         }
 
         $message = 'Deleted photo ' . $vehiclePhoto->position . ' of the ' . $vehicle->title() . '.';
@@ -168,7 +168,7 @@ final readonly class VehiclePhotoForms
         $this->brochures->queue($vehicleId);
         $this->staffNotices->keep($session, $message);
 
-        return new PageOutcome(303, 'Saved', $vehicle->path());
+        return new PageOutcome(303, $vehicle->path());
     }
 
     /**

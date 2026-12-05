@@ -51,6 +51,6 @@ final readonly class SettingsPage implements Page
         $pageOutcome = $this->settingsAccess->guard($session)
             ?? $this->settingsPanels->page($this->formTokens->guard($serverRequest), $session);
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

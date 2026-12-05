@@ -46,7 +46,7 @@ final readonly class InventoryHandlersPart14
                     new TesseraRequests(),
                     $this->handlerContext->documents(),
                     new VehicleEntries(),
-                    $inventoryHandlerServicesPart4->vehicleBulkEdits(),
+                    $inventoryHandlerServicesPart4->vehicleBulkWork(),
                 ),
                 'signed-in',
             ),

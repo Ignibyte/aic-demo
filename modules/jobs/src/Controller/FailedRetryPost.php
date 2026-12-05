@@ -48,7 +48,7 @@ final readonly class FailedRetryPost implements Page
         $pageOutcome = $this->failedMoves->retry($this->requestInputs->read($serverRequest), $this->requestSession->read($serverRequest));
 
         return $pageOutcome->path === ''
-            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle())
             : new PageRedirect($pageOutcome->path);
     }
 }

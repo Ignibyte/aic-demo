@@ -66,7 +66,7 @@ final readonly class ChatMessagePost implements Page
 
         $pageOutcome = $this->chatAnswers->page($session, $this->formTokens->guard($serverRequest), $taken ? null : $chatReply);
         $regions = $pageOutcome->regions;
-        $pageDocument = $this->pageDocuments->page($regions, $pageOutcome->status, $pageOutcome->title, ThemeLayoutName::Store);
+        $pageDocument = $this->pageDocuments->page($regions, $pageOutcome->status, $pageOutcome->pageTitle(), ThemeLayoutName::Store);
 
         return $taken
             ? $pageDocument->withSignalPatch(new SignalPatch('@chat-send', '{"chatSent": ' . $chatReply->sent . '}', false))

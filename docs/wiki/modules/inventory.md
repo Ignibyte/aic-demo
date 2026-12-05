@@ -194,6 +194,7 @@ none
 | `App\Inventory\Service\InventoryTable` | [modules/inventory/src/Service/InventoryTable.php](../../../modules/inventory/src/Service/InventoryTable.php) |
 | `App\Inventory\Service\SeedVehicles` | [modules/inventory/src/Service/SeedVehicles.php](../../../modules/inventory/src/Service/SeedVehicles.php) |
 | `App\Inventory\Service\SoldVehicles` | [modules/inventory/src/Service/SoldVehicles.php](../../../modules/inventory/src/Service/SoldVehicles.php) |
+| `App\Inventory\Service\VehicleBulkWork` | [modules/inventory/src/Service/VehicleBulkWork.php](../../../modules/inventory/src/Service/VehicleBulkWork.php) |
 | `App\Inventory\Service\VehicleCards` | [modules/inventory/src/Service/VehicleCards.php](../../../modules/inventory/src/Service/VehicleCards.php) |
 | `App\Inventory\Service\VehicleRecords` | [modules/inventory/src/Service/VehicleRecords.php](../../../modules/inventory/src/Service/VehicleRecords.php) |
 | `App\Inventory\Service\VehicleServices` | [modules/inventory/src/Service/VehicleServices.php](../../../modules/inventory/src/Service/VehicleServices.php) |

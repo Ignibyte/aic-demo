@@ -2,10 +2,10 @@
 number: 57
 title: "The plain kinds after 56: the seeker's open findings"
 type: chore
-status: open
+status: in-review
 created: 2026-12-04T10:30:00Z
-updated: 2026-12-04T10:30:00Z
-phase: "plan"
+updated: 2026-12-05T04:45:23Z
+phase: "docs"
 ---
 
 Ticket 56's run delivered with four advisory seeker findings left open. Resolve each at its source, or
@@ -21,3 +21,14 @@ record why it stays:
 Two possible AIC follow-ups the run raised, to file in AIC if they still hold: AIC has no reader for posted
 lists or uploads (`InputValues` holds single values, so `VehicleEntries::texts()` reparses the body with
 `InputParser`), and `StaffSeals` repeats two `TesseraProps` methods because they accept only the request.
+
+## Comments
+
+### 2026-12-05T01:00:00Z
+
+Criterion 3 is amended (operator, run-569543c8436e): `ScheduledReports` stays hand-written. A make never
+writes over a file, so remaking it means deleting it first, and without it `bin/aic` does not start:
+the generated `ReportsJobs` builds `ScheduledReports` on every boot (`Class
+App\Reports\Service\ScheduledReports not found`). Taking its factory line out of `reports.module.php`
+for the make does not work either: the rebuild then fails because `ReportsJobs` no longer fits one
+generated method. The other four classes F5 names, and the new `VehicleBulkWork`, come from their makes.

@@ -96,6 +96,6 @@ final readonly class FailedMoves
 
         $this->staffNotices->keep($session, sprintf($notice, $id));
 
-        return new PageOutcome(303, 'Saved', JobsAccess::PAGE);
+        return new PageOutcome(303, JobsAccess::PAGE);
     }
 }

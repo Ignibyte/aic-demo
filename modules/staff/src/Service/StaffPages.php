@@ -50,6 +50,6 @@ final readonly class StaffPages
             new Region('content', [new PanelGrid($panels)]),
         ]);
 
-        return new PageOutcome($status, $pageTitle, '', $regions);
+        return new PageOutcome($status, '', $pageTitle, $regions);
     }
 }

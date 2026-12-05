@@ -49,6 +49,6 @@ final readonly class CustomerDeletePage implements Page
         $guardFields = $this->formTokens->guard($serverRequest);
         $pageOutcome = $this->customerDeletes->confirm($inputValues, $guardFields);
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

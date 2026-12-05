@@ -57,6 +57,6 @@ final readonly class MemberPage implements Page
             ? $this->memberPanels->page($this->formTokens->guard($serverRequest), $session, $staffAccount)
             : $this->settingsAccess->refusal($session);
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

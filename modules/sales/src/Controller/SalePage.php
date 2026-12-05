@@ -53,6 +53,6 @@ final readonly class SalePage implements Page
         $sale = $this->saleRecords->find($this->requestInputs->read($serverRequest));
         $pageOutcome = $this->saleCards->page($sale, $session);
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }
