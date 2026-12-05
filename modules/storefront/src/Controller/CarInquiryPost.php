@@ -55,6 +55,6 @@ final readonly class CarInquiryPost implements Page
         $session = $this->requestSession->read($serverRequest);
         $pageOutcome = $this->carPages->send(LeadKind::Inquiry, $this->requestInputs->read($serverRequest), $session, $guardFields);
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title, ThemeLayoutName::Store);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle(), ThemeLayoutName::Store);
     }
 }

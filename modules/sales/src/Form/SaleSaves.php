@@ -99,6 +99,6 @@ final readonly class SaleSaves
 
         $this->staffNotices->keep($session, 'Recorded the sale.');
 
-        return new PageOutcome(303, 'Saved', Sale::PAGES . '/' . $id);
+        return new PageOutcome(303, Sale::PAGES . '/' . $id);
     }
 }

@@ -60,6 +60,6 @@ final readonly class InventoryListPage implements Page
         );
         $pageOutcome = $this->staffPages->page('Inventory', [new KeyedComponent(InventoryList::KEY, $panel)], 200);
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

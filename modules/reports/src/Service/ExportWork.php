@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Reports\Service;
 
-use AIC\Entity\Application\EntityStore;
+use AIC\Entity\Application\Transactions;
 use AIC\Storage\Application\PrivateFiles;
 use App\Reports\Entity\ExportFile;
 use App\Reports\Entity\ReportExport;
@@ -15,9 +15,9 @@ use Throwable;
 /**
  * What the two export jobs do (#21). Writing one reads the report's figures for its range, the same the page shows,
  * writes them as CSV to the export's file in AIC's private files (#23), then marks it ready and tells its member in one
- * transaction (a static closure, which takes the repository and the notices through `use`, AIC #184); an export that
- * is gone (pruned, or its member removed) or ready already is left, so a second run tells
- * no one twice. Pruning removes every export past its seven days, its file first and then its row, so no file outlives
+ * `Transactions::value()`, as `ExportPosts` stores one (a static closure, which takes the repository and the notices
+ * through `use`, AIC #184); an export that is gone (pruned, or its member removed) or ready already is left, so a second
+ * run tells no one twice. Pruning removes every export past its seven days, its file first and then its row, so no file outlives
  * its row.
  */
 final readonly class ExportWork
@@ -27,7 +27,7 @@ final readonly class ExportWork
      * @param FigureRepository $figureRepository The reports' figures.
      * @param PrivateFiles     $privateFiles     AIC's private files, where the exports are kept.
      * @param ExportNotices    $exportNotices    Tells a member their export is ready.
-     * @param EntityStore      $entityStore      Marks an export ready and tells its member in one transaction.
+     * @param Transactions     $transactions     Marks an export ready and tells its member in one transaction.
      * @param ReportCsv        $reportCsv        Figures as CSV.
      */
     public function __construct(
@@ -35,7 +35,7 @@ final readonly class ExportWork
         private FigureRepository $figureRepository,
         private PrivateFiles $privateFiles,
         private ExportNotices $exportNotices,
-        private EntityStore $entityStore,
+        private Transactions $transactions,
         private ReportCsv $reportCsv = new ReportCsv(),
     ) {
     }
@@ -79,14 +79,15 @@ final readonly class ExportWork
     {
         $exportRepository = $this->exportRepository;
         $exportNotices = $this->exportNotices;
-        $this->entityStore->transaction(static function () use ($exportRepository, $exportNotices, $reportExport): void {
+        // `value()` asks the work for an object; it answers the export it marked, which nothing further reads.
+        $this->transactions->value(static function () use ($exportRepository, $exportNotices, $reportExport): ReportExport {
             $email = $exportRepository->ready($reportExport);
 
-            if ($email === '') {
-                return;
+            if ($email !== '') {
+                $exportNotices->ready($reportExport, $email);
             }
 
-            $exportNotices->ready($reportExport, $email);
+            return $reportExport;
         });
     }
 }

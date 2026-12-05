@@ -48,6 +48,6 @@ final readonly class ResilienceFeedPage implements Page
         $guardFields = $this->formTokens->guard($serverRequest);
         $pageOutcome = $this->resilienceWatches->feed($guardFields, $this->requestSession->read($serverRequest));
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

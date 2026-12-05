@@ -58,7 +58,7 @@ final readonly class ProfilePost implements Page
         $pageOutcome = $this->settingsAccess->guard($session) ?? $this->profileSaves->save($inputValues, $guardFields, $session);
 
         return $pageOutcome->path === ''
-            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle())
             : new PageRedirect($pageOutcome->path);
     }
 }

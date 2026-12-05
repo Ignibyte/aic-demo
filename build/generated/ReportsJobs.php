@@ -6,6 +6,7 @@ namespace App\Generated;
 
 use AIC\Controller\Contracts\Job;
 use AIC\Entity\Application\EntityStore;
+use AIC\Entity\Application\Transactions;
 use AIC\Module\Application\ConsoleContext;
 use AIC\Notification\Application\Notifier;
 use AIC\Queue\Application\PostgresQueue;
@@ -48,7 +49,8 @@ final readonly class ReportsJobs
         $reportRepository = $scheduledReports->reportRepository();
         $reportNotices = $scheduledReports->reportNotices();
         $privateFiles = new PrivateFiles($this->consoleContext->root());
-        $exportServices = new ExportServices($entityStore, $notifier, $privateFiles);
+        $transactions = new Transactions($this->consoleContext->database());
+        $exportServices = new ExportServices($entityStore, $privateFiles, $transactions, $scheduledReports);
         $exportWork = $exportServices->exportWork();
 
         return [

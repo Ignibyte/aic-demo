@@ -101,7 +101,7 @@ final readonly class StageMoves
         [$lead, $leadStage] = $moved;
         $this->staffNotices->keep($session, 'Moved the lead from ' . $lead->leadDetails->name . ' to ' . $leadStage->label() . '.');
 
-        return new PageOutcome(303, 'Moved', Lead::BOARD);
+        return new PageOutcome(303, Lead::BOARD);
     }
 
     /**
@@ -128,7 +128,7 @@ final readonly class StageMoves
         $this->write($session, $lead, LeadStage::Lost);
         $this->staffNotices->keep($session, 'Closed the lead from ' . $lead->leadDetails->name . '.');
 
-        return new PageOutcome(303, 'Closed', Lead::PAGES);
+        return new PageOutcome(303, Lead::PAGES);
     }
 
     /**

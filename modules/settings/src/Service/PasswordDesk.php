@@ -133,7 +133,7 @@ final readonly class PasswordDesk
         $this->settingsAccess->restamp($session, $staffAccount, $this->linkRepository->member($staffAccount->id));
         $this->staffNotices->keep($session, 'Your password is set. Sign in with it.');
 
-        return new PageOutcome(303, 'Saved', '/sign-in');
+        return new PageOutcome(303, '/sign-in');
     }
 
     /**

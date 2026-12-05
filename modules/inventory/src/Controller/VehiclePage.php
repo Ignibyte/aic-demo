@@ -60,7 +60,7 @@ final readonly class VehiclePage implements Page
             $this->formTokens->guard($serverRequest),
             $serverRequest->getHeaderLine(TesseraRequest::REQUEST) === 'visit',
         );
-        $pageDocument = $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        $pageDocument = $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
 
         return $pageOutcome->status === 200
             ? $pageDocument->prefetchable()

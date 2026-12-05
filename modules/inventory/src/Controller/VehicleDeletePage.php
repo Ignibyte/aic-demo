@@ -49,6 +49,6 @@ final readonly class VehicleDeletePage implements Page
     {
         $pageOutcome = $this->vehicleDeletes->confirm($this->requestInputs->read($serverRequest), $this->formTokens->guard($serverRequest));
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

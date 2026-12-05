@@ -121,7 +121,7 @@ final readonly class StorePages
             new Region('colophon', $colophon),
         ]);
 
-        return new PageOutcome($status, $title, '', $regions);
+        return new PageOutcome($status, '', $title, $regions);
     }
 
     /**

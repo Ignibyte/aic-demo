@@ -54,6 +54,6 @@ final readonly class SaleListPage implements Page
         $panel = $this->saleList->panel($inputValues, $this->requestSession->read($serverRequest));
         $pageOutcome = $this->staffPages->page('Sales', [new KeyedComponent('sales', $panel)], 200);
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

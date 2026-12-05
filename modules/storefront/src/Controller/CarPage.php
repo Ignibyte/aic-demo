@@ -63,6 +63,6 @@ final readonly class CarPage implements Page
             ? $this->carPages->show($listedVehicle, $session, $guardFields)
             : $this->carPages->missing($inputValues, $session, $guardFields);
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title, ThemeLayoutName::Store);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle(), ThemeLayoutName::Store);
     }
 }

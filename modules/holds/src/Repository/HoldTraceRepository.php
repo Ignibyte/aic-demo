@@ -18,6 +18,7 @@ use InvalidArgumentException;
  * hours are held against the clock (`ClockDates::daysAgo(2)`, #50). It is apart from `HoldRepository` because panels'
  * plugin is built with no arguments and reads through the `EntityStore` it is handed, and placing a hold takes AIC's
  * `Transactions`.
+ * Made by `bin/aic make:repository` (AIC #389), then filled in.
  */
 final readonly class HoldTraceRepository
 {

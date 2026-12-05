@@ -59,7 +59,7 @@ final readonly class SimilarVehiclesPage implements Page
         );
 
         return $pageOutcome instanceof PageOutcome
-            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle())
             : new PageUnchanged();
     }
 }

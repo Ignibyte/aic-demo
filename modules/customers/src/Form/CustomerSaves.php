@@ -189,6 +189,6 @@ final readonly class CustomerSaves
     {
         $this->staffNotices->keep($session, $message);
 
-        return new PageOutcome(303, 'Saved', $path);
+        return new PageOutcome(303, $path);
     }
 }

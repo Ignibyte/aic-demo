@@ -41,6 +41,6 @@ final readonly class ResilienceProtocolPage implements Page
     {
         $pageOutcome = $this->resilienceSamples->protocol();
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

@@ -21,6 +21,7 @@ use Throwable;
  * and calls `saveLocked()`: natively a closure does not bind `$this` (AIC #184). Its outcome travels out as the
  * `SettingsWrite` the closure returns through `Transactions::value()`. It is apart from `ProfileRepository` so the
  * profile's readers need no `Transactions` (AIC #388).
+ * Made by `bin/aic make:repository` (AIC #389), then filled in.
  */
 final readonly class ProfileSaveRepository
 {

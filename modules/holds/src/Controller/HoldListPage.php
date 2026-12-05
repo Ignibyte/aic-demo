@@ -49,6 +49,6 @@ final readonly class HoldListPage implements Page
         $panel = $this->holdList->panel($this->requestSession->read($serverRequest));
         $pageOutcome = $this->staffPages->page('Holds', [new KeyedComponent('holds', $panel)], 200);
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

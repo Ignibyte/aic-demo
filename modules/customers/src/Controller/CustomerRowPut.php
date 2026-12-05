@@ -51,6 +51,6 @@ final readonly class CustomerRowPut implements Page
         $tesseraRequest = $this->tesseraRequests->read($serverRequest);
         $pageOutcome = $this->customerRowEdits->save($inputValues, $tesseraRequest);
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

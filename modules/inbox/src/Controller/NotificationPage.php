@@ -53,7 +53,7 @@ final readonly class NotificationPage implements Page
         $pageOutcome = $this->inboxMoves->open($this->requestInputs->read($serverRequest), $this->requestSession->read($serverRequest));
 
         return $pageOutcome->path === ''
-            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle())
             : new PageFullVisit($pageOutcome->path);
     }
 }

@@ -100,7 +100,7 @@ final readonly class ResilienceCases
         $back = new KeyedComponent('back', new Link('Back to the style guide', '/theme'));
         $panel = new KeyedComponent($id, new Panel($id, $title, $description, true, [...$body, $back]));
 
-        return new PageOutcome($status, self::TITLE, '', new Regions([
+        return new PageOutcome($status, '', self::TITLE, new Regions([
             new Region('header', [new TopBar(self::TITLE)]),
             new Region('content', [new Notice($line, NoticeTone::Info, 'resilience-intro'), new PanelGrid([$panel])]),
         ]));

@@ -61,7 +61,7 @@ final readonly class ChatReplyPost implements Page
         $chat = $this->chatInbox->readable($inputValues, $session);
 
         if (!$chat instanceof Chat) {
-            return $this->pageDocuments->page($chat->regions, $chat->status, $chat->title);
+            return $this->pageDocuments->page($chat->regions, $chat->status, $chat->pageTitle());
         }
 
         $chatReply = $this->chatReplies->reply($chat, $inputValues, $session);
@@ -71,7 +71,7 @@ final readonly class ChatReplyPost implements Page
         }
 
         $pageOutcome = $this->chatReplies->answer($inputValues, $session, $this->formTokens->guard($serverRequest), $chatReply);
-        $pageDocument = $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        $pageDocument = $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
 
         return $chatReply->isTaken() && $pageOutcome->status === 200
             ? $pageDocument->withSignalPatch(new SignalPatch('@chat-send', '{"chatSent": ' . $chatReply->sent . '}', false))

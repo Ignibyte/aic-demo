@@ -54,7 +54,7 @@ final readonly class SaleCreatePost implements Page
         $pageOutcome = $this->saleSaves->create($inputValues, $this->formTokens->guard($serverRequest), $session);
 
         return $pageOutcome->path === ''
-            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle())
             : new PageRedirect($pageOutcome->path);
     }
 }

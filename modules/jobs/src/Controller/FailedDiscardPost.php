@@ -48,7 +48,7 @@ final readonly class FailedDiscardPost implements Page
         $pageOutcome = $this->failedMoves->discard($this->requestInputs->read($serverRequest), $this->requestSession->read($serverRequest));
 
         return $pageOutcome->path === ''
-            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle())
             : new PageRedirect($pageOutcome->path);
     }
 }

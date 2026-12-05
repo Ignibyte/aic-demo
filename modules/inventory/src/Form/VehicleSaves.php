@@ -200,6 +200,6 @@ final readonly class VehicleSaves
         $this->brochures->queue($this->vehicleRecords->repository()->vehicleId($vehicle->vin));
         $this->staffNotices->keep($session, $message);
 
-        return new PageOutcome(303, 'Saved', $vehicle->path());
+        return new PageOutcome(303, $vehicle->path());
     }
 }

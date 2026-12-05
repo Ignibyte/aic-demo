@@ -44,6 +44,6 @@ final readonly class ResilienceExpiredPage implements Page
     {
         $pageOutcome = $this->resilienceWatches->expired($this->formTokens->guard($serverRequest));
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

@@ -57,11 +57,11 @@ final readonly class VehicleRowEditPage implements Page
         if (!$vehicle instanceof Vehicle) {
             $pageOutcome = $this->vehicleRecords->missing();
 
-            return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+            return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
         }
 
         $pageOutcome = $this->vehicleRowEdits->form($vehicle, $this->formTokens->guard($serverRequest));
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

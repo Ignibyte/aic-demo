@@ -13,8 +13,8 @@ use AIC\Form\Application\FormTokens;
 use AIC\Http\Application\RequestInputs;
 use AIC\Session\Application\RequestSession;
 use AIC\Tessera\Application\TesseraRequests;
-use App\Inventory\Form\VehicleBulkEdits;
 use App\Inventory\Form\VehicleEntries;
+use App\Inventory\Service\VehicleBulkWork;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
@@ -31,13 +31,13 @@ use Throwable;
 final readonly class VehicleBulkPost implements Page
 {
     /**
-     * @param RequestInputs    $requestInputs    Reads the request's values.
-     * @param FormTokens       $formTokens       Issues the action bar's guard fields, which the answer shows again.
-     * @param RequestSession   $requestSession   Reads the visitor's session.
-     * @param TesseraRequests  $tesseraRequests  Reads whether Tessera sent it.
-     * @param PageDocuments    $pageDocuments    The theme's document around the page.
-     * @param VehicleEntries   $vehicleEntries   Reads the bulk edit from what was posted.
-     * @param VehicleBulkEdits $vehicleBulkEdits The bulk edit's flow.
+     * @param RequestInputs   $requestInputs   Reads the request's values.
+     * @param FormTokens      $formTokens      Issues the action bar's guard fields, which the answer shows again.
+     * @param RequestSession  $requestSession  Reads the visitor's session.
+     * @param TesseraRequests $tesseraRequests Reads whether Tessera sent it.
+     * @param PageDocuments   $pageDocuments   The theme's document around the page.
+     * @param VehicleEntries  $vehicleEntries  Reads the bulk edit from what was posted.
+     * @param VehicleBulkWork $vehicleBulkWork The bulk edit's flow.
      */
     public function __construct(
         private RequestInputs $requestInputs,
@@ -46,7 +46,7 @@ final readonly class VehicleBulkPost implements Page
         private TesseraRequests $tesseraRequests,
         private PageDocuments $pageDocuments,
         private VehicleEntries $vehicleEntries,
-        private VehicleBulkEdits $vehicleBulkEdits,
+        private VehicleBulkWork $vehicleBulkWork,
     ) {
     }
 
@@ -71,13 +71,13 @@ final readonly class VehicleBulkPost implements Page
             $this->vehicleEntries->texts($body, 'page'),
             $this->tesseraRequests->read($serverRequest)->isTessera(),
         );
-        $pageOutcome = $this->vehicleBulkEdits->post($bulkEdit, $this->requestSession->read($serverRequest));
+        $pageOutcome = $this->vehicleBulkWork->post($bulkEdit, $this->requestSession->read($serverRequest));
 
         if ($pageOutcome->path !== '') {
             return new PageRedirect($pageOutcome->path);
         }
 
-        $pageDocument = $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        $pageDocument = $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
 
         // Only an applied batch answers 200 without asking first; a refusal is 422.
         return $pageOutcome->status === 200 && !$bulkEdit->asksFirst()

@@ -56,7 +56,7 @@ final readonly class CustomerCreatePost implements Page
         $pageOutcome = $this->customerSaves->create($inputValues, $guardFields, $session);
 
         return $pageOutcome->path === ''
-            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title)
+            ? $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle())
             : new PageRedirect($pageOutcome->path);
     }
 }

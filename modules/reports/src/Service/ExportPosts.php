@@ -70,7 +70,7 @@ final readonly class ExportPosts
         $reportRange = $rangeCheck->reportRange;
         $id = $this->queue($userId, $reportKind, $reportRange);
 
-        return new PageOutcome(303, 'Export queued', RangeFilters::PAGE . '?' . $reportRange->query() . '&export=' . $id);
+        return new PageOutcome(303, RangeFilters::PAGE . '?' . $reportRange->query() . '&export=' . $id);
     }
 
     /**

@@ -61,6 +61,6 @@ final readonly class SignInPage implements Page
             $this->staffDealership->name(),
         );
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

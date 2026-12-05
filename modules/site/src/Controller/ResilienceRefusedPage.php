@@ -44,6 +44,6 @@ final readonly class ResilienceRefusedPage implements Page
     {
         $pageOutcome = $this->resilienceSamples->refused($this->formTokens->guard($serverRequest), new ThemeEntry('', '', '', ''), []);
 
-        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->title);
+        return $this->pageDocuments->page($pageOutcome->regions, $pageOutcome->status, $pageOutcome->pageTitle());
     }
 }

@@ -49,6 +49,14 @@ final readonly class ScheduledReports
     }
 
     /**
+     * @return ExportNotices Tells a member their export is ready, through the same notifier as the reports' notices.
+     */
+    public function exportNotices(): ExportNotices
+    {
+        return new ExportNotices($this->notifier);
+    }
+
+    /**
      * @return ReportNotices The aged-stock list and the daily digest, as notifications.
      */
     public function reportNotices(): ReportNotices
